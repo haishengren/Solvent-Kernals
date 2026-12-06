@@ -1,0 +1,15 @@
+PySCF version=2.14.0
+libsolvent energy=-20.169598581359590 eV
+PySCF energy=-20.169598582138939 eV
+energy-absolute-error=7.793481e-10 eV
+pyscf_pcm-adapter-native-energy-error=0.000000e+00 eV
+pyscf_pcm-adapter-native-gradient-error=6.462349e-27 eV/A
+libsolvent gradient (eV/A)=
+[[-8.69109478e-01  4.27310336e-11 -1.78568674e-11]
+ [ 8.69109478e-01 -4.27310555e-11  1.78568736e-11]]
+PySCF gradient (eV/A)=
+[[-8.69109478e-01 -9.63623516e-17  2.17034322e-16]
+ [ 8.69109478e-01  3.86400027e-16 -9.09282833e-16]]
+gradient-max-absolute-error=1.999777e-10 eV/A
+comparison-scope=IEFPCM SWIG 302-point nuclear-only PCM; electronic SCF/AO response is not compared
+PySCF pybind energy and analytic-gradient cross-check passed

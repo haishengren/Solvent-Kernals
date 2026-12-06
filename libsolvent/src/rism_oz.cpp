@@ -1,0 +1,1257 @@
+#include "libsolvent/rism.hpp"
+#include "libsolvent/validation.hpp"
+#include "reaction_potential.hpp"
+#include "rism_long_range.hpp"
+#include "rism_oz_device_physics.hpp"
+#include "rism_oz_internal.hpp"
+#include "solvation_operation.hpp"
+#include <array>
+#include <atomic>
+#include "rism_oz_mixing.hpp"
+#include "rism_oz_spectrum.hpp"
+#include "rism_radial_response.hpp"
+#include "hessian.hpp"
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <memory>
+#include <sstream>
+#include <stdexcept>
+#ifdef LIBSOLVENT_HAS_KOKKOS_FFT
+#include <KokkosFFT.hpp>
+#endif
+
+namespace libsolvent {
+namespace {
+constexpr double boltzmann_ev = 8.617333262145e-5;
+constexpr double coulomb_ev_angstrom = 14.3996454784255;
+
+Vec3 grid_position(const SolvationRequest &request, std::size_t k) {
+  const std::size_t n = std::max<std::size_t>(request.grid_points, 4);
+  const double center = 0.5 * static_cast<double>(n - 1) * request.grid_spacing;
+  return {static_cast<double>(k % n) * request.grid_spacing - center +
+              request.rism_grid_center.x,
+          static_cast<double>((k / n) % n) * request.grid_spacing - center +
+              request.rism_grid_center.y,
+          static_cast<double>(k / (n * n)) * request.grid_spacing - center +
+              request.rism_grid_center.z};
+}
+
+double lj_energy(double radius, const Atom &atom, const RismSite &site) {
+  if (atom.rism_lj_epsilon == 0.0 || site.lj_epsilon == 0.0)
+    return 0.0;
+  const double epsilon =
+      std::sqrt(atom.rism_lj_epsilon) * std::sqrt(site.lj_epsilon);
+  const double ratio =
+      (0.5 * atom.rism_lj_sigma + 0.5 * site.lj_sigma) / radius;
+  const double square = ratio * ratio, sixth = square * square * square;
+  return 4.0 * epsilon * sixth * (sixth - 1.0);
+}
+
+std::vector<double> interaction_potential(const SolvationRequest &request,
+                                          std::size_t begin_cell,
+                                          std::size_t local_cells) {
+  const std::size_t sites = request.solvent.rism_sites.size();
+  std::vector<double> potential(sites * local_cells);
+  for (std::size_t k = 0; k < local_cells; ++k) {
+    const Vec3 point = grid_position(request, begin_cell + k);
+    double electrostatic = 0.0;
+    for_each_electrostatic_source(request, [&](const Vec3 &position,
+                                               double charge) {
+      const Vec3 d = point - position;
+      const double radius =
+          std::max(std::hypot(d.x, d.y, d.z), request.rism_minimum_distance);
+      electrostatic += coulomb_ev_angstrom * charge / radius;
+    });
+    for (std::size_t site = 0; site < sites; ++site) {
+      double value = request.solvent.rism_sites[site].charge * electrostatic;
+      for (const auto &atom : request.molecule.atoms) {
+        const Vec3 d = point - atom.position;
+        const double radius =
+            std::max(std::hypot(d.x, d.y, d.z), request.rism_minimum_distance);
+        value += lj_energy(radius, atom, request.solvent.rism_sites[site]);
+      }
+      if (!std::isfinite(value))
+        throw std::runtime_error("OZ interaction potential overflow");
+      potential[site * local_cells + k] = value;
+    }
+  }
+  return potential;
+}
+
+double closure_excess(double argument, bool hnc) {
+  // expm1 retains accuracy near bulk. Negative infinity from a very large
+  // repulsive beta*u naturally gives -1; positive overflow is an error.
+  const double excess = hnc || argument < 0.0 ? std::expm1(argument) : argument;
+  if (!std::isfinite(excess))
+    throw std::runtime_error(
+        "OZ closure diverged; reduce mixing or inspect potential/response");
+  return excess;
+}
+
+using Correlations = detail::OzCorrelations;
+
+class SerialOzWorkspace final : public detail::OzCorrelationWorkspace {
+  struct Term {
+    std::size_t x, y, z;
+    double weight;
+  };
+  std::size_t n, cells, sites, size;
+  std::vector<std::vector<Term>> terms;
+  std::unique_ptr<detail::RadialReferenceConvolution> radial;
+  std::vector<double> update, potential_, response_c_, xvv_k0_;
+  detail::OzLongRangeFields long_range_;
+  bool has_long_range_{false}, total_direct_restored_{false};
+  detail::OzCpuMixing mixer;
+
+public:
+  explicit SerialOzWorkspace(const SolvationRequest &request)
+      : n(std::max<std::size_t>(request.grid_points, 4)), cells(n * n * n),
+        sites(request.solvent.rism_sites.size()), size(sites * cells),
+        terms(sites * sites), update(size), mixer(request, size) {
+    if (detail::has_radial_response(request.solvent))
+      radial = std::make_unique<detail::RadialReferenceConvolution>(request);
+    else
+      for (std::size_t pair = 0; pair < sites * sites; ++pair)
+        for (std::size_t k = 0; k < cells; ++k) {
+          const double weight =
+              request.solvent.rism_bulk_susceptibility[pair * cells + k];
+          if (weight != 0.0)
+            terms[pair].push_back({k % n, (k / n) % n, k / (n * n), weight});
+        }
+  }
+  RismOzResponsePath response_path() const override {
+    return radial ? RismOzResponsePath::RadialReferenceDFT
+                  : RismOzResponsePath::RealSpaceConvolution;
+  }
+  const std::vector<double> *prepared_host_potential() const override {
+    return &potential_;
+  }
+  void prepare(const SolvationRequest &request) override {
+    mixer.reset();
+    potential_ = interaction_potential(request, 0, cells);
+    long_range_ = detail::make_oz_long_range_fields(request, 0, cells, false);
+    xvv_k0_ = detail::make_oz_xvv_k0_correction(request, n);
+    has_long_range_ = detail::oz_long_range_enabled(request);
+    total_direct_restored_ = false;
+    const bool hnc = request.rism_closure == RismClosure::HNC;
+    const double thermal = boltzmann_ev * request.solvent.temperature;
+    result_ = {};
+    result_.z_extent = n;
+    result_.response_spectrum_bytes = radial ? radial->spectrum_bytes() : 0;
+    result_.long_range_path = has_long_range_
+                                 ? RismLongRangePath::RealSpaceAsymptotic
+                                 : RismLongRangePath::Disabled;
+    result_.c.resize(size);
+    result_.h.resize(size);
+    if (has_long_range_)
+      response_c_.resize(size);
+    for (std::size_t i = 0; i < size; ++i)
+      result_.c[i] = closure_excess(-potential_[i] / thermal, hnc) -
+                     (has_long_range_ ? long_range_.direct[i] : 0.0);
+  }
+  void response(const SolvationRequest &) override {
+    // The long-range split is an algebraic decomposition of the full
+    // direct correlation: c = c_sr + c_lr.  The OZ map must see the full
+    // c, otherwise the response to the analytic Coulomb tail is silently
+    // dropped (and neutral/ionic backends disagree).  CPU reference paths
+    // have no reciprocal-space correction buffer, so restore c_lr in the
+    // real-space input before applying the supplied susceptibility.
+    const std::vector<double> *input = &result_.c;
+    if (has_long_range_) {
+      std::copy(result_.c.begin(), result_.c.end(), response_c_.begin());
+      for (std::size_t i = 0; i < size; ++i)
+        response_c_[i] += long_range_.direct[i];
+      input = &response_c_;
+    }
+    if (radial)
+      radial->apply(*input, result_.h);
+    else
+      for (std::size_t target = 0; target < sites; ++target)
+        for (std::size_t k = 0; k < cells; ++k) {
+          const std::size_t x = k % n, y = (k / n) % n, z = k / (n * n);
+          double value = 0.0;
+          for (std::size_t source = 0; source < sites; ++source)
+            for (const auto &term : terms[target * sites + source]) {
+              const std::size_t source_k =
+                  (((z + n - term.z) % n) * n + (y + n - term.y) % n) * n +
+                  (x + n - term.x) % n;
+              value += term.weight * (*input)[source * cells + source_k];
+            }
+          result_.h[target * cells + k] = value;
+        }
+    // The CPU reference applies the complete c (including c_lr) directly,
+    // so χ*c already contains the corresponding total-correlation tail.
+    // Do not add the analytic ionic h_lr a second time here; that field is
+    // only needed when the reciprocal FFT path explicitly removes it from
+    // the periodic product before inverse transforming.
+    if (!xvv_k0_.empty())
+      for (std::size_t site = 0; site < sites; ++site)
+        for (std::size_t k = 0; k < cells; ++k)
+          result_.h[site * cells + k] += xvv_k0_[site];
+  }
+  void closure(const SolvationRequest &request) override {
+    const bool hnc = request.rism_closure == RismClosure::HNC;
+    const double thermal = boltzmann_ev * request.solvent.temperature;
+    result_.residual = 0.0;
+    for (std::size_t i = 0; i < size; ++i) {
+      const double total_c =
+          result_.c[i] + (has_long_range_ ? long_range_.direct[i] : 0.0);
+      const double indirect = result_.h[i] - total_c;
+      update[i] = closure_excess(-potential_[i] / thermal + indirect, hnc) -
+                  result_.h[i];
+      if (!std::isfinite(update[i]))
+        throw std::runtime_error("OZ fixed-point residual is non-finite");
+      result_.residual = std::max(result_.residual, std::abs(update[i]));
+    }
+  }
+  void mix(const SolvationRequest &) override {
+    mixer.step(result_.c, update, result_.residual);
+    mixer.diagnostics(result_);
+  }
+  Correlations finalize(const SolvationRequest &, bool) override {
+    if (has_long_range_ && !total_direct_restored_) {
+      for (std::size_t i = 0; i < size; ++i)
+        result_.c[i] += long_range_.direct[i];
+      total_direct_restored_ = true;
+    }
+    return std::move(result_);
+  }
+};
+
+#ifdef LIBSOLVENT_HAS_KOKKOS_FFT
+class FftOzWorkspace final : public detail::OzCorrelationWorkspace {
+  using Exec = Kokkos::DefaultExecutionSpace;
+  using Policy = Kokkos::RangePolicy<Exec, Kokkos::IndexType<std::size_t>>;
+  using Complex = Kokkos::complex<double>;
+  using Fields = Kokkos::View<Complex ****, Kokkos::LayoutRight>;
+  using Kernels = Kokkos::View<Complex *****, Kokkos::LayoutRight>;
+  using RadialKernels = Kokkos::View<double *****, Kokkos::LayoutRight>;
+  using RealField = Kokkos::View<double *>;
+  using SourceTable = Kokkos::View<double **>;
+  using SiteCharges = Kokkos::View<double *>;
+  using Plan = KokkosFFT::Plan<Exec, Fields, Fields, 3>;
+  Exec execution_;
+  std::size_t n_, cells_, sites_, size_;
+  Kernels kernel_hat_;
+  RadialKernels radial_hat_;
+  bool radial_response_{false};
+  std::size_t response_bytes_{0};
+  Fields field_, field_hat_, product_, convolution_;
+  RealField c_, h_, update_;
+  bool long_range_{false};
+  bool total_direct_restored_{false};
+  bool long_range_reciprocal_{false};
+  bool long_range_ionic_{false};
+  bool long_range_real_space_{false};
+  SourceTable long_range_sources_;
+  SiteCharges long_range_site_charges_;
+  // Keep the analytic direct and total long-range spectra separately.  The
+  // OZ map is evaluated with c_sr+c_lr; reciprocal ionic systems additionally
+  // subtract h_lr before the inverse transform and add its analytic
+  // real-space field back afterward.  The non-neutral real-space fallback
+  // does not retain the unused h_lr field.
+  Fields long_range_direct_hat_, long_range_total_hat_, long_range_real_;
+  RealField long_range_direct_, long_range_total_;
+  Kokkos::View<double *> xvv_k0_;
+  std::unique_ptr<Plan> forward_, backward_;
+  std::unique_ptr<Plan> long_range_backward_;
+  std::unique_ptr<detail::OzDevicePhysics> physics_;
+  detail::OzDeviceMixing mixer_;
+
+public:
+  explicit FftOzWorkspace(const SolvationRequest &request)
+      : n_(std::max<std::size_t>(request.grid_points, 4)), cells_(n_ * n_ * n_),
+        sites_(request.solvent.rism_sites.size()), size_(sites_ * cells_) {
+    const std::size_t n = n_, cells = cells_, sites = sites_, size = size_;
+    const auto execution = execution_;
+    radial_response_ = detail::has_radial_response(request.solvent);
+    if (radial_response_) {
+      radial_hat_ = RadialKernels("oz_radial_chi_hat", sites, sites, n, n, n);
+      detail::fill_oz_radial_spectrum(request, radial_hat_, 0, execution);
+      response_bytes_ =
+          detail::oz_spectrum_bytes(radial_hat_.span(), sizeof(double));
+    } else {
+      kernel_hat_ = Kernels("oz_chi_hat", sites, sites, n, n, n);
+      const auto kernel_hat = kernel_hat_;
+      response_bytes_ =
+          detail::oz_spectrum_bytes(kernel_hat.span(), sizeof(Complex));
+      Kernels kernel("oz_chi", sites, sites, n, n, n);
+      auto host_kernel = Kokkos::create_mirror_view(kernel);
+      for (std::size_t target = 0; target < sites; ++target)
+        for (std::size_t source = 0; source < sites; ++source)
+          for (std::size_t k = 0; k < cells; ++k)
+            host_kernel(target, source, k / (n * n), (k / n) % n, k % n) =
+                Complex(request.solvent.rism_bulk_susceptibility
+                            [(target * sites + source) * cells + k],
+                        0.0);
+      Kokkos::deep_copy(kernel, host_kernel);
+      KokkosFFT::Plan<Exec, Kernels, Kernels, 3> kernel_plan(
+          execution, kernel, kernel_hat, KokkosFFT::Direction::forward,
+          KokkosFFT::axis_type<3>{-3, -2, -1});
+      kernel_plan.execute_impl(kernel, kernel_hat,
+                               KokkosFFT::Normalization::backward);
+      execution.fence("OZ susceptibility transform complete");
+    }
+    field_ = Fields("oz_c_fft", sites, n, n, n);
+    field_hat_ = Fields("oz_c_hat", sites, n, n, n);
+    product_ = Fields("oz_h_hat", sites, n, n, n);
+    convolution_ = Fields("oz_h_fft", sites, n, n, n);
+    forward_ = std::make_unique<Plan>(execution, field_, field_hat_,
+                                      KokkosFFT::Direction::forward,
+                                      KokkosFFT::axis_type<3>{-3, -2, -1});
+    backward_ = std::make_unique<Plan>(execution, product_, convolution_,
+                                       KokkosFFT::Direction::backward,
+                                       KokkosFFT::axis_type<3>{-3, -2, -1});
+    long_range_ = detail::oz_long_range_enabled(request);
+    if (long_range_) {
+      const auto metadata =
+          detail::make_oz_long_range_metadata(request, n_);
+      // A non-neutral solute cannot use the reciprocal k=0 representation.
+      // Its real-space fallback applies chi to the complete c field, so the
+      // analytic screened h tail is neither subtracted nor added back.  Do
+      // not retain a second full grid for that unused field.
+      long_range_reciprocal_ =
+          detail::oz_long_range_reciprocal_allowed(metadata);
+      long_range_ionic_ =
+          request.rism_long_range_treatment ==
+              RismLongRangeTreatment::IonicSolvent &&
+          long_range_reciprocal_;
+      long_range_sources_ = SourceTable("oz_long_range_sources",
+                                        metadata.sources.size(), 4);
+      long_range_site_charges_ = SiteCharges("oz_long_range_site_charges",
+                                             sites);
+      auto host_charges =
+          Kokkos::create_mirror_view(long_range_site_charges_);
+      for (std::size_t site = 0; site < sites; ++site)
+        host_charges(site) = request.solvent.rism_sites[site].charge;
+      Kokkos::deep_copy(execution_, long_range_site_charges_, host_charges);
+      long_range_direct_ = RealField("oz_long_range_direct", size);
+      if (long_range_reciprocal_) {
+        long_range_direct_hat_ =
+            Fields("oz_long_range_direct_hat", sites, n, n, n);
+        long_range_real_ = Fields("oz_long_range_real", sites, n, n, n);
+        long_range_backward_ = std::make_unique<Plan>(
+            execution, long_range_direct_hat_, long_range_real_,
+            KokkosFFT::Direction::backward,
+            KokkosFFT::axis_type<3>{-3, -2, -1});
+      }
+      if (long_range_ionic_) {
+        long_range_total_hat_ =
+            Fields("oz_long_range_total_hat", sites, n, n, n);
+        long_range_total_ = RealField("oz_long_range_total", size);
+      }
+    }
+    const auto xvv_k0 = detail::make_oz_xvv_k0_correction(request, n_);
+    if (!xvv_k0.empty()) {
+      xvv_k0_ = Kokkos::View<double *>("oz_xvv_k0", sites);
+      auto host_k0 = Kokkos::create_mirror_view(xvv_k0_);
+      for (std::size_t site = 0; site < sites; ++site)
+        host_k0(site) = xvv_k0[site];
+      Kokkos::deep_copy(execution_, xvv_k0_, host_k0);
+    }
+    physics_ =
+        std::make_unique<detail::OzDevicePhysics>(request, 0, n, execution);
+    c_ = RealField("oz_c", size);
+    h_ = RealField("oz_h", size);
+    update_ = RealField("oz_update", size);
+    mixer_.initialize(request, size, false, execution_);
+  }
+
+  void update_long_range(const SolvationRequest &request) {
+    if (!long_range_)
+      return;
+    const auto metadata =
+        detail::make_oz_long_range_metadata(request, n_);
+    if (metadata.sources.size() != long_range_sources_.extent(0))
+      throw std::invalid_argument(
+          "OZ long-range source count changed within a workspace");
+    auto host_sources = Kokkos::create_mirror_view(long_range_sources_);
+    for (std::size_t source = 0; source < metadata.sources.size(); ++source) {
+      host_sources(source, 0) = metadata.sources[source].x;
+      host_sources(source, 1) = metadata.sources[source].y;
+      host_sources(source, 2) = metadata.sources[source].z;
+      host_sources(source, 3) = metadata.charges[source];
+    }
+    Kokkos::deep_copy(execution_, long_range_sources_, host_sources);
+    const bool reciprocal =
+        detail::oz_long_range_reciprocal_allowed(metadata);
+    if (reciprocal != long_range_reciprocal_)
+      throw std::invalid_argument(
+          "OZ long-range charge neutrality changed within a workspace");
+    if (!reciprocal) {
+      long_range_real_space_ = true;
+      fill_oz_long_range_real_fields(
+          long_range_sources_, long_range_site_charges_, long_range_direct_,
+          long_range_total_, metadata, request.grid_spacing, execution_);
+      execution_.fence("OZ non-neutral long-range fields complete");
+      return;
+    }
+    long_range_real_space_ = false;
+    fill_oz_long_range_spectrum(
+        long_range_sources_, long_range_site_charges_, long_range_direct_hat_,
+        metadata, request.grid_spacing, false, execution_);
+    long_range_backward_->execute_impl(
+        long_range_direct_hat_, long_range_real_,
+        KokkosFFT::Normalization::backward);
+    const auto direct = long_range_direct_;
+    const auto real = long_range_real_;
+    const std::size_t n = n_, cells = cells_, sites = sites_;
+    Kokkos::parallel_for(
+        "oz_long_range_direct_real", Policy(execution_, 0, sites * cells),
+        KOKKOS_LAMBDA(std::size_t index) {
+          const std::size_t k = index % cells;
+          direct(index) = real(index / cells, k / (n * n), (k / n) % n,
+                               k % n)
+                              .real();
+        });
+    execution_.fence("OZ long-range direct field complete");
+    if (long_range_ionic_) {
+      fill_oz_long_range_spectrum(
+          long_range_sources_, long_range_site_charges_, long_range_total_hat_,
+          metadata, request.grid_spacing, true, execution_);
+      long_range_backward_->execute_impl(
+          long_range_total_hat_, long_range_real_,
+          KokkosFFT::Normalization::backward);
+      const auto total = long_range_total_;
+      Kokkos::parallel_for(
+          "oz_long_range_total_real", Policy(execution_, 0, sites * cells),
+          KOKKOS_LAMBDA(std::size_t index) {
+            const std::size_t k = index % cells;
+            total(index) = real(index / cells, k / (n * n), (k / n) % n,
+                                k % n)
+                               .real();
+          });
+    }
+    execution_.fence("OZ long-range fields complete");
+  }
+
+  RismOzResponsePath response_path() const override {
+    return RismOzResponsePath::BatchedFFT;
+  }
+  RismOzStageData snapshot() const override {
+    RismOzStageData data;
+    // Kokkos workspaces keep c/h resident in the execution space between
+    // stages. Fence and copy them here so task adapters receive the actual current
+    // fields instead of the empty result_ vectors initialized by prepare().
+    auto host_c = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), c_);
+    auto host_h = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), h_);
+    data.direct_correlation.resize(size_);
+    data.total_correlation.resize(size_);
+    for (std::size_t i = 0; i < size_; ++i) {
+      data.direct_correlation[i] = host_c(i);
+      data.total_correlation[i] = host_h(i);
+    }
+    data.iterations = result_.iterations;
+    data.residual = result_.residual;
+    return data;
+  }
+  void prepare(const SolvationRequest &request) override {
+    const std::size_t n = n_, size = size_;
+    const bool hnc = request.rism_closure == RismClosure::HNC;
+    const double thermal = boltzmann_ev * request.solvent.temperature;
+    mixer_.reset();
+    const auto c = c_;
+    physics_->update_geometry(request);
+    physics_->construct_potential();
+    update_long_range(request);
+    const auto long_range_direct = long_range_direct_;
+    const bool has_long_range = long_range_;
+    const auto potential = physics_->potential();
+    Kokkos::parallel_for(
+        "oz_initialize_c", Policy(execution_, 0, size), KOKKOS_LAMBDA(std::size_t i) {
+          const double argument = -potential(i) / thermal;
+          const double total =
+              hnc || argument < 0.0 ? Kokkos::expm1(argument) : argument;
+          c(i) = total - (has_long_range ? long_range_direct(i) : 0.0);
+        });
+    // h/update are not written until Response/Closure. Initialize them so a
+    // host snapshot taken immediately after Potential is deterministic.
+    Kokkos::deep_copy(execution_, h_, 0.0);
+    Kokkos::deep_copy(execution_, update_, 0.0);
+    result_ = {};
+    total_direct_restored_ = false;
+    result_.z_extent = n;
+    result_.response_spectrum_bytes = response_bytes_;
+    result_.long_range_path =
+        !long_range_
+            ? RismLongRangePath::Disabled
+            : (long_range_real_space_ ? RismLongRangePath::RealSpaceAsymptotic
+                                       : RismLongRangePath::ReciprocalFFT);
+    execution_.fence("OZ potential and initial correlation phase complete");
+  }
+  void response(const SolvationRequest &) override {
+    const std::size_t n = n_, cells = cells_, sites = sites_, size = size_;
+    const auto c = c_;
+    const auto field = field_, field_hat = field_hat_, product = product_,
+               convolution = convolution_;
+    const auto long_range_direct = long_range_direct_;
+    const bool has_long_range = long_range_;
+    const bool has_ionic_long_range = long_range_ionic_;
+    const bool has_long_range_real_space = long_range_real_space_;
+    Kokkos::parallel_for(
+        "oz_pack_c", Policy(execution_, 0, size), KOKKOS_LAMBDA(std::size_t i) {
+          const std::size_t k = i % cells;
+          field(i / cells, k / (n * n), (k / n) % n, k % n) =
+              Complex(c(i) +
+                          (has_long_range && has_long_range_real_space
+                               ? long_range_direct(i)
+                               : 0.0),
+                      0.0);
+        });
+    forward_->execute_impl(field, field_hat,
+                           KokkosFFT::Normalization::backward);
+    if (has_long_range && !has_long_range_real_space) {
+      const auto direct_hat = long_range_direct_hat_;
+      const std::size_t n = n_, cells = cells_, sites = sites_;
+      Kokkos::parallel_for(
+          "oz_add_long_range_direct_spectrum",
+          Policy(execution_, 0, sites * cells),
+          KOKKOS_LAMBDA(std::size_t i) {
+            const std::size_t k = i % cells;
+            field_hat(i / cells, k / (n * n), (k / n) % n, k % n) +=
+                direct_hat(i / cells, k / (n * n), (k / n) % n, k % n);
+          });
+    }
+    if (radial_response_)
+      detail::apply_oz_response_spectrum(radial_hat_, field_hat, product, n,
+                                         sites, execution_);
+    else
+      detail::apply_oz_response_spectrum(kernel_hat_, field_hat, product, n,
+                                         sites, execution_);
+    if (has_ionic_long_range && !has_long_range_real_space) {
+      const auto total_hat = long_range_total_hat_;
+      Kokkos::parallel_for(
+          "oz_subtract_long_range_total_spectrum",
+          Policy(execution_, 0, sites * cells),
+          KOKKOS_LAMBDA(std::size_t i) {
+            const std::size_t k = i % cells;
+            product(i / cells, k / (n * n), (k / n) % n, k % n) -=
+                total_hat(i / cells, k / (n * n), (k / n) % n, k % n);
+          });
+    }
+    backward_->execute_impl(product, convolution,
+                            KokkosFFT::Normalization::backward);
+    execution_.fence("OZ response phase complete");
+  }
+  void closure(const SolvationRequest &request) override {
+    const std::size_t n = n_, cells = cells_, size = size_;
+    const bool hnc = request.rism_closure == RismClosure::HNC;
+    const double thermal = boltzmann_ev * request.solvent.temperature;
+    const auto c = c_, h = h_, update = update_;
+    const auto convolution = convolution_;
+    const auto potential = physics_->potential();
+    const auto long_range_direct = long_range_direct_;
+    const auto long_range_total = long_range_total_;
+    const auto xvv_k0 = xvv_k0_;
+    const bool has_long_range = long_range_;
+    const bool has_ionic_long_range = long_range_ionic_;
+    const bool has_long_range_real_space = long_range_real_space_;
+    double residual = 0.0;
+    const double invalid = std::numeric_limits<double>::infinity();
+    Kokkos::parallel_reduce(
+        "oz_closure_residual", Policy(execution_, 0, size),
+        KOKKOS_LAMBDA(std::size_t i, double &maximum) {
+          const std::size_t k = i % cells;
+          h(i) =
+              convolution(i / cells, k / (n * n), (k / n) % n, k % n).real();
+          if (has_ionic_long_range && !has_long_range_real_space)
+            h(i) += long_range_total(i);
+          if (xvv_k0.extent(0) != 0)
+            h(i) += xvv_k0(i / cells);
+          const double total_c =
+              c(i) + (has_long_range ? long_range_direct(i) : 0.0);
+          const double indirect = h(i) - total_c;
+          const double argument = -potential(i) / thermal + indirect;
+          const double excess =
+              hnc || argument < 0.0 ? Kokkos::expm1(argument) : argument;
+          update(i) = excess - h(i);
+          const double value =
+              Kokkos::isfinite(update(i)) ? Kokkos::fabs(update(i)) : invalid;
+          if (value > maximum)
+            maximum = value;
+        },
+        Kokkos::Max<double>(residual));
+    if (!std::isfinite(residual))
+      throw std::runtime_error("OZ FFT closure or correlation diverged");
+    result_.residual = residual;
+    execution_.fence("OZ closure phase complete");
+  }
+  void mix(const SolvationRequest &) override {
+    mixer_.step(c_, update_, result_.residual);
+    mixer_.diagnostics(result_);
+    execution_.fence("OZ mixing phase complete");
+  }
+  Correlations finalize(const SolvationRequest &request,
+                         bool export_fields) override {
+    const std::size_t size = size_;
+    const auto c = c_, h = h_;
+    const auto long_range_direct = long_range_direct_;
+    if (result_.residual > request.convergence_threshold)
+      return std::move(result_);
+    if (long_range_ && !total_direct_restored_) {
+      Kokkos::parallel_for(
+          "oz_export_total_direct", Policy(execution_, 0, size),
+          KOKKOS_LAMBDA(std::size_t i) { c(i) += long_range_direct(i); });
+      execution_.fence("OZ long-range direct correlation restored");
+      total_direct_restored_ = true;
+    }
+    physics_->finish(c, h, xvv_k0_, result_, export_fields);
+    execution_.fence("OZ thermodynamics and force phase complete");
+    if (export_fields)
+      result_.reaction_potential = physics_->reaction_potential(request, false);
+    if (!export_fields)
+      return std::move(result_);
+    auto host_c = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), c);
+    auto host_h = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), h);
+    result_.c.resize(size);
+    result_.h.resize(size);
+    for (std::size_t i = 0; i < size; ++i) {
+      result_.c[i] = host_c(i);
+      result_.h[i] = host_h(i);
+    }
+    execution_.fence("OZ correlation export phase complete");
+    return std::move(result_);
+  }
+};
+
+#endif
+
+std::vector<Vec3> oz_gradient(const SolvationRequest &request,
+                              const std::vector<double> &density,
+                              std::size_t begin_cell, std::size_t cells) {
+  const double volume = std::pow(request.grid_spacing, 3);
+  std::vector<Vec3> gradient(request.molecule.atoms.size());
+  for (std::size_t atom_index = 0; atom_index < gradient.size(); ++atom_index) {
+    const auto &atom = request.molecule.atoms[atom_index];
+    const double charge = !request.electrostatic_sources.empty() ? 0.0
+                          : !request.electron_density.empty()
+                              ? static_cast<double>(atom.atomic_number)
+                              : atom.charge;
+    for (std::size_t k = 0; k < cells; ++k) {
+      const Vec3 d = grid_position(request, begin_cell + k) - atom.position;
+      const double radius = std::hypot(d.x, d.y, d.z);
+      if (radius <= request.rism_minimum_distance)
+        continue;
+      for (std::size_t site_index = 0;
+           site_index < request.solvent.rism_sites.size(); ++site_index) {
+        const auto &site = request.solvent.rism_sites[site_index];
+        double derivative_over_radius = coulomb_ev_angstrom * charge *
+                                        site.charge /
+                                        (radius * radius * radius);
+        if (atom.rism_lj_epsilon > 0.0 && site.lj_epsilon > 0.0) {
+          const double epsilon =
+              std::sqrt(atom.rism_lj_epsilon) * std::sqrt(site.lj_epsilon);
+          const double ratio =
+              (0.5 * atom.rism_lj_sigma + 0.5 * site.lj_sigma) / radius;
+          const double square = ratio * ratio, sixth = square * square * square;
+          derivative_over_radius +=
+              24.0 * epsilon * sixth * (2.0 * sixth - 1.0) / (radius * radius);
+        }
+        gradient[atom_index] += d * (density[site_index * cells + k] * volume *
+                                     derivative_over_radius);
+      }
+    }
+    const auto &value = gradient[atom_index];
+    if (!std::isfinite(value.x) || !std::isfinite(value.y) ||
+        !std::isfinite(value.z))
+      throw std::runtime_error("OZ solvation gradient overflow");
+  }
+  return gradient;
+}
+} // namespace
+
+namespace detail {
+std::vector<Vec3> oz_gradient_from_density(const SolvationRequest &request,
+                                           const std::vector<double> &density,
+                                           std::size_t sites) {
+  validate_request(request);
+  validate_rism_request(request);
+  const std::size_t n = std::max<std::size_t>(request.grid_points, 4);
+  if (sites != request.solvent.rism_sites.size() ||
+      density.size() != sites * n * n * n)
+    throw std::invalid_argument(
+        "OZ force requires the complete site-major density");
+  for (double value : density)
+    if (!std::isfinite(value) || value < 0.0)
+      throw std::invalid_argument(
+          "OZ force density must be finite and nonnegative");
+#ifdef LIBSOLVENT_HAS_KOKKOS
+  if (use_kokkos(request.parallel)) {
+    OzDevicePhysics physics(request, 0, n);
+    const auto field = physics.potential();
+    auto host = Kokkos::create_mirror_view(field);
+    for (std::size_t i = 0; i < density.size(); ++i)
+      host(i) = density[i];
+    Kokkos::deep_copy(field, host);
+    return physics.gradient(field);
+  }
+#endif
+  return oz_gradient(request, density, 0, n * n * n);
+}
+} // namespace detail
+
+namespace {
+SolvationResult evaluate_oz_request(const SolvationRequest &request,
+                                    detail::OzCorrelationWorkspace &workspace,
+                                    bool export_fields,
+                                    Correlations *prepared = nullptr) {
+  const bool distributed = request.parallel.backend == ParallelBackend::MPI ||
+                           (request.parallel.backend == ParallelBackend::Auto &&
+                            mpi_runtime_initialized());
+  const std::size_t n = std::max<std::size_t>(request.grid_points, 4);
+  const double volume = std::pow(request.grid_spacing, 3),
+               thermal = boltzmann_ev * request.solvent.temperature;
+  Correlations correlations = prepared ? std::move(*prepared)
+                                      : workspace.solve(request, export_fields);
+  if (correlations.residual > request.convergence_threshold) {
+    std::ostringstream message;
+    message << "OZ did not converge after " << correlations.iterations
+            << " iterations; unmixed closure defect=" << correlations.residual;
+    throw std::runtime_error(message.str());
+  }
+  SolvationResult result;
+  result.iterations = correlations.iterations;
+  result.residual = correlations.residual;
+  result.rism_acceleration_steps = correlations.acceleration_steps;
+  result.rism_history_restarts = correlations.history_restarts;
+  result.rism_response_spectrum_bytes = correlations.response_spectrum_bytes;
+  result.rism_long_range_path = correlations.long_range_path;
+  result.global_grid_points = n;
+  result.grid_center = request.rism_grid_center;
+  result.grid_z_begin = correlations.z_begin;
+  result.grid_z_extent = correlations.z_extent;
+  result.distributed = distributed;
+  result.density_site_count = request.solvent.rism_sites.size();
+  bool valid_density = true;
+  bool allocated = true;
+  try {
+    if (correlations.device_physics)
+      result.solvent_density = std::move(correlations.density);
+    else
+      result.solvent_density.resize(correlations.c.size());
+  } catch (const std::exception &) {
+    allocated = false;
+  }
+  detail::oz_collective_status(allocated, distributed,
+                               "OZ result allocation failed on a rank");
+  const std::size_t local_cells = correlations.z_extent * n * n;
+  std::vector<double> fallback_potential;
+  const std::vector<double> *potential = workspace.prepared_host_potential();
+  std::vector<double> k0_charge_derivative;
+  std::vector<double> xvv_k0;
+  bool prepared_potential = true;
+  try {
+    xvv_k0 = detail::make_oz_xvv_k0_correction(request, n);
+    if (!correlations.device_physics) {
+      if (!potential) {
+        fallback_potential = interaction_potential(
+            request, correlations.z_begin * n * n, local_cells);
+        potential = &fallback_potential;
+      }
+      if (potential->size() != correlations.c.size())
+        throw std::runtime_error("OZ prepared potential shape mismatch");
+      k0_charge_derivative =
+          detail::make_oz_xvv_k0_charge_derivative(request, n);
+    }
+  } catch (const std::exception &) {
+    prepared_potential = false;
+  }
+  detail::oz_collective_status(
+      prepared_potential, distributed,
+      "OZ final density or k=0 potential preparation failed on a rank");
+  double local_k0_reaction_shift = correlations.local_k0_reaction_shift;
+  if (correlations.device_physics)
+    result.energy = correlations.local_energy;
+  else
+    for (std::size_t site = 0; site < result.density_site_count; ++site)
+      for (std::size_t k = 0; k < local_cells; ++k) {
+        const std::size_t i = site * local_cells + k;
+        const double h = correlations.h[i], c = correlations.c[i];
+        const double bulk = request.solvent.rism_sites[site].bulk_density;
+        const double density_tolerance =
+            std::max(request.convergence_threshold,
+                     64.0 * std::numeric_limits<double>::epsilon());
+        if (!std::isfinite(h) || !std::isfinite(c) ||
+            h < -1.0 - density_tolerance) {
+          valid_density = false;
+          continue;
+        }
+        // The converged closure gives 1+h, but forming that difference at a
+        // repulsive core amplifies the remaining closure defect in forces.
+        // Evaluate g directly: expm1(argument)+1 would lose small positive g.
+        // c is already the complete direct correlation, including any tail.
+        const double argument = -(*potential)[i] / thermal + (h - c);
+        const double g = request.rism_closure == RismClosure::HNC ||
+                                 argument < 0.0
+                             ? std::exp(argument)
+                             : 1.0 + argument;
+        result.solvent_density[i] = bulk * g;
+        if (!std::isfinite(result.solvent_density[i])) {
+          valid_density = false;
+          continue;
+        }
+        const double quadratic =
+            request.rism_closure == RismClosure::HNC || h < 0.0 ? 0.5 * h * h
+                                                                : 0.0;
+        result.energy +=
+            thermal * bulk * volume *
+            (quadratic - c - 0.5 * h * c -
+             (xvv_k0.empty() ? 0.0 : 0.5 * xvv_k0[site] * c));
+        if (!k0_charge_derivative.empty() && k0_charge_derivative[site] != 0.0)
+          local_k0_reaction_shift -=
+              thermal * bulk * volume * c * k0_charge_derivative[site];
+      }
+  detail::oz_collective_status(
+      valid_density, distributed,
+      "OZ solution has invalid correlations or negative density on a rank");
+  detail::oz_collective_status(std::isfinite(result.energy), distributed,
+                               "OZ local free energy overflow");
+  if (request.rism_apply_xvv_k0_correction)
+    detail::oz_collective_status(std::isfinite(local_k0_reaction_shift), distributed,
+                                 "OZ local k=0 reaction potential overflow");
+  result.energy = detail::oz_global_sum(result.energy, distributed);
+  if (!std::isfinite(result.energy))
+    throw std::runtime_error("OZ global free energy overflow");
+  if (export_fields && !request.reaction_potential_points.empty()) {
+    if (correlations.device_physics)
+      result.reaction_potential = std::move(correlations.reaction_potential);
+    else {
+      std::vector<double> charges;
+      bool valid = true;
+      try {
+        charges.resize(local_cells);
+        for (std::size_t k = 0; k < local_cells; ++k) {
+          double charge = 0.0;
+          for (std::size_t site = 0; site < result.density_site_count; ++site)
+            charge += request.solvent.rism_sites[site].charge *
+                      result.solvent_density[site * local_cells + k];
+          charges[k] = volume * charge;
+          if (!std::isfinite(charges[k]))
+            valid = false;
+        }
+      } catch (const std::exception &) {
+        valid = false;
+      }
+      detail::reaction_collective_status(
+          valid, distributed,
+          "OZ reaction charge preparation failed on a rank");
+      result.reaction_potential = detail::sample_cpu_reaction_potential(
+          request.reaction_potential_points, local_cells,
+          [&](std::size_t k) {
+            const Vec3 point =
+                grid_position(request, correlations.z_begin * n * n + k);
+            return detail::ReactionCharge{point.x, point.y, point.z,
+                                          charges[k]};
+          },
+          request.rism_minimum_distance, distributed);
+    }
+    if (request.rism_apply_xvv_k0_correction) {
+      // At a converged KH/HNC solution with h=chi*c+b(Q), reciprocity gives
+      // d(mu)=sum(rho*g*du)-kT*sum(rho*c*db). The second term is a uniform
+      // charge-feedback potential, not half the explicit -b*c energy term.
+      const double shift =
+          detail::oz_global_sum(local_k0_reaction_shift, distributed);
+      bool finite_feedback = std::isfinite(shift);
+      for (double &value : result.reaction_potential) {
+        value += shift;
+        finite_feedback = finite_feedback && std::isfinite(value);
+      }
+      detail::reaction_collective_status(
+          finite_feedback, distributed,
+          "OZ k=0 reaction potential correction failed on a rank");
+    }
+  }
+  if (request.derivatives != DerivativeLevel::Energy) {
+    bool valid_gradient = true;
+    std::vector<double> flat;
+    try {
+      result.gradient =
+          correlations.device_physics
+              ? std::move(correlations.local_gradient)
+              : oz_gradient(request, result.solvent_density,
+                            correlations.z_begin * n * n, local_cells);
+      if (distributed) {
+        if (result.gradient.size() > flat.max_size() / 3)
+          throw std::length_error(
+              "OZ gradient size exceeds the addressable range");
+        flat.resize(3 * result.gradient.size());
+        for (std::size_t i = 0; i < result.gradient.size(); ++i) {
+          flat[3 * i] = result.gradient[i].x;
+          flat[3 * i + 1] = result.gradient[i].y;
+          flat[3 * i + 2] = result.gradient[i].z;
+        }
+      }
+    } catch (const std::exception &) {
+      valid_gradient = false;
+    }
+    detail::oz_collective_status(valid_gradient, distributed,
+                                 "OZ gradient construction failed on a rank");
+    if (distributed) {
+      detail::oz_global_sum(flat, true);
+      for (std::size_t i = 0; i < result.gradient.size(); ++i) {
+        result.gradient[i] = {flat[3 * i], flat[3 * i + 1], flat[3 * i + 2]};
+        if (!std::isfinite(flat[3 * i]) || !std::isfinite(flat[3 * i + 1]) ||
+            !std::isfinite(flat[3 * i + 2]))
+          throw std::runtime_error("OZ global solvation gradient overflow");
+      }
+    }
+  }
+  if (request.derivatives == DerivativeLevel::Hessian) {
+    const std::size_t atoms = request.molecule.atoms.size();
+    const auto maximum = std::vector<double>().max_size();
+    const bool representable =
+        atoms <= maximum / 3 &&
+        (atoms == 0 || 3 * atoms <= maximum / (3 * atoms));
+    detail::oz_collective_status(
+        representable, distributed,
+        "OZ Hessian size exceeds a rank's addressable range");
+    const std::size_t degrees = 3 * atoms;
+    bool allocated_hessian = true;
+    try {
+      result.hessian.resize(degrees * degrees);
+    } catch (const std::exception &) {
+      allocated_hessian = false;
+    }
+    detail::oz_collective_status(allocated_hessian, distributed,
+                                 "OZ Hessian allocation failed on a rank");
+    constexpr double step = 2e-4;
+    std::unique_ptr<SolvationRequest> displaced;
+    bool copied = true;
+    try {
+      if (degrees != 0)
+        displaced = std::make_unique<SolvationRequest>(request);
+    } catch (const std::exception &) {
+      copied = false;
+    }
+    detail::oz_collective_status(copied, distributed,
+                                 "OZ Hessian request copy failed on a rank");
+    if (displaced) {
+      displaced->derivatives = DerivativeLevel::Gradient;
+      displaced->reaction_potential_points.clear();
+    }
+    auto coordinate = [](Vec3 &v, std::size_t axis) -> double & {
+      return axis == 0 ? v.x : axis == 1 ? v.y : v.z;
+    };
+    for (std::size_t column = 0; column < degrees; ++column) {
+      double &position = coordinate(
+          displaced->molecule.atoms[column / 3].position, column % 3);
+      const double original = position, plus = original + step,
+                   minus = original - step;
+      detail::oz_collective_status(
+          std::isfinite(plus) && std::isfinite(minus) && plus > original &&
+              minus < original,
+          distributed,
+          "OZ Hessian displacement is not representable at an atom coordinate");
+      position = plus;
+      const auto gp =
+          evaluate_oz_request(*displaced, workspace, false).gradient;
+      position = minus;
+      const auto gm =
+          evaluate_oz_request(*displaced, workspace, false).gradient;
+      position = original;
+      for (std::size_t row = 0; row < degrees; ++row) {
+        Vec3 difference = gp[row / 3] - gm[row / 3];
+        result.hessian[row * degrees + column] =
+            coordinate(difference, row % 3) / (2.0 * step);
+      }
+    }
+    detail::symmetrize_hessian(result.hessian, degrees);
+    detail::oz_collective_status(
+        std::all_of(result.hessian.begin(), result.hessian.end(),
+                    [](double value) { return std::isfinite(value); }),
+        distributed, "OZ Hessian overflow on a rank");
+    result.hessian_source = HessianSource::CentralDifferenceReference;
+  }
+
+  result.rism_direct_correlation = std::move(correlations.c);
+  result.rism_total_correlation = std::move(correlations.h);
+  return result;
+}
+} // namespace
+
+namespace {
+bool oz_distributed(const SolvationRequest &request) {
+  return request.parallel.backend == ParallelBackend::MPI ||
+         (request.parallel.backend == ParallelBackend::Auto &&
+          mpi_runtime_initialized());
+}
+std::unique_ptr<detail::OzCorrelationWorkspace>
+make_oz_workspace(const SolvationRequest &request) {
+  const bool distributed = oz_distributed(request);
+  if (distributed && mpi_runtime_initialized() && !detail::oz_request_agreed)
+    detail::agree_oz_request_before_validation(request);
+  const bool reaction_preagreed = detail::reaction_queries_agreed;
+  if (distributed && !reaction_preagreed)
+    detail::agree_reaction_queries(request, true);
+  validate_request(request);
+  validate_parallel_backend(request.parallel);
+  validate_rism_request(request);
+  (void)rism_grid_domain(request);
+  if (request.rism_equation != RismEquation::OrnsteinZernike)
+    throw std::invalid_argument(
+        "solve_rism3d_oz requires the OrnsteinZernike equation");
+  const std::size_t n = std::max<std::size_t>(request.grid_points, 4);
+  const double volume = std::pow(request.grid_spacing, 3);
+  if (!std::isfinite(volume) || volume <= 0.0 ||
+      !std::isfinite(static_cast<double>(n) * request.grid_spacing))
+    throw std::invalid_argument(
+        "OZ grid cell volume or domain extent is not representable");
+  std::unique_ptr<detail::OzCorrelationWorkspace> workspace;
+  if (distributed)
+    workspace = detail::make_mpi_oz_workspace(request);
+  else if (use_kokkos(request.parallel)) {
+#ifdef LIBSOLVENT_HAS_KOKKOS_FFT
+    if (!request.parallel.distributed_fft)
+      throw std::invalid_argument("OZ Kokkos solver requires FFT enabled");
+    workspace = std::make_unique<FftOzWorkspace>(request);
+#else
+    throw std::invalid_argument(
+        "OZ Kokkos solver requires LIBSOLVENT_ENABLE_KOKKOS_FFT=ON");
+#endif
+  } else
+    workspace = std::make_unique<SerialOzWorkspace>(request);
+  return workspace;
+}
+
+void agree_stage_state(bool distributed,
+                       const std::array<unsigned long long, 4> &dispatch,
+                       unsigned operation,
+                       const std::array<unsigned long long, 8> &state) {
+  if (!distributed)
+    return;
+  if (!mpi_runtime_initialized())
+    throw std::runtime_error("OZ stage program requires active MPI_Init");
+  // Retain dispatch scalars in moved-from objects so they can join the common
+  // first packet and reject their missing state before any backend collective.
+  SolvationRequest request;
+  request.model = static_cast<ModelKind>(dispatch[0]);
+  request.parallel.backend = static_cast<ParallelBackend>(dispatch[1]);
+  request.rism_equation = static_cast<RismEquation>(dispatch[2]);
+  request.continuum_cavity = static_cast<ContinuumCavity>(dispatch[3]);
+  detail::agree_solvation_operation(request, operation);
+#ifdef LIBSOLVENT_HAS_MPI
+  std::array<unsigned long long, 8> smallest{}, largest{};
+  MPI_Allreduce(state.data(), smallest.data(), 8, MPI_UNSIGNED_LONG_LONG,
+                MPI_MIN, MPI_COMM_WORLD);
+  MPI_Allreduce(state.data(), largest.data(), 8, MPI_UNSIGNED_LONG_LONG,
+                MPI_MAX, MPI_COMM_WORLD);
+  if (smallest != largest)
+    throw std::invalid_argument("MPI ranks disagree on OZ program, generation or stage state");
+#else
+  (void)state;
+#endif
+}
+std::atomic<std::uint64_t> distributed_program_counter{0};
+std::uint64_t next_program_id() {
+  auto current = distributed_program_counter.load(std::memory_order_relaxed);
+  while (current != std::numeric_limits<std::uint64_t>::max())
+    if (distributed_program_counter.compare_exchange_weak(
+            current, current + 1, std::memory_order_relaxed))
+      return current + 1;
+  return 0;
+}
+} // namespace
+
+struct RismOzStageProgram::Impl {
+  SolvationRequest request;
+  std::unique_ptr<detail::OzCorrelationWorkspace> workspace;
+  RismOzStageStatus status;
+  SolvationResult result;
+  std::uint64_t id{0};
+  std::array<unsigned long long, 8> packet(RismOzStage requested) const {
+    return {static_cast<unsigned long long>(requested),
+            static_cast<unsigned long long>(status.next_stage), id,
+            status.generation, status.iterations, status.response_applications,
+            status.final_unmixed_evaluation ? 1ULL : 0ULL, 1ULL};
+  }
+};
+
+RismOzStageProgram::RismOzStageProgram(const SolvationRequest &request)
+    : distributed_(oz_distributed(request)),
+      dispatch_{static_cast<unsigned long long>(request.model),
+                static_cast<unsigned long long>(request.parallel.backend),
+                static_cast<unsigned long long>(request.rism_equation),
+                static_cast<unsigned long long>(request.continuum_cavity)} {
+  if (distributed_ && mpi_runtime_initialized())
+    detail::agree_solvation_operation(request, 4);
+  detail::SolvationOperationScope operation_scope(distributed_);
+  if (request.model != ModelKind::RISM3D)
+    throw std::invalid_argument("OZ stage program requires model=RISM3D");
+  bool copied = true;
+  try {
+    impl_ = std::make_unique<Impl>();
+    impl_->request = request;
+  } catch (...) {
+    copied = false;
+  }
+  detail::oz_collective_status(copied, distributed_ && mpi_runtime_initialized(),
+                               "OZ stage request snapshot allocation failed on a rank");
+  impl_->workspace = make_oz_workspace(impl_->request);
+  if (distributed_) {
+    impl_->id = next_program_id();
+    detail::oz_collective_status(impl_->id != 0, true,
+                                 "OZ stage program identifier exhausted on a rank");
+    agree_stage_state(true, dispatch_, 4, impl_->packet(RismOzStage::Potential));
+  }
+}
+RismOzStageProgram::~RismOzStageProgram() = default;
+RismOzStageProgram::RismOzStageProgram(RismOzStageProgram &&) noexcept = default;
+RismOzStageProgram &RismOzStageProgram::operator=(RismOzStageProgram &&) noexcept = default;
+
+RismOzStageStatus RismOzStageProgram::status() const {
+  if (!impl_)
+    throw std::logic_error("OZ stage program has been moved from");
+  return impl_->status;
+}
+RismOzStageData RismOzStageProgram::stage_data() const {
+  if (!impl_)
+    throw std::logic_error("OZ stage program has been moved from");
+  RismOzStageData data;
+  if (impl_->status.next_stage == RismOzStage::Potential) {
+    // Device workspaces allocate resident views during construction, but no
+    // physical fields exist until Potential has executed. Return an explicit
+    // empty snapshot instead of exposing uninitialized device memory.
+    data.iterations = impl_->status.iterations;
+    data.response_applications = impl_->status.response_applications;
+    data.residual = impl_->status.residual;
+    data.converged = impl_->status.converged;
+    data.final_unmixed_evaluation = impl_->status.final_unmixed_evaluation;
+    return data;
+  }
+  // Finalize transfers the workspace into the public result.  Preserve the
+  // same host snapshot boundary after that transfer so task adapters can
+  // still publish the final c/h/density values without exposing backend
+  // pointers or depending on a moved-from workspace.
+  if (impl_->status.next_stage == RismOzStage::Complete) {
+    data.direct_correlation = impl_->result.rism_direct_correlation;
+    data.total_correlation = impl_->result.rism_total_correlation;
+    data.density = impl_->result.solvent_density;
+  } else {
+    data = impl_->workspace->snapshot();
+  }
+  data.iterations = impl_->status.iterations;
+  data.response_applications = impl_->status.response_applications;
+  data.residual = impl_->status.residual;
+  data.converged = impl_->status.converged;
+  data.final_unmixed_evaluation = impl_->status.final_unmixed_evaluation;
+  return data;
+}
+RismOzResponsePath RismOzStageProgram::response_path() const {
+  if (!impl_)
+    throw std::logic_error("OZ stage program has been moved from");
+  return impl_->workspace->response_path();
+}
+const SolvationResult &RismOzStageProgram::result() const {
+  if (!impl_ || impl_->status.next_stage != RismOzStage::Complete)
+    throw std::logic_error("OZ stage result is available only after Complete");
+  return impl_->result;
+}
+void RismOzStageProgram::execute(RismOzStage stage) {
+  agree_stage_state(distributed_, dispatch_, 6,
+                    impl_ ? impl_->packet(stage)
+                          : std::array<unsigned long long, 8>{});
+  advance(stage);
+}
+void RismOzStageProgram::advance(RismOzStage stage) {
+  if (!impl_)
+    throw std::logic_error("OZ stage program has been moved from");
+  auto &state = impl_->status;
+  if (stage != state.next_stage || stage == RismOzStage::Complete ||
+      stage == RismOzStage::Failed)
+    throw std::invalid_argument("OZ stage must match status().next_stage");
+  detail::SolvationOperationScope operation_scope(distributed_);
+  detail::ReactionQueryAgreementScope reaction_scope(distributed_);
+  const auto &request = impl_->request;
+  auto &workspace = *impl_->workspace;
+  try {
+    switch (stage) {
+    case RismOzStage::Potential:
+      workspace.prepare(request);
+      state.next_stage = RismOzStage::Response;
+      break;
+    case RismOzStage::Response:
+      workspace.response(request);
+      ++state.response_applications;
+      state.next_stage = RismOzStage::Closure;
+      break;
+    case RismOzStage::Closure:
+      workspace.closure(request);
+      if (!state.final_unmixed_evaluation)
+        ++state.iterations;
+      workspace.iteration_count(state.iterations);
+      state.residual = workspace.current().residual;
+      state.converged = state.residual <= request.convergence_threshold;
+      state.next_stage = state.converged || state.final_unmixed_evaluation
+                             ? RismOzStage::Finalize : RismOzStage::Mixing;
+      break;
+    case RismOzStage::Mixing:
+      workspace.mix(request);
+      state.final_unmixed_evaluation = state.iterations == request.max_iterations;
+      state.next_stage = RismOzStage::Response;
+      break;
+    case RismOzStage::Finalize: {
+      auto correlations = workspace.finalize(request, true);
+      impl_->result = evaluate_oz_request(request, workspace, true, &correlations);
+      state.next_stage = RismOzStage::Complete;
+      break;
+    }
+    default:
+      throw std::invalid_argument("Invalid executable OZ stage");
+    }
+  } catch (...) {
+    state.next_stage = RismOzStage::Failed;
+    throw;
+  }
+}
+const SolvationResult &RismOzStageProgram::run() {
+  // Complete is a cached query but still joins the public stage packet, so
+  // peers at a different state reject before entering a backend collective.
+  if (impl_ && impl_->status.next_stage == RismOzStage::Complete) {
+    agree_stage_state(distributed_, dispatch_, 9, impl_->packet(RismOzStage::Complete));
+    return result();
+  }
+  agree_stage_state(
+      distributed_, dispatch_, 10,
+      impl_ ? impl_->packet(impl_->status.next_stage)
+            : std::array<unsigned long long, 8>{});
+  // The entry packet agrees on the entire starting control state. Closure
+  // reductions then produce one global defect, so all ranks advance through
+  // the same remaining stages without repeating public-operation packets.
+  // advance() retains each backend's completion/status collectives and its
+  // existing scopes for nested physical work and Hessian displacements.
+  detail::SolvationOperationScope operation_scope(distributed_);
+  do {
+    advance(impl_ ? impl_->status.next_stage : RismOzStage::Failed);
+  } while (impl_->status.next_stage != RismOzStage::Complete);
+  return result();
+}
+void RismOzStageProgram::restart() {
+  agree_stage_state(distributed_, dispatch_, 7,
+                    impl_ ? impl_->packet(RismOzStage::Potential)
+                          : std::array<unsigned long long, 8>{});
+  if (!impl_ || impl_->status.next_stage != RismOzStage::Complete)
+    throw std::logic_error("OZ stage restart requires Complete");
+  if (impl_->status.generation == std::numeric_limits<std::uint64_t>::max())
+    throw std::overflow_error("OZ stage generation exhausted");
+  const auto generation = impl_->status.generation + 1;
+  impl_->status = {};
+  impl_->status.generation = generation;
+  impl_->result = {};
+}
+
+SolvationResult solve_rism3d_oz(const SolvationRequest &request) {
+  const bool distributed = oz_distributed(request);
+  if (distributed && mpi_runtime_initialized())
+    detail::agree_solvation_operation(request, 8);
+  detail::SolvationOperationScope operation_scope(distributed);
+  if (request.rism_equation != RismEquation::OrnsteinZernike)
+    throw std::invalid_argument("solve_rism3d_oz requires the OrnsteinZernike equation");
+  if (distributed && !detail::oz_request_agreed)
+    return solve_rism3d_mpi(request);
+  auto workspace = make_oz_workspace(request);
+  detail::ReactionQueryAgreementScope reaction_agreement_scope(distributed);
+  return evaluate_oz_request(request, *workspace, true);
+}
+
+} // namespace libsolvent

@@ -1,1 +1,76 @@
-# Solvent-Kernals
+# SolventKernals
+
+SolventKernals is a C++20 library for computing the solvent response to a molecular geometry and an electrostatic source. Choose a continuum model (IEFPCM, COSMO, or SMD) or a site-resolved liquid model (3D-RISM). A quantum chemistry program supplies the density and runs its own SCF cycle; the library returns the energy, requested derivatives, and reaction potential at points chosen by the caller.
+
+## Build and run on a CPU
+
+You need a C++20 compiler, CMake 3.24 or later, Ninja, and the single- and double-precision FFTW development libraries. [CPM](libsolvent/cmake/cpm-package-lock.cmake) fetches pinned versions of Kokkos, Kokkos Kernels, and Kokkos-FFT on first configuration. To reuse downloaded sources across builds, set `CPM_SOURCE_CACHE` to a persistent directory.
+
+```sh
+git clone https://github.com/haishengren/Solvent-Kernals.git
+cd Solvent-Kernals
+cmake --preset cpu
+cmake --build --preset cpu --parallel
+ctest --test-dir build/SolventKernals/cpu --output-on-failure
+cmake --install build/SolventKernals/cpu --prefix "$PWD/build/install"
+```
+
+The `cpu` preset builds the serial Kokkos execution space. Use `kokkos-openmp` for a multicore CPU; `cmake --list-presets` shows the CUDA, HIP, and SYCL configurations. Each accelerator build needs its own compiler and FFT backend.
+
+## Compute a polarization energy
+
+For a standalone C++ calculation, pass a molecule to `solvate_cpu`. The example computes aqueous IEFPCM polarization for two model point charges 3 Å apart. No Kokkos initialization is needed for this single-threaded API.
+
+```cpp
+#include <SolventKernals/SolventKernals.hpp>
+#include <iostream>
+
+int main() {
+    namespace sk = SolventKernals;
+    sk::Molecule molecule;
+    // Atomic number, charge (e), cavity radius (Å), position (Å)
+    molecule.atoms = {{1, +1.0, 1.5, {0.0, 0.0, 0.0}},
+                      {1, -1.0, 1.5, {3.0, 0.0, 0.0}}};
+    const auto result = sk::solvate_cpu(molecule);
+    std::cout << result.energy << " eV\n";
+}
+```
+
+In the host's CMake project, link the installed target. Configure the project with the installation directory on `CMAKE_PREFIX_PATH`.
+
+```cmake
+find_package(SolventKernals 0.2 CONFIG REQUIRED)
+add_executable(my_qc main.cpp)
+set_property(TARGET my_qc PROPERTY NO_SYSTEM_FROM_IMPORTED ON)
+target_link_libraries(my_qc PRIVATE SolventKernals::SolventKernals)
+```
+
+The target property keeps the selected installation's headers ahead of unrelated system copies of Kokkos. For custom solvent parameters, gradients, reaction-potential samples, or a 3D-RISM susceptibility, build a `SolvationRequest` and call `evaluate_cpu(request)`. See the [kernel guide](libsolvent/README.md) for the inputs and units.
+
+## Use Python
+
+With Python and its development headers installed, enable the optional bindings for the same interpreter you use to run the calculation:
+
+```sh
+cmake --preset cpu -DLIBSOLVENT_BUILD_PYTHON=ON -DPython3_EXECUTABLE="$(command -v python3)"
+cmake --build --preset cpu --target _libsolvent
+export PYTHONPATH="$PWD/build/SolventKernals/cpu/libsolvent/python${PYTHONPATH:+:$PYTHONPATH}"
+```
+
+```python
+import solventkernals as sk
+
+result = sk.solvate_cpu([[0, 0, 0], [3, 0, 0]], [1, -1], radii=[1.5, 1.5])
+print(result.energy)  # eV
+```
+
+## Embed in a parallel host
+
+- **One OpenMP or accelerator process:** the host initializes Kokkos once and calls `evaluate(request)` in that execution space. The [standalone CMake host](integration/host-pcm/) compares a nuclear-source IEFPCM energy and gradient with PySCF.
+- **Multiple worker processes:** distribute independent requests, or use `HessianPlan` to assign individual columns of one finite-difference Hessian. [The MPI host example](integration/host-mpi/) computes each column on its assigned worker and assembles the matrix by column ID. Only the example links MPI; placement, communication, and scheduling belong to the host. This does not distribute a single PCM linear solve or a 3D FFT across nodes.
+
+On one machine, a serial CPU worker and a Kokkos OpenMP worker reproduced the full single-process Hessian in the two-atom example with a maximum absolute difference of **5.20 × 10⁻¹⁴ eV/Å²**. This is an accuracy check; cross-node scaling and physical GPU performance have not been measured for this interface.
+
+## License
+
+SolventKernals is distributed under the [GNU Lesser General Public License, version 2.1](LICENSE). The bundled quadrature data have a separate [IntegratorXX license notice](libsolvent/src/data/IntegratorXX-LICENSE.txt).

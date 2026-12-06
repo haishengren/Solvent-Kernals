@@ -1,0 +1,5 @@
+include(CMakeFindDependencyMacro)
+find_dependency(SolventKernals CONFIG HINTS "${CMAKE_CURRENT_LIST_DIR}/../SolventKernals")
+if(NOT TARGET libsolvent::libsolvent)
+  add_library(libsolvent::libsolvent ALIAS SolventKernals::SolventKernals)
+endif()

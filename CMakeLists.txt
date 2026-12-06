@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.24)
+project(SolventKernals VERSION 0.2.0 LANGUAGES CXX)
+set(_SolventKernals_default_tools ${PROJECT_IS_TOP_LEVEL})
+if(PROJECT_IS_TOP_LEVEL)
+  include(CTest)
+endif()
+add_subdirectory(libsolvent)

@@ -1,0 +1,185 @@
+{
+  "version": 5,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 24,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "cpu",
+      "displayName": "SolventKernals – Kokkos Serial",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/SolventKernals/cpu",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "LIBSOLVENT_BUILD_EXAMPLES": "ON"
+      }
+    },
+    {
+      "name": "kokkos-openmp",
+      "displayName": "Kokkos OpenMP",
+      "inherits": "cpu",
+      "binaryDir": "${sourceDir}/build/SolventKernals/kokkos-openmp",
+      "cacheVariables": {
+        "LIBSOLVENT_KOKKOS_ENABLE_OPENMP": "ON",
+        "LIBSOLVENT_KOKKOS_ARCH": ""
+      }
+    },
+    {
+      "name": "kokkos-openmp-zen4",
+      "displayName": "Kokkos OpenMP on AMD Zen 4",
+      "inherits": "kokkos-openmp",
+      "binaryDir": "${sourceDir}/build/SolventKernals/kokkos-openmp-zen4",
+      "cacheVariables": {
+        "LIBSOLVENT_KOKKOS_ARCH": "ZEN4"
+      }
+    },
+    {
+      "name": "kokkos-openmp-armv81",
+      "displayName": "Kokkos OpenMP on ARMv8.1",
+      "inherits": "kokkos-openmp",
+      "binaryDir": "${sourceDir}/build/SolventKernals/kokkos-openmp-armv81",
+      "cacheVariables": {
+        "LIBSOLVENT_KOKKOS_ARCH": "ARMV81"
+      }
+    },
+    {
+      "name": "cuda",
+      "displayName": "Kokkos CUDA",
+      "inherits": "cpu",
+      "binaryDir": "${sourceDir}/build/SolventKernals/cuda",
+      "cacheVariables": {
+        "LIBSOLVENT_KOKKOS_ENABLE_CUDA": "ON",
+        "LIBSOLVENT_KOKKOS_FFT_ENABLE_CUFFT": "ON"
+      }
+    },
+    {
+      "name": "cuda-ampere80",
+      "displayName": "Kokkos CUDA on NVIDIA Ampere 80",
+      "inherits": "cuda",
+      "binaryDir": "${sourceDir}/build/SolventKernals/cuda-ampere80",
+      "cacheVariables": {
+        "LIBSOLVENT_KOKKOS_ARCH": "AMPERE80"
+      }
+    },
+    {
+      "name": "cuda-hopper90",
+      "displayName": "Kokkos CUDA on NVIDIA Hopper 90",
+      "inherits": "cuda",
+      "binaryDir": "${sourceDir}/build/SolventKernals/cuda-hopper90",
+      "cacheVariables": {
+        "LIBSOLVENT_KOKKOS_ARCH": "HOPPER90"
+      }
+    },
+    {
+      "name": "cuda-hopper90-armv81",
+      "displayName": "Kokkos CUDA on ARMv8.1 plus NVIDIA Hopper 90",
+      "inherits": "cuda-hopper90",
+      "binaryDir": "${sourceDir}/build/SolventKernals/cuda-hopper90-armv81",
+      "cacheVariables": {
+        "LIBSOLVENT_KOKKOS_ARCH": "ARMV81;HOPPER90"
+      }
+    },
+    {
+      "name": "hip",
+      "displayName": "Kokkos HIP",
+      "inherits": "cpu",
+      "binaryDir": "${sourceDir}/build/SolventKernals/hip",
+      "cacheVariables": {
+        "LIBSOLVENT_KOKKOS_ENABLE_HIP": "ON",
+        "LIBSOLVENT_KOKKOS_FFT_ENABLE_ROCFFT": "ON"
+      }
+    },
+    {
+      "name": "hip-mi250",
+      "displayName": "Kokkos HIP on AMD MI250 (gfx90a)",
+      "inherits": "hip",
+      "binaryDir": "${sourceDir}/build/SolventKernals/hip-mi250",
+      "cacheVariables": {
+        "LIBSOLVENT_KOKKOS_ARCH": "AMD_GFX90A"
+      }
+    },
+    {
+      "name": "hip-mi300a",
+      "displayName": "Kokkos HIP on AMD MI300A (gfx942 APU)",
+      "inherits": "hip",
+      "binaryDir": "${sourceDir}/build/SolventKernals/hip-mi300a",
+      "cacheVariables": {
+        "LIBSOLVENT_KOKKOS_ARCH": "AMD_GFX942_APU"
+      }
+    },
+    {
+      "name": "sycl",
+      "displayName": "Kokkos SYCL plus oneMKL",
+      "inherits": "cpu",
+      "binaryDir": "${sourceDir}/build/SolventKernals/sycl",
+      "cacheVariables": {
+        "LIBSOLVENT_KOKKOS_ENABLE_SYCL": "ON",
+        "LIBSOLVENT_KOKKOS_FFT_ENABLE_ONEMKL": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "cpu",
+      "configurePreset": "cpu",
+      "configuration": "Release"
+    },
+    {
+      "name": "kokkos-openmp",
+      "configurePreset": "kokkos-openmp",
+      "configuration": "Release"
+    },
+    {
+      "name": "kokkos-openmp-zen4",
+      "configurePreset": "kokkos-openmp-zen4",
+      "configuration": "Release"
+    },
+    {
+      "name": "kokkos-openmp-armv81",
+      "configurePreset": "kokkos-openmp-armv81",
+      "configuration": "Release"
+    },
+    {
+      "name": "cuda",
+      "configurePreset": "cuda",
+      "configuration": "Release"
+    },
+    {
+      "name": "cuda-ampere80",
+      "configurePreset": "cuda-ampere80",
+      "configuration": "Release"
+    },
+    {
+      "name": "cuda-hopper90",
+      "configurePreset": "cuda-hopper90",
+      "configuration": "Release"
+    },
+    {
+      "name": "cuda-hopper90-armv81",
+      "configurePreset": "cuda-hopper90-armv81",
+      "configuration": "Release"
+    },
+    {
+      "name": "hip",
+      "configurePreset": "hip",
+      "configuration": "Release"
+    },
+    {
+      "name": "hip-mi250",
+      "configurePreset": "hip-mi250",
+      "configuration": "Release"
+    },
+    {
+      "name": "hip-mi300a",
+      "configurePreset": "hip-mi300a",
+      "configuration": "Release"
+    },
+    {
+      "name": "sycl",
+      "configurePreset": "sycl",
+      "configuration": "Release"
+    }
+  ]
+}
