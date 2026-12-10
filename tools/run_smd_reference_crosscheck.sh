@@ -3,7 +3,7 @@ set -euo pipefail
 
 project_root="$(cd "$(dirname "$0")/.." && pwd)"
 reference_source="$project_root/下载的参考文献/smd/mnsol.F"
-binary="${1:-$project_root/build/SolventKernals/cpu/libsolvent/libsolvent_smd_crosscheck}"
+binary="${1:-$project_root/build/SolventKernals/cpu/libsolvent_smd_crosscheck}"
 work_dir="${TMPDIR:-/tmp}/libsolvent-smd-reference"
 
 command -v gfortran >/dev/null || {

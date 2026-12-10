@@ -20,7 +20,7 @@
 理论来源是 Marenich、Cramer、Truhlar 的 SMD 论文（J. Phys. Chem. B 2009,
 DOI [10.1021/jp810292n](https://doi.org/10.1021/jp810292n)）。
 
-`solvent_parameters()` 现在内置 `mnsddb.txt` 中解析出的 179 条 Minnesota 溶剂记录，并保留 water、`meoh`、`mecn`、`dcm`、`dmso`、`dmf` 和 `thf` 等常用别名。编译期表由 `tools/generate_smd_database.py` 从下载的数据库生成到 `libsolvent/src/smd_database.hpp`，运行时不依赖外部参数文件；重新生成时可以审计源文本与生成结果的对应关系。自定义溶剂需要同时设置 `smd_parameterized=true`。每条记录的 `n`、`alpha`、`beta`、`gamma`、介电常数、芳香性和卤素性均直接来自 `mnsddb.txt` 表格；`available_solvents()` 返回内置的规范名称。参数化 SMD 默认使用 `SmdRadiiMode::Intrinsic`：电静力表面采用专用 Coulomb 半径且不加 PCM 探针，CDS 表面使用独立范德华表和 `smd_probe_radius=0.4 Å`。具体来源与自定义选项见下节。默认 CDS 用交圆暴露弧解析计算扩展球并集的 solvent-accessible surface（SASA）；电静力及 CDS 辅助点表面仍使用暴露 tessera。两者都没有加入重入的 SES 表面块。SMD 能量对每个原子表面面积使用零阶原子系数，并接入 NWChem SMXCDS 中用于 SMD 的 H-C、H-O、O-C、O-N、O-O、C-C 直接修正，C-N 的平方 COT 项，N-C 的 `RTKKS^1.3` 分支和水相 N-C 三键项；COT 权重使用 SMD 的 O-C/O-O 特殊阈值以及 RKKVAL 连续平滑公式。非水溶剂额外加入：
+`solvent_parameters()` 现在内置 `mnsddb.txt` 中解析出的 179 条 Minnesota 溶剂记录，并保留 water、`meoh`、`mecn`、`dcm`、`dmso`、`dmf` 和 `thf` 等常用别名。编译期表由 `tools/generate_smd_database.py` 从下载的数据库生成到 `src/smd_database.hpp`，运行时不依赖外部参数文件；重新生成时可以审计源文本与生成结果的对应关系。自定义溶剂需要同时设置 `smd_parameterized=true`。每条记录的 `n`、`alpha`、`beta`、`gamma`、介电常数、芳香性和卤素性均直接来自 `mnsddb.txt` 表格；`available_solvents()` 返回内置的规范名称。参数化 SMD 默认使用 `SmdRadiiMode::Intrinsic`：电静力表面采用专用 Coulomb 半径且不加 PCM 探针，CDS 表面使用独立范德华表和 `smd_probe_radius=0.4 Å`。具体来源与自定义选项见下节。默认 CDS 用交圆暴露弧解析计算扩展球并集的 solvent-accessible surface（SASA）；电静力及 CDS 辅助点表面仍使用暴露 tessera。两者都没有加入重入的 SES 表面块。SMD 能量对每个原子表面面积使用零阶原子系数，并接入 NWChem SMXCDS 中用于 SMD 的 H-C、H-O、O-C、O-N、O-O、C-C 直接修正，C-N 的平方 COT 项，N-C 的 `RTKKS^1.3` 分支和水相 N-C 三键项；COT 权重使用 SMD 的 O-C/O-O 特殊阈值以及 RKKVAL 连续平滑公式。非水溶剂额外加入：
 
 ```
 CSSIGM = 0.35*gamma - 4.19*aromaticity^2 - 6.68*halogenicity^2
@@ -32,7 +32,7 @@ CSSIGM = 0.35*gamma - 4.19*aromaticity^2 - 6.68*halogenicity^2
 
 ```bash
 python3 tools/generate_smd_database.py \
-  下载的参考文献/smd/mnsddb.txt libsolvent/src/smd_database.hpp
+  下载的参考文献/smd/mnsddb.txt src/smd_database.hpp
 ```
 
 生成后可运行 `tools/verify_smd_database.py`，或在源文本已就位后重新配置 CPU 预设，再运行
@@ -90,5 +90,5 @@ const double oxygen_cds = libsolvent::smd_vdw_radius(8);
 ```bash
 python3 tools/generate_smd_radii.py \
   下载的参考文献/smd/mnsol.F \
-  下载的参考文献/smd/cosmo_def_radii.F libsolvent/src/smd_radii.hpp
+  下载的参考文献/smd/cosmo_def_radii.F src/smd_radii.hpp
 ```

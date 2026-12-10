@@ -30,7 +30,7 @@ finally:
 ```sh
 cmake --preset cpu -DLIBSOLVENT_BUILD_PYTHON=ON
 cmake --build --preset cpu --target _libsolvent
-export PYTHONPATH="$PWD/build/SolventKernals/cpu/libsolvent/python${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$PWD/build/SolventKernals/cpu/python${PYTHONPATH:+:$PYTHONPATH}"
 ```
 
 Python 模块 `solventkernals` 和兼容模块 `libsolvent` 共享同一个原生扩展和数值类型；导入模块不会自行初始化 Kokkos。`SolvationResult.hessian_source` 区分解析表面近似与梯度中心差分。
@@ -98,7 +98,7 @@ PySCF SCF 的能量/AO 势路径已经接通，`tools/pyscf_libsolvent_adapter_s
 python3 -m venv /tmp/libsolvent-pyscf
 /tmp/libsolvent-pyscf/bin/pip install 'pyscf==2.14.0' 'numpy'
 /tmp/libsolvent-pyscf/bin/python tools/pyscf_pybind_crosscheck.py \
-  --module-dir build/SolventKernals/cpu/libsolvent/python
+  --module-dir build/SolventKernals/cpu/python
 ```
 
 该脚本同时调用 `solve()` 和 `pyscf_pcm()`，再构造非对称 H--He 两原子，使用两边相同的 302 点 SWIG/IEFPCM 空腔、

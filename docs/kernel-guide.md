@@ -1,6 +1,6 @@
 # Solvation requests and results
 
-Use `SolventKernals::solvate_cpu(molecule)` for a single-threaded aqueous IEFPCM energy. Use a `SolvationRequest` when you need another cavity, a custom solvent, fields for an SCF step, or derivatives. Both interfaces are available in the [public header](include/SolventKernals/SolventKernals.hpp). See the [build instructions](../README.md) to link the library.
+Use `SolventKernals::solvate_cpu(molecule)` for a single-threaded aqueous IEFPCM energy. Use a `SolvationRequest` when you need another cavity, a custom solvent, fields for an SCF step, or derivatives. Both interfaces are available in the [public header](../include/SolventKernals/SolventKernals.hpp). See the [build instructions](../README.md) to link the library.
 
 ## Request a gradient and a reaction potential
 

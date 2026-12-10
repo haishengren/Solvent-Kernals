@@ -1,0 +1,253 @@
+{
+  "machine": "x86_64",
+  "platform": "Linux-3.10.0-1160.119.1.el7.x86_64-x86_64-with-glibc2.17",
+  "binaries": {
+    "baseline": "$BASE/libsolvent_rism_oz_demo",
+    "candidate": "$CAND/libsolvent_rism_oz_demo"
+  },
+  "flags": [
+    "--kokkos",
+    "--accelerator",
+    "cpu",
+    "--threads",
+    "4",
+    "--xvv",
+    "$TIP3P_XVV",
+    "--spacing",
+    "1",
+    "--sigma",
+    "1.2",
+    "--epsilon",
+    "0.0005",
+    "--charge",
+    "0.001",
+    "--probe-position",
+    "0.17",
+    "0.12",
+    "-0.08",
+    "--mix",
+    "0.5",
+    "--tolerance",
+    "1e-7",
+    "--iterations",
+    "5000",
+    "--staged",
+    "--warmup",
+    "1",
+    "--repeats",
+    "1"
+  ],
+  "samples": 3,
+  "results": [
+    {
+      "grid": 24,
+      "runs": {
+        "baseline": [
+          {
+            "energy_eV": 0.0554501913834,
+            "residual": 9.59689812063e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.113332614,
+            "response_bytes": 442368
+          },
+          {
+            "energy_eV": 0.0554501913834,
+            "residual": 9.59689812063e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.113092691,
+            "response_bytes": 442368
+          },
+          {
+            "energy_eV": 0.0554501913834,
+            "residual": 9.59689812063e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.113475954,
+            "response_bytes": 442368
+          }
+        ],
+        "candidate": [
+          {
+            "energy_eV": 0.0554501913834,
+            "residual": 9.59689809843e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.056513175,
+            "response_bytes": 239616
+          },
+          {
+            "energy_eV": 0.0554501913834,
+            "residual": 9.59689809843e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.056867781,
+            "response_bytes": 239616
+          },
+          {
+            "energy_eV": 0.0554501913834,
+            "residual": 9.59689809843e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.0565895,
+            "response_bytes": 239616
+          }
+        ]
+      },
+      "median_seconds": {
+        "baseline": 0.113332614,
+        "candidate": 0.0565895
+      },
+      "speedup": 2.002714531847781,
+      "max_energy_difference_eV": 0.0,
+      "max_residual_difference": 2.2200000334640245e-16
+    },
+    {
+      "grid": 32,
+      "runs": {
+        "baseline": [
+          {
+            "energy_eV": 0.0554298430403,
+            "residual": 9.61910808783e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.206243943,
+            "response_bytes": 1048576
+          },
+          {
+            "energy_eV": 0.0554298430403,
+            "residual": 9.61910808783e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.205955876,
+            "response_bytes": 1048576
+          },
+          {
+            "energy_eV": 0.0554298430403,
+            "residual": 9.61910808783e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.206191354,
+            "response_bytes": 1048576
+          }
+        ],
+        "candidate": [
+          {
+            "energy_eV": 0.0554298430403,
+            "residual": 9.61910797681e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.087358613,
+            "response_bytes": 557056
+          },
+          {
+            "energy_eV": 0.0554298430403,
+            "residual": 9.61910797681e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.087386677,
+            "response_bytes": 557056
+          },
+          {
+            "energy_eV": 0.0554298430403,
+            "residual": 9.61910797681e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.086977077,
+            "response_bytes": 557056
+          }
+        ]
+      },
+      "median_seconds": {
+        "baseline": 0.206191354,
+        "candidate": 0.087358613
+      },
+      "speedup": 2.3602864894386544,
+      "max_energy_difference_eV": 0.0,
+      "max_residual_difference": 1.110199995916903e-15
+    },
+    {
+      "grid": 48,
+      "runs": {
+        "baseline": [
+          {
+            "energy_eV": 0.0554197273927,
+            "residual": 9.63470047077e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.837604247,
+            "response_bytes": 3538944
+          },
+          {
+            "energy_eV": 0.0554197273927,
+            "residual": 9.63470047077e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.839137832,
+            "response_bytes": 3538944
+          },
+          {
+            "energy_eV": 0.0554197273927,
+            "residual": 9.63470047077e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.838822964,
+            "response_bytes": 3538944
+          }
+        ],
+        "candidate": [
+          {
+            "energy_eV": 0.0554197273927,
+            "residual": 9.63470040416e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.429207053,
+            "response_bytes": 1843200
+          },
+          {
+            "energy_eV": 0.0554197273927,
+            "residual": 9.63470040416e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.433239233,
+            "response_bytes": 1843200
+          },
+          {
+            "energy_eV": 0.0554197273927,
+            "residual": 9.63470040416e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.428989034,
+            "response_bytes": 1843200
+          }
+        ]
+      },
+      "median_seconds": {
+        "baseline": 0.838822964,
+        "candidate": 0.429207053
+      },
+      "speedup": 1.9543550324649488,
+      "max_energy_difference_eV": 0.0,
+      "max_residual_difference": 6.660999996316528e-16
+    }
+  ]
+}

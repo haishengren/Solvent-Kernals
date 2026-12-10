@@ -27,7 +27,7 @@ def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--module-dir",
-        default=os.path.join(root, "build", "SolventKernals", "cpu", "libsolvent", "python"),
+        default=os.path.join(root, "build", "SolventKernals", "cpu", "python"),
         help="directory containing the built _libsolvent extension",
     )
     parser.add_argument(

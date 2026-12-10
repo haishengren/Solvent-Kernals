@@ -1,129 +1,122 @@
 #!/usr/bin/env python3
-"""Verify immutable CPM git commits or SHA256-checked source archives."""
+"""Audit the committed CPM source lock; optionally check the current Kokkos releases."""
 
 from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 from pathlib import Path
 
-
-PACKAGE_RE = re.compile(
-    r"(?m)^[ \t]*CPMAddPackage\(\s*NAME\s+(?P<name>[A-Za-z0-9_.+-]+)"
-    r"(?P<body>.*?)(?=\n\s*CPMAddPackage\(|\Z)",
-    re.DOTALL,
-)
-LOCK_PACKAGE_RE = re.compile(
-    r"(?m)^[ \t]*CPMDeclarePackage\(\s*(?P<name>[A-Za-z0-9_.+-]+)"
-    r"(?P<body>.*?)(?=\n\s*CPMDeclarePackage\(|\Z)",
-    re.DOTALL,
-)
-TAG_RE = re.compile(r"\bGIT_TAG\s+(?P<tag>[^\s)]+)")
-BRANCH_RE = re.compile(r"\bGIT_BRANCH\s+")
-SHA_RE = re.compile(r"[0-9a-fA-F]{40}")
-URL_HASH_RE = re.compile(r'\bURL_HASH\s+"?SHA256=([0-9a-fA-F]{64})"?')
-URL_RE = re.compile(r'\bURL\s+"?([^\s"\)]+)')
+# The declarations in this project consist of flat argument lists.
+PACKAGE_RE = re.compile(r"^\s*CPMAddPackage\(\s*NAME\s+([\w.+-]+)\b([^)]*)\)", re.M)
+LOCK_RE = re.compile(r"^\s*CPMDeclarePackage\(\s*([\w.+-]+)\b([^)]*)\)", re.M)
+KOKKOS_REPOS = {
+    "Kokkos": "kokkos/kokkos",
+    "KokkosKernels": "kokkos/kokkos-kernels",
+    "KokkosFFT": "kokkos/kokkos-fft",
+}
 
 
-def immutable_source(body: str):
-    tag = TAG_RE.search(body)
+def argument(body: str, key: str) -> str:
+    match = re.search(r'\b' + key + r'\s+(?:"([^"]*)"|([^\s)]+))', body)
+    return (match[1] or match[2]) if match else ""
+
+
+def immutable_source(body: str) -> tuple[str, ...]:
+    if argument(body, "GIT_BRANCH"):
+        raise ValueError("GIT_BRANCH is not immutable")
+    tag = argument(body, "GIT_TAG")
     if tag:
-        if SHA_RE.fullmatch(tag.group("tag")):
-            return ("git", tag.group("tag").lower())
+        if re.fullmatch(r"[0-9a-fA-F]{40}", tag):
+            repo = argument(body, "GITHUB_REPOSITORY") or argument(body, "GIT_REPOSITORY")
+            if not repo:
+                raise ValueError("missing git repository")
+            return ("git", repo, tag.lower())
         raise ValueError("GIT_TAG must be a 40-character commit SHA")
-    url, digest = URL_RE.search(body), URL_HASH_RE.search(body)
-    if url and digest:
-        return ("url", url[1], digest[1].lower())
+    url, digest = argument(body, "URL"), argument(body, "URL_HASH")
+    if url and re.fullmatch(r"SHA256=[0-9a-fA-F]{64}", digest):
+        return ("url", url, digest.lower())
     raise ValueError("requires immutable GIT_TAG or URL with URL_HASH SHA256")
 
 
-def verify(cmake_file: Path, lock_file: Path | None = None) -> list[str]:
+def latest_release(repo: str) -> tuple[str, str]:
+    """Resolve GitHub's latest stable release to its peeled commit."""
+    url = "https://github.com/" + repo
+    tag = subprocess.check_output(
+        ["gh", "api", f"repos/{repo}/releases/latest", "--jq", ".tag_name"],
+        text=True, timeout=30,
+    ).strip()
+    if not re.fullmatch(r"v?[0-9]+(?:\.[0-9]+){2}", tag):
+        raise ValueError(f"unexpected release tag {tag!r}")
+    ref = "refs/tags/" + tag
+    output = subprocess.check_output(
+        ["git", "ls-remote", "--tags", url + ".git", ref, ref + "^{}"],
+        text=True, timeout=30,
+    )
+    refs = {name: sha for sha, name in (line.split() for line in output.splitlines())}
+    if ref not in refs:
+        raise ValueError(f"release tag {tag} not present in repository")
+    return tag, refs.get(ref + "^{}", refs[ref])
+
+
+def verify(cmake_file: Path, lock_file: Path | None = None, *, upstream: bool = False) -> list[str]:
     text = cmake_file.read_text(encoding="utf-8")
-    # Dependencies may also live in CMake integration modules.
-    # Include them in the same lock audit as dependencies declared at top level.
     if cmake_file.name == "CMakeLists.txt":
         for module in sorted((cmake_file.parent / "cmake").glob("*.cmake")):
             if module.name not in {"CPM.cmake", "cpm-package-lock.cmake"}:
                 text += "\n" + module.read_text(encoding="utf-8")
-    failures: list[str] = []
-    packages = list(PACKAGE_RE.finditer(text))
+    packages = dict(PACKAGE_RE.findall(text))
     if not packages:
         return [f"no CPMAddPackage blocks found in {cmake_file}"]
-    for package in packages:
-        name = package.group("name")
-        body = package.group("body")
-        if BRANCH_RE.search(body):
-            failures.append(f"{name}: GIT_BRANCH is not immutable")
+    lock_file = lock_file or cmake_file.parent / "cmake" / "cpm-package-lock.cmake"
+    if not lock_file.is_file():
+        return [f"missing committed CPM package lock: {lock_file}"]
+    lock = dict(LOCK_RE.findall(lock_file.read_text(encoding="utf-8")))
+    failures = []
+    if upstream:
+        for missing in KOKKOS_REPOS.keys() - packages.keys():
+            failures.append(f"{missing}: expected a Kokkos release pin")
+    for name in sorted(packages.keys() | lock.keys()):
+        if name not in packages or name not in lock:
+            failures.append(f"{name}: missing from " + ("source declarations" if name in lock else "lock"))
+            continue
         try:
-            immutable_source(body)
-        except ValueError as error:
+            source = immutable_source(packages[name])
+            if immutable_source(lock[name]) != source:
+                raise ValueError("source declaration differs from committed lock")
+            if name in KOKKOS_REPOS:
+                version = argument(packages[name], "VERSION")
+                if (not re.fullmatch(r"\d+\.\d+\.\d+", version)
+                    or argument(lock[name], "VERSION") != version
+                    or source[:2] != ("git", KOKKOS_REPOS[name])):
+                    raise ValueError("expected matching release version and official repository")
+                if (argument(lock[name], "NAME") != name or
+                    any(argument(body, "FIND_PACKAGE_ARGUMENTS") != "EXACT CONFIG"
+                        for body in [lock[name], packages[name]])):
+                    raise ValueError("local discovery must use the exact release and package name")
+                if upstream:
+                    tag, sha = latest_release(KOKKOS_REPOS[name])
+                    if version != tag.removeprefix("v") or source[2] != sha:
+                        raise ValueError(f"locked {version} ({source[2]}), latest is {tag} ({sha})")
+                    print(f"{name}: {tag} ({sha})")
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
             failures.append(f"{name}: {error}")
-
-    if lock_file is None:
-        lock_file = cmake_file.parent / "cmake" / "cpm-package-lock.cmake"
-    if not lock_file.exists():
-        failures.append(f"missing committed CPM package lock: {lock_file}")
-    else:
-        lock_text = lock_file.read_text(encoding="utf-8")
-        lock_packages = list(LOCK_PACKAGE_RE.finditer(lock_text))
-        if not lock_packages:
-            failures.append(f"no CPMDeclarePackage blocks found in {lock_file}")
-        else:
-            source_by_key = {m.group("name").lower(): m for m in packages}
-            lock_by_key = {m.group("name").lower(): m for m in lock_packages}
-            for key in sorted(source_by_key.keys() - lock_by_key.keys()):
-                failures.append(
-                    f"{source_by_key[key].group('name')}: missing from committed CPM package lock"
-                )
-            for key in sorted(lock_by_key.keys() - source_by_key.keys()):
-                failures.append(
-                    f"{lock_by_key[key].group('name')}: committed lock has no CPMAddPackage block"
-                )
-            for package in lock_packages:
-                name = package.group("name")
-                body = package.group("body")
-                try:
-                    lock_source = immutable_source(body)
-                except ValueError as error:
-                    failures.append(f"{name}: lock {error}")
-                    continue
-                source_package = next(
-                    (
-                        candidate
-                        for candidate in packages
-                        if candidate.group("name").lower() == name.lower()
-                    ),
-                    None,
-                )
-                if source_package is not None:
-                    try:
-                        source = immutable_source(source_package.group("body"))
-                        if source != lock_source:
-                            failures.append(f"{name}: source declaration differs from committed lock")
-                    except ValueError:
-                        pass  # source failure reported above
     return failures
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "cmake_file",
-        nargs="?",
-        type=Path,
-        default=Path(__file__).resolve().parents[1] / "libsolvent" / "CMakeLists.txt",
-    )
-    parser.add_argument(
-        "--lock-file",
-        type=Path,
-        default=None,
-        help="committed CPM lock file (defaults to libsolvent/cmake/cpm-package-lock.cmake)",
-    )
+    parser.add_argument("cmake_file", nargs="?", type=Path,
+                        default=Path(__file__).resolve().parents[1] / "CMakeLists.txt")
+    parser.add_argument("--lock-file", type=Path, help="default: cmake/cpm-package-lock.cmake")
+    parser.add_argument("--check-upstream", action="store_true",
+                        help="compare Kokkos pins against GitHub's latest release tags (requires Git, authenticated GitHub CLI and network)")
     args = parser.parse_args()
-    failures = verify(args.cmake_file, args.lock_file)
+    failures = verify(args.cmake_file, args.lock_file, upstream=args.check_upstream)
+    for failure in failures:
+        print(f"ERROR: {failure}")
     if failures:
-        for failure in failures:
-            print(f"ERROR: {failure}")
         return 1
     print(f"CPM pins verified: {args.cmake_file}")
     return 0

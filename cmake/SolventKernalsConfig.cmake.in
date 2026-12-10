@@ -1,0 +1,13 @@
+@PACKAGE_INIT@
+include(CMakeFindDependencyMacro)
+if(NOT TARGET Kokkos::kokkos)
+  find_dependency(Kokkos @_SolventKernals_find_Kokkos@)
+endif()
+if(NOT TARGET Kokkos::kokkoskernels)
+  find_dependency(KokkosKernels @_SolventKernals_find_KokkosKernels@)
+endif()
+if(NOT TARGET KokkosFFT::fft)
+  find_dependency(KokkosFFT @_SolventKernals_find_KokkosFFT@)
+endif()
+include("${CMAKE_CURRENT_LIST_DIR}/SolventKernalsTargets.cmake")
+check_required_components(SolventKernals)

@@ -226,18 +226,24 @@ class FftOzWorkspace final : public detail::OzCorrelationWorkspace {
   using Complex = Kokkos::complex<double>;
   using Fields = Kokkos::View<Complex ****, Kokkos::LayoutRight>;
   using Kernels = Kokkos::View<Complex *****, Kokkos::LayoutRight>;
+  // FFT aliases the solver's contiguous site-major real grids; the owning
+  // rank-one views outlive both plans.
+  using RealGrid = Kokkos::View<double ****, Kokkos::LayoutRight,
+                                Kokkos::MemoryTraits<Kokkos::Unmanaged>>;
   using RadialKernels = Kokkos::View<double *****, Kokkos::LayoutRight>;
   using RealField = Kokkos::View<double *>;
   using SourceTable = Kokkos::View<double **>;
   using SiteCharges = Kokkos::View<double *>;
-  using Plan = KokkosFFT::Plan<Exec, Fields, Fields, 3>;
+  using ForwardPlan = KokkosFFT::Plan<Exec, RealGrid, Fields, 3>;
+  using BackwardPlan = KokkosFFT::Plan<Exec, Fields, RealGrid, 3>;
   Exec execution_;
   std::size_t n_, cells_, sites_, size_;
   Kernels kernel_hat_;
   RadialKernels radial_hat_;
   bool radial_response_{false};
   std::size_t response_bytes_{0};
-  Fields field_, field_hat_, product_, convolution_;
+  Fields field_hat_, product_;
+  RealField full_c_, convolution_;
   RealField c_, h_, update_;
   bool long_range_{false};
   bool total_direct_restored_{false};
@@ -251,11 +257,15 @@ class FftOzWorkspace final : public detail::OzCorrelationWorkspace {
   // subtract h_lr before the inverse transform and add its analytic
   // real-space field back afterward.  The non-neutral real-space fallback
   // does not retain the unused h_lr field.
-  Fields long_range_direct_hat_, long_range_total_hat_, long_range_real_;
+  Fields long_range_direct_hat_, long_range_total_hat_;
   RealField long_range_direct_, long_range_total_;
   Kokkos::View<double *> xvv_k0_;
-  std::unique_ptr<Plan> forward_, backward_;
-  std::unique_ptr<Plan> long_range_backward_;
+  std::unique_ptr<ForwardPlan> forward_;
+  std::unique_ptr<BackwardPlan> backward_;
+
+  RealGrid fft_grid(const RealField &field) const {
+    return RealGrid(field.data(), sites_, n_, n_, n_);
+  }
   std::unique_ptr<detail::OzDevicePhysics> physics_;
   detail::OzDeviceMixing mixer_;
 
@@ -265,44 +275,43 @@ public:
         sites_(request.solvent.rism_sites.size()), size_(sites_ * cells_) {
     const std::size_t n = n_, cells = cells_, sites = sites_, size = size_;
     const auto execution = execution_;
+    const std::size_t nx = n / 2 + 1;
     radial_response_ = detail::has_radial_response(request.solvent);
     if (radial_response_) {
-      radial_hat_ = RadialKernels("oz_radial_chi_hat", sites, sites, n, n, n);
+      radial_hat_ = RadialKernels("oz_radial_chi_hat", sites, sites, n, n, nx);
       detail::fill_oz_radial_spectrum(request, radial_hat_, 0, execution);
       response_bytes_ =
           detail::oz_spectrum_bytes(radial_hat_.span(), sizeof(double));
     } else {
-      kernel_hat_ = Kernels("oz_chi_hat", sites, sites, n, n, n);
+      kernel_hat_ = Kernels("oz_chi_hat", sites, sites, n, n, nx);
       const auto kernel_hat = kernel_hat_;
       response_bytes_ =
           detail::oz_spectrum_bytes(kernel_hat.span(), sizeof(Complex));
-      Kernels kernel("oz_chi", sites, sites, n, n, n);
+      RadialKernels kernel("oz_chi", sites, sites, n, n, n);
       auto host_kernel = Kokkos::create_mirror_view(kernel);
       for (std::size_t target = 0; target < sites; ++target)
         for (std::size_t source = 0; source < sites; ++source)
           for (std::size_t k = 0; k < cells; ++k)
             host_kernel(target, source, k / (n * n), (k / n) % n, k % n) =
-                Complex(request.solvent.rism_bulk_susceptibility
-                            [(target * sites + source) * cells + k],
-                        0.0);
+                request.solvent.rism_bulk_susceptibility
+                    [(target * sites + source) * cells + k];
       Kokkos::deep_copy(kernel, host_kernel);
-      KokkosFFT::Plan<Exec, Kernels, Kernels, 3> kernel_plan(
+      KokkosFFT::Plan<Exec, RadialKernels, Kernels, 3> kernel_plan(
           execution, kernel, kernel_hat, KokkosFFT::Direction::forward,
           KokkosFFT::axis_type<3>{-3, -2, -1});
-      kernel_plan.execute_impl(kernel, kernel_hat,
-                               KokkosFFT::Normalization::backward);
+      KokkosFFT::execute(kernel_plan, kernel, kernel_hat);
       execution.fence("OZ susceptibility transform complete");
     }
-    field_ = Fields("oz_c_fft", sites, n, n, n);
-    field_hat_ = Fields("oz_c_hat", sites, n, n, n);
-    product_ = Fields("oz_h_hat", sites, n, n, n);
-    convolution_ = Fields("oz_h_fft", sites, n, n, n);
-    forward_ = std::make_unique<Plan>(execution, field_, field_hat_,
-                                      KokkosFFT::Direction::forward,
-                                      KokkosFFT::axis_type<3>{-3, -2, -1});
-    backward_ = std::make_unique<Plan>(execution, product_, convolution_,
-                                       KokkosFFT::Direction::backward,
-                                       KokkosFFT::axis_type<3>{-3, -2, -1});
+    c_ = RealField("oz_c", size);
+    convolution_ = RealField("oz_h_fft", size);
+    field_hat_ = Fields("oz_c_hat", sites, n, n, nx);
+    product_ = Fields("oz_h_hat", sites, n, n, nx);
+    const KokkosFFT::axis_type<3> axes{-3, -2, -1};
+    forward_ = std::make_unique<ForwardPlan>(
+        execution, fft_grid(c_), field_hat_, KokkosFFT::Direction::forward, axes);
+    backward_ = std::make_unique<BackwardPlan>(
+        execution, product_, fft_grid(convolution_),
+        KokkosFFT::Direction::backward, axes);
     long_range_ = detail::oz_long_range_enabled(request);
     if (long_range_) {
       const auto metadata =
@@ -329,16 +338,13 @@ public:
       long_range_direct_ = RealField("oz_long_range_direct", size);
       if (long_range_reciprocal_) {
         long_range_direct_hat_ =
-            Fields("oz_long_range_direct_hat", sites, n, n, n);
-        long_range_real_ = Fields("oz_long_range_real", sites, n, n, n);
-        long_range_backward_ = std::make_unique<Plan>(
-            execution, long_range_direct_hat_, long_range_real_,
-            KokkosFFT::Direction::backward,
-            KokkosFFT::axis_type<3>{-3, -2, -1});
+            Fields("oz_long_range_direct_hat", sites, n, n, nx);
+      } else {
+        full_c_ = RealField("oz_full_c", size);
       }
       if (long_range_ionic_) {
         long_range_total_hat_ =
-            Fields("oz_long_range_total_hat", sites, n, n, n);
+            Fields("oz_long_range_total_hat", sites, n, n, nx);
         long_range_total_ = RealField("oz_long_range_total", size);
       }
     }
@@ -352,7 +358,6 @@ public:
     }
     physics_ =
         std::make_unique<detail::OzDevicePhysics>(request, 0, n, execution);
-    c_ = RealField("oz_c", size);
     h_ = RealField("oz_h", size);
     update_ = RealField("oz_update", size);
     mixer_.initialize(request, size, false, execution_);
@@ -391,37 +396,16 @@ public:
     fill_oz_long_range_spectrum(
         long_range_sources_, long_range_site_charges_, long_range_direct_hat_,
         metadata, request.grid_spacing, false, execution_);
-    long_range_backward_->execute_impl(
-        long_range_direct_hat_, long_range_real_,
-        KokkosFFT::Normalization::backward);
-    const auto direct = long_range_direct_;
-    const auto real = long_range_real_;
-    const std::size_t n = n_, cells = cells_, sites = sites_;
-    Kokkos::parallel_for(
-        "oz_long_range_direct_real", Policy(execution_, 0, sites * cells),
-        KOKKOS_LAMBDA(std::size_t index) {
-          const std::size_t k = index % cells;
-          direct(index) = real(index / cells, k / (n * n), (k / n) % n,
-                               k % n)
-                              .real();
-        });
-    execution_.fence("OZ long-range direct field complete");
+    // Multidimensional C2R is allowed to overwrite its input. Keep the
+    // analytic spectra intact for every iteration; product_ is disposable.
+    Kokkos::deep_copy(execution_, product_, long_range_direct_hat_);
+    KokkosFFT::execute(*backward_, product_, fft_grid(long_range_direct_));
     if (long_range_ionic_) {
       fill_oz_long_range_spectrum(
           long_range_sources_, long_range_site_charges_, long_range_total_hat_,
           metadata, request.grid_spacing, true, execution_);
-      long_range_backward_->execute_impl(
-          long_range_total_hat_, long_range_real_,
-          KokkosFFT::Normalization::backward);
-      const auto total = long_range_total_;
-      Kokkos::parallel_for(
-          "oz_long_range_total_real", Policy(execution_, 0, sites * cells),
-          KOKKOS_LAMBDA(std::size_t index) {
-            const std::size_t k = index % cells;
-            total(index) = real(index / cells, k / (n * n), (k / n) % n,
-                                k % n)
-                               .real();
-          });
+      Kokkos::deep_copy(execution_, product_, long_range_total_hat_);
+      KokkosFFT::execute(*backward_, product_, fft_grid(long_range_total_));
     }
     execution_.fence("OZ long-range fields complete");
   }
@@ -481,36 +465,23 @@ public:
     execution_.fence("OZ potential and initial correlation phase complete");
   }
   void response(const SolvationRequest &) override {
-    const std::size_t n = n_, cells = cells_, sites = sites_, size = size_;
-    const auto c = c_;
-    const auto field = field_, field_hat = field_hat_, product = product_,
-               convolution = convolution_;
-    const auto long_range_direct = long_range_direct_;
-    const bool has_long_range = long_range_;
-    const bool has_ionic_long_range = long_range_ionic_;
-    const bool has_long_range_real_space = long_range_real_space_;
-    Kokkos::parallel_for(
-        "oz_pack_c", Policy(execution_, 0, size), KOKKOS_LAMBDA(std::size_t i) {
-          const std::size_t k = i % cells;
-          field(i / cells, k / (n * n), (k / n) % n, k % n) =
-              Complex(c(i) +
-                          (has_long_range && has_long_range_real_space
-                               ? long_range_direct(i)
-                               : 0.0),
-                      0.0);
-        });
-    forward_->execute_impl(field, field_hat,
-                           KokkosFFT::Normalization::backward);
-    if (has_long_range && !has_long_range_real_space) {
-      const auto direct_hat = long_range_direct_hat_;
-      const std::size_t n = n_, cells = cells_, sites = sites_;
+    const std::size_t n = n_, sites = sites_;
+    const auto input = long_range_real_space_ ? full_c_ : c_;
+    if (long_range_real_space_) {
+      const auto c = c_, direct = long_range_direct_;
+      Kokkos::parallel_for(
+          "oz_full_c", Policy(execution_, 0, size_), KOKKOS_LAMBDA(std::size_t i) {
+            input(i) = c(i) + direct(i);
+          });
+    }
+    KokkosFFT::execute(*forward_, fft_grid(input), field_hat_);
+    const auto field_hat = field_hat_, product = product_;
+    if (long_range_reciprocal_) {
+      const auto direct = long_range_direct_hat_;
       Kokkos::parallel_for(
           "oz_add_long_range_direct_spectrum",
-          Policy(execution_, 0, sites * cells),
-          KOKKOS_LAMBDA(std::size_t i) {
-            const std::size_t k = i % cells;
-            field_hat(i / cells, k / (n * n), (k / n) % n, k % n) +=
-                direct_hat(i / cells, k / (n * n), (k / n) % n, k % n);
+          Policy(execution_, 0, field_hat.size()), KOKKOS_LAMBDA(std::size_t i) {
+            field_hat.data()[i] += direct.data()[i];
           });
     }
     if (radial_response_)
@@ -519,23 +490,19 @@ public:
     else
       detail::apply_oz_response_spectrum(kernel_hat_, field_hat, product, n,
                                          sites, execution_);
-    if (has_ionic_long_range && !has_long_range_real_space) {
-      const auto total_hat = long_range_total_hat_;
+    if (long_range_ionic_) {
+      const auto total = long_range_total_hat_;
       Kokkos::parallel_for(
           "oz_subtract_long_range_total_spectrum",
-          Policy(execution_, 0, sites * cells),
-          KOKKOS_LAMBDA(std::size_t i) {
-            const std::size_t k = i % cells;
-            product(i / cells, k / (n * n), (k / n) % n, k % n) -=
-                total_hat(i / cells, k / (n * n), (k / n) % n, k % n);
+          Policy(execution_, 0, product.size()), KOKKOS_LAMBDA(std::size_t i) {
+            product.data()[i] -= total.data()[i];
           });
     }
-    backward_->execute_impl(product, convolution,
-                            KokkosFFT::Normalization::backward);
+    KokkosFFT::execute(*backward_, product_, fft_grid(convolution_));
     execution_.fence("OZ response phase complete");
   }
   void closure(const SolvationRequest &request) override {
-    const std::size_t n = n_, cells = cells_, size = size_;
+    const std::size_t cells = cells_, size = size_;
     const bool hnc = request.rism_closure == RismClosure::HNC;
     const double thermal = boltzmann_ev * request.solvent.temperature;
     const auto c = c_, h = h_, update = update_;
@@ -552,9 +519,7 @@ public:
     Kokkos::parallel_reduce(
         "oz_closure_residual", Policy(execution_, 0, size),
         KOKKOS_LAMBDA(std::size_t i, double &maximum) {
-          const std::size_t k = i % cells;
-          h(i) =
-              convolution(i / cells, k / (n * n), (k / n) % n, k % n).real();
+          h(i) = convolution(i);
           if (has_ionic_long_range && !has_long_range_real_space)
             h(i) += long_range_total(i);
           if (xvv_k0.extent(0) != 0)

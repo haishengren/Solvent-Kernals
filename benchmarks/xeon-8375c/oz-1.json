@@ -1,0 +1,113 @@
+{
+  "machine": "x86_64",
+  "platform": "Linux-3.10.0-1160.119.1.el7.x86_64-x86_64-with-glibc2.17",
+  "binaries": {
+    "baseline": "$BASE/libsolvent_rism_oz_demo",
+    "candidate": "$CAND/libsolvent_rism_oz_demo"
+  },
+  "flags": [
+    "--kokkos",
+    "--accelerator",
+    "cpu",
+    "--threads",
+    "1",
+    "--xvv",
+    "$TIP3P_XVV",
+    "--spacing",
+    "1",
+    "--sigma",
+    "1.2",
+    "--epsilon",
+    "0.0005",
+    "--charge",
+    "0.001",
+    "--probe-position",
+    "0.17",
+    "0.12",
+    "-0.08",
+    "--mix",
+    "0.5",
+    "--tolerance",
+    "1e-7",
+    "--iterations",
+    "5000",
+    "--staged",
+    "--warmup",
+    "1",
+    "--repeats",
+    "1"
+  ],
+  "samples": 3,
+  "results": [
+    {
+      "grid": 32,
+      "runs": {
+        "baseline": [
+          {
+            "energy_eV": 0.0554298430403,
+            "residual": 9.61910808783e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.714197813,
+            "response_bytes": 1048576
+          },
+          {
+            "energy_eV": 0.0554298430403,
+            "residual": 9.61910808783e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.714467222,
+            "response_bytes": 1048576
+          },
+          {
+            "energy_eV": 0.0554298430403,
+            "residual": 9.61910808783e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.715163309,
+            "response_bytes": 1048576
+          }
+        ],
+        "candidate": [
+          {
+            "energy_eV": 0.0554298430403,
+            "residual": 9.61910797681e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.304650511,
+            "response_bytes": 557056
+          },
+          {
+            "energy_eV": 0.0554298430403,
+            "residual": 9.61910797681e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.304086908,
+            "response_bytes": 557056
+          },
+          {
+            "energy_eV": 0.0554298430403,
+            "residual": 9.61910797681e-08,
+            "iterations": 199,
+            "execution": "OpenMP",
+            "sites": 2,
+            "seconds": 0.304646933,
+            "response_bytes": 557056
+          }
+        ]
+      },
+      "median_seconds": {
+        "baseline": 0.714467222,
+        "candidate": 0.304646933
+      },
+      "speedup": 2.3452303128881327,
+      "max_energy_difference_eV": 0.0,
+      "max_residual_difference": 1.110199995916903e-15
+    }
+  ]
+}

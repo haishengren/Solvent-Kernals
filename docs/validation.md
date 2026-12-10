@@ -4,10 +4,10 @@
 
 | 对照 | 入口 | 如何解释 |
 | --- | --- | --- |
-| 标准 OZ / 真正的 TIP3P XVV | [verify_oz_numerics.py](../../tools/verify_oz_numerics.py) | 对照串行直接 DFT 和 Kokkos-FFT 的能量、梯度、Hessian 和反应势；用独立坐标/电荷扰动核对一阶导数 |
-| XVV 导入与可选 Amber 输出 | [verify_rism_models.py](../../tools/verify_rism_models.py) | 单独报告导入元数据、参考泛函后端误差及可选 Amber 能量差 |
-| 固定表面 PCM 与核梯度 | [pyscf_pybind_crosscheck.py](../../tools/pyscf_pybind_crosscheck.py) | 相同 302 点 SWIG 表面与核源；区分完整 SCF 与固定密度导数 |
-| 参数化 SMD 的 CDS 部分 | [run_smd_reference_crosscheck.sh](../../tools/run_smd_reference_crosscheck.sh) | 与 Minnesota/NWChem Fortran 实现对照，只比较 CDS 分量 |
+| 标准 OZ / 真正的 TIP3P XVV | [verify_oz_numerics.py](../tools/verify_oz_numerics.py) | 对照串行直接 DFT 和 Kokkos-FFT 的能量、梯度、Hessian 和反应势；用独立坐标/电荷扰动核对一阶导数 |
+| XVV 导入与可选 Amber 输出 | [verify_rism_models.py](../tools/verify_rism_models.py) | 单独报告导入元数据、参考泛函后端误差及可选 Amber 能量差 |
+| 固定表面 PCM 与核梯度 | [pyscf_pybind_crosscheck.py](../tools/pyscf_pybind_crosscheck.py) | 相同 302 点 SWIG 表面与核源；区分完整 SCF 与固定密度导数 |
+| 参数化 SMD 的 CDS 部分 | [run_smd_reference_crosscheck.sh](../tools/run_smd_reference_crosscheck.sh) | 与 Minnesota/NWChem Fortran 实现对照，只比较 CDS 分量 |
 
 ## 单进程 OZ 回归
 

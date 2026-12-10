@@ -75,7 +75,7 @@ def main() -> None:
     if args.kokkos_binary and not args.cpu_binary:
         parser.error("--kokkos-binary must be used with --cpu-binary")
     if not args.cpu_binary:
-        demo = args.binary or Path("build/SolventKernals/cpu/libsolvent/libsolvent_rism_oz_demo")
+        demo = args.binary or Path("build/SolventKernals/cpu/libsolvent_rism_oz_demo")
         args.cpu_binary = args.kokkos_binary = demo
     if args.grid < 4 or args.threads < 1:
         parser.error("grid>=4 and threads>=1 are required")

@@ -4,7 +4,7 @@ SolventKernals is a C++20 library for computing the solvent response to a molecu
 
 ## Build and run on a CPU
 
-You need a C++20 compiler, CMake 3.24 or later, Ninja, and the single- and double-precision FFTW development libraries. [CPM](libsolvent/cmake/cpm-package-lock.cmake) fetches pinned versions of Kokkos, Kokkos Kernels, and Kokkos-FFT on first configuration. To reuse downloaded sources across builds, set `CPM_SOURCE_CACHE` to a persistent directory.
+You need a C++20 compiler, CMake 3.24 or later, Ninja, and the single- and double-precision FFTW development libraries. On first configuration, CPM fetches [Kokkos 5.3.1, Kokkos Kernels 5.3.1, and Kokkos-FFT 2.0.0](docs/dependencies.md) at their locked commits. To reuse downloaded sources across builds, set `CPM_SOURCE_CACHE` to a persistent directory.
 
 ```sh
 git clone https://github.com/haishengren/Solvent-Kernals.git
@@ -41,11 +41,10 @@ In the host's CMake project, link the installed target. Configure the project wi
 ```cmake
 find_package(SolventKernals 0.2 CONFIG REQUIRED)
 add_executable(my_qc main.cpp)
-set_property(TARGET my_qc PROPERTY NO_SYSTEM_FROM_IMPORTED ON)
 target_link_libraries(my_qc PRIVATE SolventKernals::SolventKernals)
 ```
 
-The target property keeps the selected installation's headers ahead of unrelated system copies of Kokkos. For custom solvent parameters, gradients, reaction-potential samples, or a 3D-RISM susceptibility, build a `SolvationRequest` and call `evaluate_cpu(request)`. See the [kernel guide](libsolvent/README.md) for the inputs and units.
+For custom solvent parameters, gradients, or reaction-potential samples, build a `SolvationRequest` and call `evaluate_cpu(request)`. For a production-size 3D-RISM grid on a CPU, initialize Kokkos in the host and call `evaluate(request)` to use FFTW via Kokkos-FFT; the standalone serial reference uses a direct response. The [kernel guide](docs/kernel-guide.md) explains the inputs and units.
 
 ## Use Python
 
@@ -54,7 +53,7 @@ With Python and its development headers installed, enable the optional bindings 
 ```sh
 cmake --preset cpu -DLIBSOLVENT_BUILD_PYTHON=ON -DPython3_EXECUTABLE="$(command -v python3)"
 cmake --build --preset cpu --target _libsolvent
-export PYTHONPATH="$PWD/build/SolventKernals/cpu/libsolvent/python${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$PWD/build/SolventKernals/cpu/python${PYTHONPATH:+:$PYTHONPATH}"
 ```
 
 ```python
@@ -71,6 +70,10 @@ print(result.energy)  # eV
 
 On one machine, a serial CPU worker and a Kokkos OpenMP worker reproduced the full single-process Hessian in the two-atom example with a maximum absolute difference of **5.20 × 10⁻¹⁴ eV/Å²**. This is an accuracy check; cross-node scaling and physical GPU performance have not been measured for this interface.
 
+## Single-node CPU benchmarks
+
+On four cores of an Intel Xeon Platinum 8375C, a two-water SWIG-IEFPCM gradient and reaction-potential calculation fell from **2.380 s to 0.582 s** (4.09×). A two-site TIP3P 3D-RISM calculation on a 32³ grid fell from **0.206 s to 0.087 s** (2.36×) with the same 199 iterations. Both versions used the same Kokkos stack, thread count and convergence criteria. The [benchmark report](docs/cpu-performance.md) gives the inputs, numerical checks, individual timings and reproduction commands.
+
 ## License
 
-SolventKernals is distributed under the [GNU Lesser General Public License, version 2.1](LICENSE). The bundled quadrature data have a separate [IntegratorXX license notice](libsolvent/src/data/IntegratorXX-LICENSE.txt).
+SolventKernals is distributed under the [GNU Lesser General Public License, version 2.1](LICENSE). The bundled quadrature data have a separate [IntegratorXX license notice](src/data/IntegratorXX-LICENSE.txt).

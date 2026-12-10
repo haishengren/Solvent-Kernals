@@ -32,4 +32,4 @@ tag, payload = col.index, memoryview(col)  # 只读连续 float64；可直接交
 
 协调进程使用 `out = sk.HessianAssembly(plan)`，每次收到一列便调用 `out.add(tag, received_values)`（连续原生 float64 缓冲区或 Python 列表），本地返回的列也可直接 `out.add(col)`。收齐 `len(plan)` 列后，`out.finish()` 返回按行排列的数值列表。Python 接口不要求 MPI 或 NumPy。
 
-[可编译的 MPI 宿主示例](../../integration/host-mpi/)展示多进程分摊一份 Hessian 及其与整矩阵的数值对比。单个能量或梯度请求仍在一个工作进程内完成，此接口不把一次 PCM 线性方程求解或一次 3D-RISM FFT 跨节点拆分。固定外部电子密度点和电荷不随原子位移；需要解析 Hessian 时仍用原来的整请求接口，并检查结果中的 `hessian_source`。
+[可编译的 MPI 宿主示例](../integration/host-mpi/)展示多进程分摊一份 Hessian 及其与整矩阵的数值对比。单个能量或梯度请求仍在一个工作进程内完成，此接口不把一次 PCM 线性方程求解或一次 3D-RISM FFT 跨节点拆分。固定外部电子密度点和电荷不随原子位移；需要解析 Hessian 时仍用原来的整请求接口，并检查结果中的 `hessian_source`。

@@ -142,7 +142,7 @@ def external_physics_pair(amber_output: Path,
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--cpu-build", type=Path,
-                        default=Path("build/SolventKernals/cpu/libsolvent"))
+                        default=Path("build/SolventKernals/cpu"))
     parser.add_argument("--kokkos-build", type=Path,
                         help="directory containing the Kokkos demo (default: the same build as --cpu-build)")
     parser.add_argument("--reference-dir", type=Path,

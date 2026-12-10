@@ -38,9 +38,10 @@ void apply_oz_response_spectrum(const Spectrum &response, const Field &input,
   using Exec = Kokkos::DefaultExecutionSpace;
   using Policy = Kokkos::RangePolicy<Exec, Kokkos::IndexType<std::size_t>>;
   using Complex = typename Field::non_const_value_type;
-  const std::size_t plane = n * n, cells = Spectrum::rank == 5
-                                               ? n * plane
-                                               : response.extent(0) * plane;
+  // The local real transform stores only the nonnegative x frequencies.
+  const std::size_t nx = Spectrum::rank == 5 ? input.extent(3) : n;
+  const std::size_t plane = n * nx;
+  const std::size_t cells = (Spectrum::rank == 5 ? n : response.extent(0)) * plane;
   Kokkos::parallel_for(
       "oz_frequency_response", Policy(execution, 0, sites * cells),
       KOKKOS_LAMBDA(std::size_t i) {
@@ -48,7 +49,7 @@ void apply_oz_response_spectrum(const Spectrum &response, const Field &input,
         if constexpr (Spectrum::rank == 5) {
           // Single node: [site][z][y][x] with x contiguous.
           const std::size_t target = i / cells, k = i % cells, z = k / plane,
-                            y = (k / n) % n, x = k % n;
+                            y = (k / nx) % n, x = k % nx;
           for (std::size_t source = 0; source < sites; ++source)
             value += response(target, source, z, y, x) * input(source, z, y, x);
           output(target, z, y, x) = value;

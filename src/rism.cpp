@@ -422,10 +422,10 @@ GridSolve solve_grid_multisite_kokkos(const SolvationRequest& request) {
   const std::size_t tile = detail::rism_tile_edge<3>(request.parallel.tile_size);
   using Policy = Kokkos::MDRangePolicy<Kokkos::Rank<4>, Kokkos::IndexType<std::size_t>>;
   Policy policy({0, 0, 0, 0},
-                {static_cast<long long>(site_count), static_cast<long long>(n),
-                 static_cast<long long>(n), static_cast<long long>(n)},
-                {1, static_cast<long long>(tile), static_cast<long long>(tile),
-                 static_cast<long long>(tile)});
+                {detail::rism_bound(site_count), detail::rism_bound(n),
+                 detail::rism_bound(n), detail::rism_bound(n)},
+                {1, detail::rism_bound(tile), detail::rism_bound(tile),
+                 detail::rism_bound(tile)});
   double residual = 0.0;
   std::size_t iterations = 0;
   for (std::size_t iter = 0; iter < request.max_iterations; ++iter) {
@@ -618,8 +618,8 @@ GridSolve solve_grid_multisite_kokkos_fft(const SolvationRequest& request) {
   const std::size_t tile = detail::rism_tile_edge<3>(request.parallel.tile_size);
   using KernelPolicy = Kokkos::MDRangePolicy<Kokkos::Rank<3>, Kokkos::IndexType<std::size_t>>;
   KernelPolicy kernel_policy(
-      {0, 0, 0}, {static_cast<long long>(n), static_cast<long long>(n), static_cast<long long>(n)},
-      {static_cast<long long>(tile), static_cast<long long>(tile), static_cast<long long>(tile)});
+      {0, 0, 0}, {detail::rism_bound(n), detail::rism_bound(n), detail::rism_bound(n)},
+      {detail::rism_bound(tile), detail::rism_bound(tile), detail::rism_bound(tile)});
   using Plan3D = KokkosFFT::Plan<decltype(execution_space), View3D, View3D, 3>;
   std::unique_ptr<Plan3D> kernel_plan;
   using Plan5D = KokkosFFT::Plan<decltype(execution_space), View5D, View5D, 3>;
@@ -700,9 +700,9 @@ GridSolve solve_grid_multisite_kokkos_fft(const SolvationRequest& request) {
   using GridPolicy = Kokkos::MDRangePolicy<Kokkos::Rank<4>, Kokkos::IndexType<std::size_t>>;
   GridPolicy grid_policy(
       {0, 0, 0, 0},
-      {static_cast<long long>(site_count), static_cast<long long>(n), static_cast<long long>(n),
-       static_cast<long long>(n)},
-      {1, static_cast<long long>(tile), static_cast<long long>(tile), static_cast<long long>(tile)});
+      {detail::rism_bound(site_count), detail::rism_bound(n), detail::rism_bound(n),
+       detail::rism_bound(n)},
+      {1, detail::rism_bound(tile), detail::rism_bound(tile), detail::rism_bound(tile)});
 
   double residual = 0.0;
   std::size_t iterations = 0;
@@ -719,10 +719,10 @@ GridSolve solve_grid_multisite_kokkos_fft(const SolvationRequest& request) {
       using PairGridPolicy = Kokkos::MDRangePolicy<Kokkos::Rank<5>, Kokkos::IndexType<std::size_t>>;
       PairGridPolicy pair_grid_policy(
           {0, 0, 0, 0, 0},
-          {static_cast<long long>(site_count), static_cast<long long>(site_count),
-           static_cast<long long>(n), static_cast<long long>(n), static_cast<long long>(n)},
-          {1, 1, static_cast<long long>(tile), static_cast<long long>(tile),
-           static_cast<long long>(tile)});
+          {detail::rism_bound(site_count), detail::rism_bound(site_count),
+           detail::rism_bound(n), detail::rism_bound(n), detail::rism_bound(n)},
+          {1, 1, detail::rism_bound(tile), detail::rism_bound(tile),
+           detail::rism_bound(tile)});
       Kokkos::parallel_for(
           "libsolvent::multisite_fft_pair_frequency_product", pair_grid_policy,
           KOKKOS_LAMBDA(const std::size_t target_site, const std::size_t source_site,

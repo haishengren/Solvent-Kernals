@@ -36,10 +36,10 @@ double entry(const SwigSurfacePoint& a, const SwigSurfacePoint& b,
     return action==Action::Single ? self : -self*a.base_area*a.exposure/(2.0*a.radius);
   }
   const double dx=a.position.x-b.position.x,dy=a.position.y-b.position.y,dz=a.position.z-b.position.z;
-  const auto k=swig_gaussian_core(swig_combined_exponent(a.gaussian_exponent,b.gaussian_exponent),
-                                swig_distance(dx,dy,dz));
-  return action==Action::Single ? k.potential*b.exposure
-      : k.radial_coefficient*(dx*b.normal.x+dy*b.normal.y+dz*b.normal.z)*b.base_area*b.exposure;
+  const auto k=swig_action_coefficient(swig_combined_exponent(a.gaussian_exponent,b.gaussian_exponent),
+                                       swig_distance(dx,dy,dz),action==Action::Single);
+  return action==Action::Single ? k*b.exposure
+      : k*(dx*b.normal.x+dy*b.normal.y+dz*b.normal.z)*b.base_area*b.exposure;
 }
 
 #ifdef LIBSOLVENT_HAS_KOKKOS
@@ -215,8 +215,17 @@ public:
       std::vector<double>& output,RangeTile rows,Action action,bool transpose,double f) const {
     for(std::size_t l=0;l<rows.count;++l) {
       const std::size_t i=rows.begin+l;double value=0.0;
-      for(std::size_t j=0;j<surface.points.size();++j)
-        value+=entry(surface.points[transpose?j:i],surface.points[transpose?i:j],i==j,action)*x[j];
+      const auto& p=surface.points;
+      // The exposure multiplies the source column, except for the single-layer
+      // self term. The transpose turns a buried column into a diagonal-only row.
+      if(transpose && p[i].exposure==0.0) {
+        value=action==Action::Single ? p[i].gaussian_exponent*self_factor*x[i] : 0.0;
+      } else {
+        for(std::size_t j=0;j<p.size();++j) {
+          if(!transpose && i!=j && p[j].exposure==0.0)continue;
+          value+=entry(p[transpose?j:i],p[transpose?i:j],i==j,action)*x[j];
+        }
+      }
       output[l]=action==Action::Dielectric?x[i]-f*value/(2.0*pi):value;
       if(!std::isfinite(output[l]))throw std::overflow_error("SWIG matrix action overflow");
     }
@@ -235,16 +244,21 @@ public:
       Kokkos::parallel_for("swig_boundary_action",BoundaryDevicePolicy(0,tile.count),
         KOKKOS_LAMBDA(std::size_t l) {
           const std::size_t i=begin+l;double value=0.0;
-          for(std::size_t j=0;j<n;++j) {
+          if(transpose && p(i,8)==0.0) {
+            value=which==static_cast<int>(Action::Single)?p(i,9)*self_factor*x(i):0.0;
+          } else for(std::size_t j=0;j<n;++j) {
+            if(!transpose && i!=j && p(j,8)==0.0)continue;
             const std::size_t a=transpose?j:i,b=transpose?i:j;double k;
             if(i==j) {
               const double self=p(i,9)*self_factor;
               k=which==static_cast<int>(Action::Single)?self:-self*p(i,7)*p(i,8)/(2.0*p(i,6));
             } else {
               const double dx=p(a,0)-p(b,0),dy=p(a,1)-p(b,1),dz=p(a,2)-p(b,2);
-              const auto g=swig_gaussian_core(swig_combined_exponent(p(a,9),p(b,9)),swig_distance(dx,dy,dz));
-              k=which==static_cast<int>(Action::Single)?g.potential*p(b,8):
-                g.radial_coefficient*(dx*p(b,3)+dy*p(b,4)+dz*p(b,5))*p(b,7)*p(b,8);
+              const bool single=which==static_cast<int>(Action::Single);
+              const double g=swig_action_coefficient(swig_combined_exponent(p(a,9),p(b,9)),
+                                                      swig_distance(dx,dy,dz),single);
+              k=single?g*p(b,8):
+                g*(dx*p(b,3)+dy*p(b,4)+dz*p(b,5))*p(b,7)*p(b,8);
             }
             value+=k*x(j);
           }

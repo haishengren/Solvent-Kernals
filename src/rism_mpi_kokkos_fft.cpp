@@ -707,10 +707,10 @@ SolvationResult solve_distributed_fft_multisite(const SolvationRequest& input) {
   const std::size_t tile = detail::rism_tile_edge<3>(request.parallel.tile_size);
   BatchPolicy batch_policy(
       {0, 0, 0, 0},
-      {static_cast<long long>(z_extents4[0]), static_cast<long long>(z_extents4[1]),
-       static_cast<long long>(z_extents4[2]), static_cast<long long>(site_count)},
-      {static_cast<long long>(tile), static_cast<long long>(tile),
-       static_cast<long long>(tile), 1});
+      {detail::rism_bound(z_extents4[0]), detail::rism_bound(z_extents4[1]),
+       detail::rism_bound(z_extents4[2]), detail::rism_bound(site_count)},
+      {detail::rism_bound(tile), detail::rism_bound(tile),
+       detail::rism_bound(tile), 1});
   Kokkos::parallel_for(
       "libsolvent::distributed_rism_batch_initialize", batch_policy,
       KOKKOS_LAMBDA(const std::size_t x, const std::size_t y,
@@ -919,18 +919,18 @@ SolvationResult solve_distributed_fft_multisite(const SolvationRequest& input) {
   std::size_t iterations = 0;
   BatchPolicy grid_policy(
       {0, 0, 0, 0},
-      {static_cast<long long>(z_extents4[0]), static_cast<long long>(z_extents4[1]),
-       static_cast<long long>(z_extents4[2]), static_cast<long long>(site_count)},
-      {static_cast<long long>(tile), static_cast<long long>(tile),
-       static_cast<long long>(tile), 1});
+      {detail::rism_bound(z_extents4[0]), detail::rism_bound(z_extents4[1]),
+       detail::rism_bound(z_extents4[2]), detail::rism_bound(site_count)},
+      {detail::rism_bound(tile), detail::rism_bound(tile),
+       detail::rism_bound(tile), 1});
   const std::size_t local_cells = z_extents4[0] * z_extents4[1] *
                                   z_extents4[2] * site_count;
   BatchPolicy frequency_policy(
       {0, 0, 0, 0},
-      {static_cast<long long>(x_extents4[0]), static_cast<long long>(x_extents4[1]),
-       static_cast<long long>(x_extents4[2]), static_cast<long long>(site_count)},
-      {static_cast<long long>(tile), static_cast<long long>(tile),
-       static_cast<long long>(tile), 1});
+      {detail::rism_bound(x_extents4[0]), detail::rism_bound(x_extents4[1]),
+       detail::rism_bound(x_extents4[2]), detail::rism_bound(site_count)},
+      {detail::rism_bound(tile), detail::rism_bound(tile),
+       detail::rism_bound(tile), 1});
   for (std::size_t iter = 0; iter < request.max_iterations; ++iter) {
     Kokkos::parallel_for(
         "libsolvent::distributed_rism_batch_pack", grid_policy,

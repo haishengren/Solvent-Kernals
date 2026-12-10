@@ -87,7 +87,7 @@ def main() -> int:
         "header",
         nargs="?",
         type=Path,
-        default=repository / "libsolvent" / "src" / "smd_database.hpp",
+        default=repository / "src" / "smd_database.hpp",
     )
     args = parser.parse_args()
     try:

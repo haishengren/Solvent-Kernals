@@ -74,8 +74,9 @@ void fill_oz_radial_spectrum(const SolvationRequest& request,const Spectrum& spe
   std::size_t local_x = n;
   if constexpr (Spectrum::rank == 5) {
     if (x_begin != 0 || spectrum.extent(0) != sites || spectrum.extent(1) != sites ||
-        spectrum.extent(2) != n || spectrum.extent(3) != n || spectrum.extent(4) != n)
+        spectrum.extent(2) != n || spectrum.extent(3) != n || spectrum.extent(4) != n / 2 + 1)
       throw std::invalid_argument("OZ radial serial spectrum shape mismatch");
+    local_x = spectrum.extent(4);
   } else {
     local_x = spectrum.extent(0);
     if (x_begin > n || local_x > n-x_begin || spectrum.extent(1) != n ||
@@ -92,7 +93,7 @@ void fill_oz_radial_spectrum(const SolvationRequest& request,const Spectrum& spe
     KOKKOS_LAMBDA(std::size_t cell) {
       std::size_t x, y, z;
       if constexpr (Spectrum::rank == 5) {
-        x = cell%n; y = (cell/n)%n; z = cell/(n*n);
+        x = cell%local_x; y = (cell/local_x)%n; z = cell/(local_x*n);
       } else {
         // MPI LayoutRight has z then pair as contiguous coordinates.
         x = cell/(n*n); y = (cell/n)%n; z = cell%n;

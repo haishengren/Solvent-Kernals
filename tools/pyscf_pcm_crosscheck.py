@@ -20,7 +20,7 @@ except ImportError as error:
 
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("binary", nargs="?", default=os.path.join(root, "build", "SolventKernals", "cpu", "libsolvent", "libsolvent_pcm_crosscheck"))
+parser.add_argument("binary", nargs="?", default=os.path.join(root, "build", "SolventKernals", "cpu", "libsolvent_pcm_crosscheck"))
 parser.add_argument("--surfaces", default="128,512,2048")
 parser.add_argument("--tolerance-ev", type=float, default=1e-2)
 parser.add_argument("--swig", action="store_true", help="compare the same 302-point Gaussian/Lebedev scheme")

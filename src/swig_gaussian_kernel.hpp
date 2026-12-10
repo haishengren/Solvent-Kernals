@@ -80,6 +80,22 @@ LIBSOLVENT_SWIG_INLINE GaussianCoulombKernel swig_gaussian_core(double exponent,
   }
   return result;
 }
+// A matrix-vector action needs one coefficient, not the full derivative jet.
+// For t >= 8, erfc(t) + 2*t*exp(-t*t)/sqrt(pi) < 1.5e-27, already
+// below half the binary64 gap immediately below 1. Both the potential
+// numerator and the radial numerator therefore round to exactly 1.
+LIBSOLVENT_SWIG_INLINE double swig_action_coefficient(double exponent, double distance,
+                                                      bool single_layer) {
+  const double t = exponent*distance;
+  if (t >= 8.0) {
+    const double inverse = 1.0/distance;
+    return single_layer ? inverse : inverse*(inverse*inverse);
+  }
+  if (single_layer && t >= 0.05)
+    return swig_erf(t)*(1.0/distance);
+  const auto g = swig_gaussian_core(exponent, distance);
+  return single_layer ? g.potential : g.radial_coefficient;
+}
 } // namespace libsolvent::detail
 
 #undef LIBSOLVENT_SWIG_INLINE

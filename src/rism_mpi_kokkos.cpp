@@ -277,14 +277,10 @@ SolvationResult solve_rism3d_mpi_kokkos(const SolvationRequest& request) {
     begin_halo(halo, density, plane, tile.interior_z*plane, rank, world, execution_space);
     auto update = [&](std::size_t z_begin, std::size_t z_end) {
       if (z_begin >= z_end) return;
-      // Kokkos' MDRangePolicy stores bounds in its signed index type.  The
-      // slab offsets are size_t because they index the local view, so cast
-      // them explicitly here instead of relying on a narrowing conversion in
-      // the initializer list (which is rejected by Clang on macOS).
       Policy policy(
-        {0, 0, static_cast<long long>(z_begin)},
-        {static_cast<long long>(n), static_cast<long long>(n), static_cast<long long>(z_end)},
-        {static_cast<long long>(tile_size), static_cast<long long>(tile_size), 1});
+        {0, 0, detail::rism_bound(z_begin)},
+        {detail::rism_bound(n), detail::rism_bound(n), detail::rism_bound(z_end)},
+        {detail::rism_bound(tile_size), detail::rism_bound(tile_size), 1});
       Kokkos::parallel_for("libsolvent::mpi_rism_update", policy, KOKKOS_LAMBDA(const std::size_t x, const std::size_t y, const std::size_t z) {
         const double potential = external_potential(grid_index(x,y,z-1,n));
         const double neighbour_excess = (density(grid_index(periodic_index(x,-1,n),y,z,n)) + density(grid_index(periodic_index(x,1,n),y,z,n)) +
@@ -527,10 +523,10 @@ SolvationResult solve_rism3d_mpi_kokkos_multisite(const SolvationRequest& reques
     auto update = [&](std::size_t z_begin, std::size_t z_end) {
       if (z_begin >= z_end) return;
       Policy policy(
-          {0, 0, static_cast<long long>(z_begin), 0},
-          {static_cast<long long>(n), static_cast<long long>(n), static_cast<long long>(z_end),
-           static_cast<long long>(site_count)},
-          {static_cast<long long>(tile_size), static_cast<long long>(tile_size), 1, 1});
+          {0, 0, detail::rism_bound(z_begin), 0},
+          {detail::rism_bound(n), detail::rism_bound(n), detail::rism_bound(z_end),
+           detail::rism_bound(site_count)},
+          {detail::rism_bound(tile_size), detail::rism_bound(tile_size), 1, 1});
       Kokkos::parallel_for(
           "libsolvent::mpi_multisite_rism_update", policy,
           KOKKOS_LAMBDA(const std::size_t x, const std::size_t y, const std::size_t z,

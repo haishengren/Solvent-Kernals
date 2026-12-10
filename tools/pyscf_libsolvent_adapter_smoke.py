@@ -19,7 +19,7 @@ import sys
 def main() -> int:
     root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--module-dir", default=os.path.join(root, "build", "SolventKernals", "cpu", "libsolvent", "python"))
+    parser.add_argument("--module-dir", default=os.path.join(root, "build", "SolventKernals", "cpu", "python"))
     args = parser.parse_args()
     module_dir = os.path.abspath(args.module_dir)
     sys.path.insert(0, os.path.dirname(module_dir) if os.path.basename(module_dir) == "libsolvent" else module_dir)

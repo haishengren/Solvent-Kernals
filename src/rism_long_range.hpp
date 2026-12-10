@@ -185,7 +185,7 @@ void fill_oz_long_range_spectrum(
   using Complex = Kokkos::complex<double>;
   using Policy = Kokkos::RangePolicy<Exec, Kokkos::IndexType<std::size_t>>;
   const std::size_t n = metadata.grid_points;
-  const std::size_t cells = n * n * n;
+  const std::size_t nx = n / 2 + 1, cells = n * n * nx;
   const std::size_t sites = site_charges.extent(0);
   const std::size_t source_count = sources.extent(0);
   const double volume = metadata.volume, beta = metadata.beta,
@@ -199,7 +199,7 @@ void fill_oz_long_range_spectrum(
       "oz_long_range_spectrum", Policy(execution, 0, sites * cells),
       KOKKOS_LAMBDA(std::size_t index) {
         const std::size_t site = index / cells, k = index % cells;
-        const std::size_t z = k / (n * n), y = (k / n) % n, x = k % n;
+        const std::size_t z = k / (n * nx), y = (k / nx) % n, x = k % nx;
         const long long mx = x <= n / 2
                                  ? static_cast<long long>(x)
                                  : static_cast<long long>(x) -
@@ -220,13 +220,26 @@ void fill_oz_long_range_spectrum(
                           (static_cast<double>(n) * spacing);
         const double k2 = kx * kx + ky * ky + kz * kz;
         Complex source_sum(0.0, 0.0);
+        const bool even = n % 2 == 0;
+        const bool ax = even && x == n/2, ay = even && y == n/2,
+                   az = even && z == n/2;
         for (std::size_t source = 0; source < source_count; ++source) {
-          const double phase =
-              kx * (source_view(source, 0) - offset.x) +
-              ky * (source_view(source, 1) - offset.y) +
-              kz * (source_view(source, 2) - offset.z);
-          source_sum += Complex(source_view(source, 3) * Kokkos::cos(-phase),
-                                source_view(source, 3) * Kokkos::sin(-phase));
+          const double px = kx * (source_view(source, 0) - offset.x);
+          const double py = ky * (source_view(source, 1) - offset.y);
+          const double pz = kz * (source_view(source, 2) - offset.z);
+          // A continuous, off-grid source need not be Hermitian where the
+          // discrete grid aliases +Nyquist and -Nyquist. The old C2C map
+          // took Re(IFFT(F)); its real FFT equivalent uses
+          // (F(k) + conj(F(-k))) / 2. Aliased axes retain their sign in
+          // BOTH frequencies, hence cos(sum of their phases), not a product.
+          const double aliased = (ax ? px : 0.0) + (ay ? py : 0.0)
+                               + (az ? pz : 0.0);
+          const double phase = -((ax ? 0.0 : px) + (ay ? 0.0 : py)
+                               + (az ? 0.0 : pz));
+          const double weight = source_view(source, 3) *
+              (ax || ay || az ? Kokkos::cos(aliased) : 1.0);
+          source_sum += Complex(weight * Kokkos::cos(phase),
+                                weight * Kokkos::sin(phase));
         }
         // Keep the zero-frequency Gaussian exactly one even when eta*eta
         // would overflow. Nonzero modes may safely underflow to zero.

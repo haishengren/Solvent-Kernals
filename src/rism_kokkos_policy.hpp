@@ -6,6 +6,13 @@
 
 namespace libsolvent::detail {
 
+// Kokkos 5.3 uses the policy's index type for MDRange bounds; earlier
+// versions used a signed array even for size_t policies.
+inline auto rism_bound(std::size_t value) {
+  using Policy = Kokkos::MDRangePolicy<Kokkos::Rank<3>, Kokkos::IndexType<std::size_t>>;
+  return static_cast<Policy::point_type::value_type>(value);
+}
+
 // tile_size is a total work-item budget, not an edge length. Applying it to
 // every spatial axis would launch 128^3 work items with the default options,
 // which exceeds GPU thread-block limits. Batch/halo axes stay at one.

@@ -17,7 +17,7 @@ import sys
 def main() -> int:
     root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--module-dir", default=os.path.join(root, "build", "SolventKernals", "cpu", "libsolvent", "python"))
+    parser.add_argument("--module-dir", default=os.path.join(root, "build", "SolventKernals", "cpu", "python"))
     parser.add_argument("--grid-level", type=int, default=2)
     parser.add_argument("--energy-tolerance-ev", type=float, default=1.0e-5)
     # The native analytic derivative holds the supplied AO-density quadrature
