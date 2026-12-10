@@ -1,0 +1,483 @@
+{
+  "samples": 4,
+  "threads": 1,
+  "space": "Cuda",
+  "cases": [
+    {
+      "copies": 1,
+      "target_width_eV": 1e-05,
+      "min_reference_margin_eV": 5.981316463302133e-07,
+      "median_seconds": {
+        "bound": 0.0058134095,
+        "residual": 0.0225109015
+      },
+      "runs": {
+        "bound": [
+          {
+            "method": "bound",
+            "copies": 1,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.005769662,
+            "target_width_eV": 1e-05,
+            "iterations": 5,
+            "residual": 0.0014549652107158537,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.05974623143762561,
+            "high_eV": -0.059744459547778926,
+            "width_eV": 1.7718898466887938e-06,
+            "actions": 6
+          },
+          {
+            "method": "bound",
+            "copies": 1,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.005705961,
+            "target_width_eV": 1e-05,
+            "iterations": 5,
+            "residual": 0.0014549652107158537,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.05974623143762561,
+            "high_eV": -0.059744459547778926,
+            "width_eV": 1.7718898466887938e-06,
+            "actions": 6
+          },
+          {
+            "method": "bound",
+            "copies": 1,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.006493062,
+            "target_width_eV": 1e-05,
+            "iterations": 5,
+            "residual": 0.0014549652107158537,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.05974623143762561,
+            "high_eV": -0.059744459547778926,
+            "width_eV": 1.7718898466887938e-06,
+            "actions": 6
+          },
+          {
+            "method": "bound",
+            "copies": 1,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.005857157,
+            "target_width_eV": 1e-05,
+            "iterations": 5,
+            "residual": 0.0014549652107158537,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.05974623143762561,
+            "high_eV": -0.059744459547778926,
+            "width_eV": 1.7718898466887938e-06,
+            "actions": 6
+          }
+        ],
+        "residual": [
+          {
+            "method": "residual",
+            "copies": 1,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.020289504,
+            "target_width_eV": 1e-05,
+            "iterations": 24,
+            "residual": 1.1344313610121807e-11,
+            "energy_eV": -0.059745057679425256
+          },
+          {
+            "method": "residual",
+            "copies": 1,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.022353074,
+            "target_width_eV": 1e-05,
+            "iterations": 24,
+            "residual": 1.1344313610121807e-11,
+            "energy_eV": -0.059745057679425256
+          },
+          {
+            "method": "residual",
+            "copies": 1,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.022668729,
+            "target_width_eV": 1e-05,
+            "iterations": 24,
+            "residual": 1.1344313610121807e-11,
+            "energy_eV": -0.059745057679425256
+          },
+          {
+            "method": "residual",
+            "copies": 1,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.023777008,
+            "target_width_eV": 1e-05,
+            "iterations": 24,
+            "residual": 1.1344313610121807e-11,
+            "energy_eV": -0.059745057679425256
+          }
+        ]
+      }
+    },
+    {
+      "copies": 1,
+      "target_width_eV": 1e-08,
+      "min_reference_margin_eV": 2.8559731177213443e-09,
+      "median_seconds": {
+        "bound": 0.0079492925,
+        "residual": 0.0209275
+      },
+      "runs": {
+        "bound": [
+          {
+            "method": "bound",
+            "copies": 1,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.008056567,
+            "target_width_eV": 1e-08,
+            "iterations": 8,
+            "residual": 0.00010138217805096419,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.05974506342654747,
+            "high_eV": -0.05974505482345214,
+            "width_eV": 8.603095336347736e-09,
+            "actions": 9
+          },
+          {
+            "method": "bound",
+            "copies": 1,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.007815315,
+            "target_width_eV": 1e-08,
+            "iterations": 8,
+            "residual": 0.00010138217805096419,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.05974506342654747,
+            "high_eV": -0.05974505482345214,
+            "width_eV": 8.603095336347736e-09,
+            "actions": 9
+          },
+          {
+            "method": "bound",
+            "copies": 1,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.007842018,
+            "target_width_eV": 1e-08,
+            "iterations": 8,
+            "residual": 0.00010138217805096419,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.05974506342654747,
+            "high_eV": -0.05974505482345214,
+            "width_eV": 8.603095336347736e-09,
+            "actions": 9
+          },
+          {
+            "method": "bound",
+            "copies": 1,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.009449768,
+            "target_width_eV": 1e-08,
+            "iterations": 8,
+            "residual": 0.00010138217805096419,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.05974506342654747,
+            "high_eV": -0.05974505482345214,
+            "width_eV": 8.603095336347736e-09,
+            "actions": 9
+          }
+        ],
+        "residual": [
+          {
+            "method": "residual",
+            "copies": 1,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.020568565,
+            "target_width_eV": 1e-08,
+            "iterations": 24,
+            "residual": 1.1344313610121807e-11,
+            "energy_eV": -0.059745057679425256
+          },
+          {
+            "method": "residual",
+            "copies": 1,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.020627163,
+            "target_width_eV": 1e-08,
+            "iterations": 24,
+            "residual": 1.1344313610121807e-11,
+            "energy_eV": -0.059745057679425256
+          },
+          {
+            "method": "residual",
+            "copies": 1,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.022198255,
+            "target_width_eV": 1e-08,
+            "iterations": 24,
+            "residual": 1.1344313610121807e-11,
+            "energy_eV": -0.059745057679425256
+          },
+          {
+            "method": "residual",
+            "copies": 1,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.021227837,
+            "target_width_eV": 1e-08,
+            "iterations": 24,
+            "residual": 1.1344313610121807e-11,
+            "energy_eV": -0.059745057679425256
+          }
+        ]
+      }
+    },
+    {
+      "copies": 2,
+      "target_width_eV": 1e-05,
+      "min_reference_margin_eV": 1.0827109233613186e-06,
+      "median_seconds": {
+        "bound": 0.0097923215,
+        "residual": 0.033711889499999995
+      },
+      "runs": {
+        "bound": [
+          {
+            "method": "bound",
+            "copies": 2,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.009766425,
+            "target_width_eV": 1e-05,
+            "iterations": 6,
+            "residual": 0.0013810282187491116,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.12703339242025538,
+            "high_eV": -0.12702976281152542,
+            "width_eV": 3.6296087299545004e-06,
+            "actions": 7
+          },
+          {
+            "method": "bound",
+            "copies": 2,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.009818218,
+            "target_width_eV": 1e-05,
+            "iterations": 6,
+            "residual": 0.0013810282187491116,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.12703339242025538,
+            "high_eV": -0.12702976281152542,
+            "width_eV": 3.6296087299545004e-06,
+            "actions": 7
+          },
+          {
+            "method": "bound",
+            "copies": 2,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.011515812,
+            "target_width_eV": 1e-05,
+            "iterations": 6,
+            "residual": 0.0013810282187491116,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.12703339242025538,
+            "high_eV": -0.12702976281152542,
+            "width_eV": 3.6296087299545004e-06,
+            "actions": 7
+          },
+          {
+            "method": "bound",
+            "copies": 2,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.009670042,
+            "target_width_eV": 1e-05,
+            "iterations": 6,
+            "residual": 0.0013810282187491116,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.12703339242025538,
+            "high_eV": -0.12702976281152542,
+            "width_eV": 3.6296087299545004e-06,
+            "actions": 7
+          }
+        ],
+        "residual": [
+          {
+            "method": "residual",
+            "copies": 2,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.033257218,
+            "target_width_eV": 1e-05,
+            "iterations": 28,
+            "residual": 4.515472897998804e-11,
+            "energy_eV": -0.12703084552244878
+          },
+          {
+            "method": "residual",
+            "copies": 2,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.034025778,
+            "target_width_eV": 1e-05,
+            "iterations": 28,
+            "residual": 4.515472897998804e-11,
+            "energy_eV": -0.12703084552244878
+          },
+          {
+            "method": "residual",
+            "copies": 2,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.035226059,
+            "target_width_eV": 1e-05,
+            "iterations": 28,
+            "residual": 4.515472897998804e-11,
+            "energy_eV": -0.12703084552244878
+          },
+          {
+            "method": "residual",
+            "copies": 2,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.033398001,
+            "target_width_eV": 1e-05,
+            "iterations": 28,
+            "residual": 4.515472897998804e-11,
+            "energy_eV": -0.12703084552244878
+          }
+        ]
+      }
+    },
+    {
+      "copies": 2,
+      "target_width_eV": 1e-08,
+      "min_reference_margin_eV": 9.859982552651303e-10,
+      "median_seconds": {
+        "bound": 0.013848594499999999,
+        "residual": 0.034023065
+      },
+      "runs": {
+        "bound": [
+          {
+            "method": "bound",
+            "copies": 2,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.013908664,
+            "target_width_eV": 1e-08,
+            "iterations": 10,
+            "residual": 4.289972734613051e-05,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.1270308480388346,
+            "high_eV": -0.12703084453645053,
+            "width_eV": 3.5023840744061845e-09,
+            "actions": 11
+          },
+          {
+            "method": "bound",
+            "copies": 2,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.014919094,
+            "target_width_eV": 1e-08,
+            "iterations": 10,
+            "residual": 4.289972734613051e-05,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.1270308480388346,
+            "high_eV": -0.12703084453645053,
+            "width_eV": 3.5023840744061845e-09,
+            "actions": 11
+          },
+          {
+            "method": "bound",
+            "copies": 2,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.013788525,
+            "target_width_eV": 1e-08,
+            "iterations": 10,
+            "residual": 4.289972734613051e-05,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.1270308480388346,
+            "high_eV": -0.12703084453645053,
+            "width_eV": 3.5023840744061845e-09,
+            "actions": 11
+          },
+          {
+            "method": "bound",
+            "copies": 2,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.013492739,
+            "target_width_eV": 1e-08,
+            "iterations": 10,
+            "residual": 4.289972734613051e-05,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.1270308480388346,
+            "high_eV": -0.12703084453645053,
+            "width_eV": 3.5023840744061845e-09,
+            "actions": 11
+          }
+        ],
+        "residual": [
+          {
+            "method": "residual",
+            "copies": 2,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.033796769,
+            "target_width_eV": 1e-08,
+            "iterations": 28,
+            "residual": 4.515472897998804e-11,
+            "energy_eV": -0.12703084552244878
+          },
+          {
+            "method": "residual",
+            "copies": 2,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.034249361,
+            "target_width_eV": 1e-08,
+            "iterations": 28,
+            "residual": 4.515472897998804e-11,
+            "energy_eV": -0.12703084552244878
+          },
+          {
+            "method": "residual",
+            "copies": 2,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.033252002,
+            "target_width_eV": 1e-08,
+            "iterations": 28,
+            "residual": 4.515472897998804e-11,
+            "energy_eV": -0.12703084552244878
+          },
+          {
+            "method": "residual",
+            "copies": 2,
+            "space": "Cuda",
+            "concurrency": 1,
+            "seconds": 0.03595599,
+            "target_width_eV": 1e-08,
+            "iterations": 28,
+            "residual": 4.515472897998804e-11,
+            "energy_eV": -0.12703084552244878
+          }
+        ]
+      }
+    }
+  ]
+}

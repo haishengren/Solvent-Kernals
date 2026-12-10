@@ -22,6 +22,7 @@ using libsolvent::ParallelBackend;
 using libsolvent::ParallelCapabilities;
 using libsolvent::ParallelOptions;
 using libsolvent::RismAcceleration;
+using libsolvent::RismHessianSeed;
 using libsolvent::RismClosure;
 using libsolvent::RismEquation;
 using libsolvent::RismIterationOptions;

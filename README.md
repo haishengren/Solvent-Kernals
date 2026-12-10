@@ -68,11 +68,19 @@ print(result.energy)  # eV
 - **One OpenMP or accelerator process:** the host initializes Kokkos once and calls `evaluate(request)` in that execution space. The [standalone CMake host](integration/host-pcm/) compares a nuclear-source IEFPCM energy and gradient with PySCF.
 - **Multiple worker processes:** distribute independent requests, or use `HessianPlan` to assign individual columns of one finite-difference Hessian. [The MPI host example](integration/host-mpi/) computes each column on its assigned worker and assembles the matrix by column ID. Only the example links MPI; placement, communication, and scheduling belong to the host. This does not distribute a single PCM linear solve or a 3D FFT across nodes.
 
-On one machine, a serial CPU worker and a Kokkos OpenMP worker reproduced the full single-process Hessian in the two-atom example with a maximum absolute difference of **5.20 × 10⁻¹⁴ eV/Å²**. This is an accuracy check; cross-node scaling and physical GPU performance have not been measured for this interface.
+On one machine, a serial CPU worker and a Kokkos OpenMP worker reproduced the full single-process Hessian in the two-atom example with a maximum absolute difference of **5.20 × 10⁻¹⁴ eV/Å²**. This checks column assembly on one machine. Cross-node scaling and mixed CPU/GPU performance of the MPI example have not been measured.
 
 ## Single-node CPU benchmarks
 
 On four cores of an Intel Xeon Platinum 8375C, a two-water SWIG-IEFPCM gradient and reaction-potential calculation fell from **2.380 s to 0.582 s** (4.09×). A two-site TIP3P 3D-RISM calculation on a 32³ grid fell from **0.206 s to 0.087 s** (2.36×) with the same 199 iterations. Both versions used the same Kokkos stack, thread count and convergence criteria. The [benchmark report](docs/cpu-performance.md) gives the inputs, numerical checks, individual timings and reproduction commands.
+
+## Choosing an experimental solver
+
+- **SWIG IEFPCM gradients or reaction potentials:** set `request.swig.reciprocal_cg = true` for a matrix-free SWIG request. A single Gaussian pair traversal advances the primal and adjoint single-layer solves. The optional [reference-sphere preconditioner](docs/reciprocal-swig.md) helped on the four-water case but was not consistently faster for smaller systems.
+- **COSMO energy only:** the [energy-window API](docs/cosmo-energy-bound.md) accepts an absolute width in eV instead of a charge residual. It returns the interval when the cavity yields a positive spectral bound, or an explicit status when no usable bound is available.
+- **Fixed-grid 3D-RISM Hessians:** choose a [displaced-field initializer](docs/oz-stencil-transport.md) to reuse the converged central solvent distribution. All displaced gradients still converge on their own geometry. The option applies to a full Hessian on one worker.
+
+See the [Xeon and Tesla V100 comparison](docs/method-research-results.md) for timings, errors and reproduction commands. These methods are opt-in; existing calls keep their original solver. When upgrading, rebuild C++ hosts and Python extensions against the same headers as the library: the request and result structures have gained fields.
 
 ## License
 

@@ -60,6 +60,15 @@ inline double radial_response_value(const RismRadialSusceptibility& response,
 #ifdef LIBSOLVENT_HAS_KOKKOS
 // Fill serial [target][source][z][y][x] or MPI [local_x][y][z][pair]
 // spectra directly in the execution space. Only the radial table is uploaded.
+template<class Spectrum>
+KOKKOS_INLINE_FUNCTION void oz_store_radial(const Spectrum& spectrum, std::size_t target,
+    std::size_t source, std::size_t z, std::size_t y, std::size_t x,
+    std::size_t pair, double value) {
+  using Value = typename Spectrum::non_const_value_type;
+  if constexpr (Spectrum::rank == 5) spectrum(target,source,z,y,x) = Value(value);
+  else spectrum(x,y,z,pair) = Value(value);
+}
+
 template <class Spectrum>
 void fill_oz_radial_spectrum(const SolvationRequest& request,const Spectrum& spectrum,
                             std::size_t x_begin = 0,
@@ -67,7 +76,6 @@ void fill_oz_radial_spectrum(const SolvationRequest& request,const Spectrum& spe
   static_assert(Spectrum::rank == 4 || Spectrum::rank == 5);
   using Exec = Kokkos::DefaultExecutionSpace;
   using Policy = Kokkos::RangePolicy<Exec,Kokkos::IndexType<std::size_t>>;
-  using Value = typename Spectrum::non_const_value_type;
   const auto& response = request.solvent.rism_radial_susceptibility;
   const std::size_t n = std::max<std::size_t>(request.grid_points,4),
                     sites = request.solvent.rism_sites.size(), samples = response.sample_count;
@@ -91,13 +99,10 @@ void fill_oz_radial_spectrum(const SolvationRequest& request,const Spectrum& spe
                last_sample = static_cast<double>(samples-1);
   Kokkos::parallel_for("oz_radial_spectrum",Policy(execution,0,local_x*n*n),
     KOKKOS_LAMBDA(std::size_t cell) {
-      std::size_t x, y, z;
-      if constexpr (Spectrum::rank == 5) {
-        x = cell%local_x; y = (cell/local_x)%n; z = cell/(local_x*n);
-      } else {
-        // MPI LayoutRight has z then pair as contiguous coordinates.
-        x = cell/(n*n); y = (cell/n)%n; z = cell%n;
-      }
+      // Local half-grids have x contiguous; the slab layout has z contiguous.
+      const std::size_t x = Spectrum::rank == 5 ? cell%local_x : cell/(n*n);
+      const std::size_t y = Spectrum::rank == 5 ? (cell/local_x)%n : (cell/n)%n;
+      const std::size_t z = Spectrum::rank == 5 ? cell/(local_x*n) : cell%n;
       const double coordinate = radial_sample_coordinate(n,spacing,wave_spacing,x_begin+x,y,z);
       const bool endpoint = coordinate >= last_sample;
       const std::size_t lower = endpoint ? samples-1 : static_cast<std::size_t>(coordinate);
@@ -108,8 +113,7 @@ void fill_oz_radial_spectrum(const SolvationRequest& request,const Spectrum& spe
           const std::size_t pair = target*sites+source, first = pair*samples+lower;
           const double value = endpoint ? values(first) :
               (1.0-fraction)*values(first)+fraction*values(first+1);
-          if constexpr (Spectrum::rank == 5) spectrum(target,source,z,y,x) = Value(value);
-          else spectrum(x,y,z,pair) = Value(value);
+          oz_store_radial(spectrum,target,source,z,y,x,pair,value);
         }
     });
   execution.fence("OZ radial spectrum construction complete");

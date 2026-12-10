@@ -8,6 +8,7 @@
 #include <array>
 #include <atomic>
 #include "rism_oz_mixing.hpp"
+#include "rism_oz_stencil_projection.hpp"
 #include "rism_oz_spectrum.hpp"
 #include "rism_radial_response.hpp"
 #include "hessian.hpp"
@@ -90,6 +91,32 @@ double closure_excess(double argument, bool hnc) {
 }
 
 using Correlations = detail::OzCorrelations;
+using Point = detail::OzStencilPoint;
+
+bool needs_stencil_fields(const SolvationRequest &request) {
+  return request.derivatives == DerivativeLevel::Hessian &&
+         request.rism_iteration.hessian_seed != RismHessianSeed::Independent;
+}
+
+#ifdef LIBSOLVENT_HAS_KOKKOS
+KOKKOS_INLINE_FUNCTION
+#else
+inline
+#endif
+double stencil_direct(RismHessianSeed mode, bool mirror, double base, double plus,
+                      double minus_beta_u, bool hnc) {
+  const double estimate = mirror ? base + (base - plus) : base;
+  if (mode != RismHessianSeed::ClosureTransport && mode != RismHessianSeed::ProjectedClosure)
+    return estimate;
+  const double argument = minus_beta_u + estimate;
+  // On KH's enhanced branch c = -beta*u exactly; avoid gamma subtraction.
+  if (!hnc && argument >= 0.0) return minus_beta_u;
+#ifdef LIBSOLVENT_HAS_KOKKOS
+  return Kokkos::expm1(argument) - estimate;
+#else
+  return std::expm1(argument) - estimate;
+#endif
+}
 
 class SerialOzWorkspace final : public detail::OzCorrelationWorkspace {
   struct Term {
@@ -102,6 +129,7 @@ class SerialOzWorkspace final : public detail::OzCorrelationWorkspace {
   std::vector<double> update, potential_, response_c_, xvv_k0_;
   detail::OzLongRangeFields long_range_;
   bool has_long_range_{false}, total_direct_restored_{false};
+  std::vector<double> center_seed_, positive_seed_, center_direct_, positive_direct_;
   detail::OzCpuMixing mixer;
 
 public:
@@ -109,6 +137,14 @@ public:
       : n(std::max<std::size_t>(request.grid_points, 4)), cells(n * n * n),
         sites(request.solvent.rism_sites.size()), size(sites * cells),
         terms(sites * sites), update(size), mixer(request, size) {
+    if (needs_stencil_fields(request)) {
+      if (request.rism_iteration.hessian_seed == RismHessianSeed::ProjectedClosure) {
+        center_direct_.resize(size); positive_direct_.resize(size);
+      }
+      center_seed_.resize(size);
+      if (request.rism_iteration.hessian_seed != RismHessianSeed::CopyDirect)
+        positive_seed_.resize(size);
+    }
     if (detail::has_radial_response(request.solvent))
       radial = std::make_unique<detail::RadialReferenceConvolution>(request);
     else
@@ -146,9 +182,33 @@ public:
     result_.h.resize(size);
     if (has_long_range_)
       response_c_.resize(size);
-    for (std::size_t i = 0; i < size; ++i)
-      result_.c[i] = closure_excess(-potential_[i] / thermal, hnc) -
-                     (has_long_range_ ? long_range_.direct[i] : 0.0);
+    const auto mode = request.rism_iteration.hessian_seed;
+    const bool seeded = !center_seed_.empty() && stencil_point != Point::Center;
+    const bool mirror = stencil_point == Point::Minus && !positive_seed_.empty();
+    projection_used = false;
+    if (seeded && mode == RismHessianSeed::ProjectedClosure) {
+      detail::OzStencilBasis basis{center_direct_.data(), center_seed_.data(),
+          positive_direct_.data(), positive_seed_.data(), n, stencil_stride,
+          inverse_displacement_cells, mirror};
+      detail::OzStencilFit fit{basis, potential_.data(), thermal, hnc};
+      detail::OzStencilGram gram{};
+      for (std::size_t i = 0; i < size; ++i) fit(i, gram);
+      detail::OzStencilCoefficients weights;
+      if (detail::fit_oz_stencil(gram, mirror ? 3 : 2, weights)) {
+        detail::OzStencilTrial trial{fit, weights,
+            has_long_range_ ? long_range_.direct.data() : nullptr, result_.c.data()};
+        double largest = 0.0;
+        for (std::size_t i = 0; i < size; ++i) trial(i, largest);
+        projection_used = std::isfinite(largest) && largest <= gram.defect;
+      }
+    }
+    if (!projection_used) for (std::size_t i = 0; i < size; ++i) {
+      const double b = -potential_[i] / thermal;
+      const double total = seeded ? stencil_direct(mode, mirror, center_seed_[i],
+                                          mirror ? positive_seed_[i] : 0.0, b, hnc)
+                                  : closure_excess(b, hnc);
+      result_.c[i] = total - (has_long_range_ ? long_range_.direct[i] : 0.0);
+    }
   }
   void response(const SolvationRequest &) override {
     // The long-range split is an algebraic decomposition of the full
@@ -209,11 +269,21 @@ public:
     mixer.step(result_.c, update, result_.residual);
     mixer.diagnostics(result_);
   }
-  Correlations finalize(const SolvationRequest &, bool) override {
+  Correlations finalize(const SolvationRequest &request, bool) override {
     if (has_long_range_ && !total_direct_restored_) {
       for (std::size_t i = 0; i < size; ++i)
         result_.c[i] += long_range_.direct[i];
       total_direct_restored_ = true;
+    }
+    auto &seed = stencil_point == Point::Center ? center_seed_ : positive_seed_;
+    if (!seed.empty() && stencil_point != Point::Minus &&
+        result_.residual <= request.convergence_threshold) {
+      const bool projected = !center_direct_.empty();
+      const bool indirect = projected || request.rism_iteration.hessian_seed == RismHessianSeed::ClosureTransport;
+      if (projected)
+        (stencil_point == Point::Center ? center_direct_ : positive_direct_) = result_.c;
+      for (std::size_t i = 0; i < size; ++i)
+        seed[i] = indirect ? result_.h[i] - result_.c[i] : result_.c[i];
     }
     return std::move(result_);
   }
@@ -244,7 +314,7 @@ class FftOzWorkspace final : public detail::OzCorrelationWorkspace {
   std::size_t response_bytes_{0};
   Fields field_hat_, product_;
   RealField full_c_, convolution_;
-  RealField c_, h_, update_;
+  RealField c_, h_, update_, center_seed_, positive_seed_, center_direct_, positive_direct_;
   bool long_range_{false};
   bool total_direct_restored_{false};
   bool long_range_reciprocal_{false};
@@ -301,6 +371,15 @@ public:
           KokkosFFT::axis_type<3>{-3, -2, -1});
       KokkosFFT::execute(kernel_plan, kernel, kernel_hat);
       execution.fence("OZ susceptibility transform complete");
+    }
+    if (needs_stencil_fields(request)) {
+      if (request.rism_iteration.hessian_seed == RismHessianSeed::ProjectedClosure) {
+        center_direct_ = RealField("oz_stencil_center_c",size);
+        positive_direct_ = RealField("oz_stencil_positive_c",size);
+      }
+      center_seed_ = RealField("oz_stencil_center", size);
+      if (request.rism_iteration.hessian_seed != RismHessianSeed::CopyDirect)
+        positive_seed_ = RealField("oz_stencil_plus", size);
     }
     c_ = RealField("oz_c", size);
     convolution_ = RealField("oz_h_fft", size);
@@ -442,11 +521,35 @@ public:
     const auto long_range_direct = long_range_direct_;
     const bool has_long_range = long_range_;
     const auto potential = physics_->potential();
-    Kokkos::parallel_for(
+    const auto mode = request.rism_iteration.hessian_seed;
+    const auto center_seed = center_seed_, positive_seed = positive_seed_;
+    const bool seeded = center_seed.extent(0) != 0 && stencil_point != Point::Center;
+    const bool mirror = stencil_point == Point::Minus && positive_seed.extent(0) != 0;
+    projection_used = false;
+    if (seeded && mode == RismHessianSeed::ProjectedClosure) {
+      detail::OzStencilBasis basis{center_direct_.data(), center_seed.data(),
+          positive_direct_.data(), positive_seed.data(), n, stencil_stride,
+          inverse_displacement_cells, mirror};
+      detail::OzStencilFit fit{basis, potential.data(), thermal, hnc};
+      detail::OzStencilGram gram{};
+      Kokkos::parallel_reduce("oz_stencil_fit", Policy(execution_, 0, size), fit, gram);
+      detail::OzStencilCoefficients weights;
+      if (detail::fit_oz_stencil(gram, mirror ? 3 : 2, weights)) {
+        detail::OzStencilTrial trial{fit, weights,
+            has_long_range ? long_range_direct.data() : nullptr, c.data()};
+        double largest = 0.0;
+        Kokkos::parallel_reduce("oz_stencil_check", Policy(execution_,0,size), trial,
+                                Kokkos::Max<double>(largest));
+        projection_used = std::isfinite(largest) && largest <= gram.defect;
+      }
+    }
+    if (!projection_used) Kokkos::parallel_for(
         "oz_initialize_c", Policy(execution_, 0, size), KOKKOS_LAMBDA(std::size_t i) {
           const double argument = -potential(i) / thermal;
-          const double total =
-              hnc || argument < 0.0 ? Kokkos::expm1(argument) : argument;
+          const double total = seeded
+              ? stencil_direct(mode, mirror, center_seed(i),
+                               mirror ? positive_seed(i) : 0.0, argument, hnc)
+              : (hnc || argument < 0.0 ? Kokkos::expm1(argument) : argument);
           c(i) = total - (has_long_range ? long_range_direct(i) : 0.0);
         });
     // h/update are not written until Response/Closure. Initialize them so a
@@ -560,6 +663,15 @@ public:
           KOKKOS_LAMBDA(std::size_t i) { c(i) += long_range_direct(i); });
       execution_.fence("OZ long-range direct correlation restored");
       total_direct_restored_ = true;
+    }
+    const auto seed = stencil_point == Point::Center ? center_seed_ : positive_seed_;
+    if (seed.extent(0) != 0 && stencil_point != Point::Minus) {
+      const bool projected = center_direct_.extent(0) != 0;
+      const bool indirect = projected || request.rism_iteration.hessian_seed == RismHessianSeed::ClosureTransport;
+      if (projected)
+        Kokkos::deep_copy(execution_, stencil_point == Point::Center ? center_direct_ : positive_direct_, c);
+      Kokkos::parallel_for("oz_retain_stencil_seed", Policy(execution_, 0, size),
+          KOKKOS_LAMBDA(std::size_t i) { seed(i) = indirect ? h(i) - c(i) : c(i); });
     }
     physics_->finish(c, h, xvv_k0_, result_, export_fields);
     execution_.fence("OZ thermodynamics and force phase complete");
@@ -898,6 +1010,11 @@ SolvationResult evaluate_oz_request(const SolvationRequest &request,
     auto coordinate = [](Vec3 &v, std::size_t axis) -> double & {
       return axis == 0 ? v.x : axis == 1 ? v.y : v.z;
     };
+    // A restarted stage program must begin from the central geometry again.
+    struct RestoreCenter {
+      detail::OzCorrelationWorkspace &ws;
+      ~RestoreCenter() { ws.stencil_point = Point::Center; }
+    } restore{workspace};
     for (std::size_t column = 0; column < degrees; ++column) {
       double &position = coordinate(
           displaced->molecule.atoms[column / 3].position, column % 3);
@@ -908,12 +1025,20 @@ SolvationResult evaluate_oz_request(const SolvationRequest &request,
               minus < original,
           distributed,
           "OZ Hessian displacement is not representable at an atom coordinate");
-      position = plus;
-      const auto gp =
-          evaluate_oz_request(*displaced, workspace, false).gradient;
-      position = minus;
-      const auto gm =
-          evaluate_oz_request(*displaced, workspace, false).gradient;
+      auto gradient = [&](double at, Point side, std::size_t &iterations) {
+        position = at;
+        workspace.stencil_point = side;
+        workspace.stencil_stride = column % 3 == 0 ? 1 : column % 3 == 1 ? n : n*n;
+        workspace.inverse_displacement_cells = request.grid_spacing / step;
+        auto perturbed = evaluate_oz_request(*displaced, workspace, false);
+        iterations += perturbed.iterations;
+        result.rism_hessian_projected_starts += workspace.projection_used ? 1 : 0;
+        result.rism_hessian_max_residual =
+            std::max(result.rism_hessian_max_residual, perturbed.residual);
+        return std::move(perturbed.gradient);
+      };
+      const auto gp = gradient(plus, Point::Plus, result.rism_hessian_plus_iterations);
+      const auto gm = gradient(minus, Point::Minus, result.rism_hessian_minus_iterations);
       position = original;
       for (std::size_t row = 0; row < degrees; ++row) {
         Vec3 difference = gp[row / 3] - gm[row / 3];
@@ -963,8 +1088,11 @@ make_oz_workspace(const SolvationRequest &request) {
     throw std::invalid_argument(
         "OZ grid cell volume or domain extent is not representable");
   std::unique_ptr<detail::OzCorrelationWorkspace> workspace;
-  if (distributed)
+  if (distributed) {
+    detail::oz_collective_status(!needs_stencil_fields(request), true,
+        "correlation-seeded OZ Hessians require a rank-local solve");
     workspace = detail::make_mpi_oz_workspace(request);
+  }
   else if (use_kokkos(request.parallel)) {
 #ifdef LIBSOLVENT_HAS_KOKKOS_FFT
     if (!request.parallel.distributed_fft)

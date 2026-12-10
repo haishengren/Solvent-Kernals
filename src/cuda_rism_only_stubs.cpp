@@ -1,3 +1,4 @@
+#include <SolventKernals/CosmoEnergyBound.hpp>
 #include "continuum_boundary.hpp"
 #include "swig_matrix_free.hpp"
 #include "libsolvent/rism.hpp"
@@ -50,7 +51,7 @@ SolvationResult solve_matrix_free_continuum_electrostatics(
 }
 
 SolvationResult solve_swig_matrix_free_electrostatics(
-    const SolvationRequest&, bool) {
+    const SolvationRequest&, bool, bool, SwigReciprocalWork*) {
   throw std::runtime_error(
       "this CUDA build was configured with LIBSOLVENT_CUDA_RISM_ONLY; "
       "SWIG MatrixFree is unavailable");
@@ -67,3 +68,10 @@ SolvationResult solve_rism3d_oz(const SolvationRequest&) {
 }
 
 }  // namespace libsolvent
+
+
+namespace SolventKernals::research {
+CosmoBoundResult cosmo_energy_bound(const libsolvent::SolvationRequest&, CosmoBoundOptions) {
+  throw std::runtime_error("the SWIG COSMO energy bound is unavailable in a RISM-only build");
+}
+} // namespace SolventKernals::research

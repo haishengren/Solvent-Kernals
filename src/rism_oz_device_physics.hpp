@@ -66,6 +66,8 @@ class OzDevicePhysics {
   using Policy = Kokkos::RangePolicy<Exec, Kokkos::IndexType<std::size_t>>;
   using Teams = Kokkos::TeamPolicy<Exec, Kokkos::IndexType<std::size_t>>;
   using Team = typename Teams::member_type;
+public:
+  // nvcc must be able to name the value types of views captured by device kernels.
   struct Source {
     double x, y, z, charge;
   };
@@ -75,6 +77,7 @@ class OzDevicePhysics {
   struct SiteData {
     double charge, density, sigma, sqrt_epsilon, k0_charge_derivative;
   };
+private:
   Exec execution_;
   std::size_t n_, cells_, begin_, site_count_, atom_count_, source_count_;
   double spacing_, center_, floor_, volume_, thermal_, density_tolerance_;

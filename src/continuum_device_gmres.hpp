@@ -1,6 +1,7 @@
 #pragma once
 
 #include "continuum_krylov.hpp"
+#include <functional>
 
 #ifdef LIBSOLVENT_HAS_KOKKOS
 #ifdef LIBSOLVENT_HAS_KOKKOS_KERNELS
@@ -50,11 +51,13 @@ double boundary_device_vector_norm(BoundaryDeviceVector vector, std::size_t n,
 
 // Only local vector operations differ from the host policy. Allocation,
 // projection staging and export are called inside the shared core's phases.
-template<class Apply, class Prepare, class Finish>
+// Device launchers must have a name nvcc can emit in its host stubs.
+// Only the host callbacks are type-erased; none crosses the device boundary.
 class DeviceBoundaryKrylovOperations {
-  Apply& apply_;
-  Prepare& prepare_;
-  Finish& finish_;
+  using Apply = std::function<void(BoundaryDeviceVector, BoundaryDeviceVector)>;
+  using Prepare = std::function<void(BoundaryDeviceVector&, BoundaryDeviceVector&)>;
+  using Finish = std::function<void(BoundaryDeviceVector)>;
+  Apply apply_; Prepare prepare_; Finish finish_;
   std::size_t n_{0};
   BoundaryDeviceVector rhs_, diagonal_, x_, residual_, work_, coefficients_;
   Kokkos::View<double**, Kokkos::LayoutLeft> basis_;
@@ -65,8 +68,8 @@ public:
   double norm(BoundaryDeviceVector vector, const Distribution& distribution) const {
     return boundary_device_vector_norm(vector, n_, distribution);
   }
-  DeviceBoundaryKrylovOperations(Apply& apply, Prepare& prepare, Finish& finish)
-      : apply_(apply), prepare_(prepare), finish_(finish) {}
+  DeviceBoundaryKrylovOperations(Apply apply, Prepare prepare, Finish finish)
+      : apply_(std::move(apply)), prepare_(std::move(prepare)), finish_(std::move(finish)) {}
   void allocate(std::size_t n, std::size_t m) {
     n_ = n;
     prepare_(rhs_, diagonal_);
@@ -208,7 +211,7 @@ template<class Apply, class Prepare, class Finish, class Distribution>
 inline BoundaryDeviceKrylovResult device_boundary_gmres_prepared(
     Apply& apply, Prepare& prepare, Finish& finish,
     const ContinuumIterationOptions& options, const Distribution& distribution) {
-  DeviceBoundaryKrylovOperations<Apply, Prepare, Finish> operations(apply, prepare, finish);
+  DeviceBoundaryKrylovOperations operations(std::ref(apply), std::ref(prepare), std::ref(finish));
   const auto progress = boundary_gmres_core(operations, options, distribution);
   return {operations.solution(), progress.iterations, progress.relative_residual};
 }

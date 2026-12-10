@@ -68,6 +68,17 @@ void validate_rism_grid_options(const SolvationRequest &request) {
 
 void validate_rism_iteration_options(const SolvationRequest &request) {
   const auto &iteration = request.rism_iteration;
+  switch (iteration.hessian_seed) {
+  case RismHessianSeed::Independent: break;
+  case RismHessianSeed::CopyDirect:
+  case RismHessianSeed::ReflectDirect:
+  case RismHessianSeed::ClosureTransport:
+  case RismHessianSeed::ProjectedClosure:
+    if (request.rism_equation != RismEquation::OrnsteinZernike)
+      throw std::invalid_argument("correlation seeds require the OrnsteinZernike equation");
+    break;
+  default: throw std::invalid_argument("invalid OZ Hessian seed");
+  }
   if (iteration.acceleration != RismAcceleration::LinearMixing &&
       iteration.acceleration != RismAcceleration::DIIS)
     throw std::invalid_argument("invalid RISM acceleration method");

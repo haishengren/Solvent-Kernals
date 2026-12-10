@@ -1,0 +1,483 @@
+{
+  "samples": 4,
+  "threads": 4,
+  "space": "OpenMP",
+  "cases": [
+    {
+      "copies": 1,
+      "target_width_eV": 1e-05,
+      "min_reference_margin_eV": 5.981317385481133e-07,
+      "median_seconds": {
+        "bound": 0.006978352,
+        "residual": 0.017314788
+      },
+      "runs": {
+        "bound": [
+          {
+            "method": "bound",
+            "copies": 1,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.010742969,
+            "target_width_eV": 1e-05,
+            "iterations": 5,
+            "residual": 0.001454965210715958,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.05974623143762561,
+            "high_eV": -0.059744459547778926,
+            "width_eV": 1.7718898466890492e-06,
+            "actions": 6
+          },
+          {
+            "method": "bound",
+            "copies": 1,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.007062318,
+            "target_width_eV": 1e-05,
+            "iterations": 5,
+            "residual": 0.001454965210715958,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.05974623143762561,
+            "high_eV": -0.059744459547778926,
+            "width_eV": 1.7718898466890492e-06,
+            "actions": 6
+          },
+          {
+            "method": "bound",
+            "copies": 1,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.006894386,
+            "target_width_eV": 1e-05,
+            "iterations": 5,
+            "residual": 0.001454965210715958,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.05974623143762561,
+            "high_eV": -0.059744459547778926,
+            "width_eV": 1.7718898466890492e-06,
+            "actions": 6
+          },
+          {
+            "method": "bound",
+            "copies": 1,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.006387689,
+            "target_width_eV": 1e-05,
+            "iterations": 5,
+            "residual": 0.001454965210715958,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.05974623143762561,
+            "high_eV": -0.059744459547778926,
+            "width_eV": 1.7718898466890492e-06,
+            "actions": 6
+          }
+        ],
+        "residual": [
+          {
+            "method": "residual",
+            "copies": 1,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.022761885,
+            "target_width_eV": 1e-05,
+            "iterations": 24,
+            "residual": 1.8710346658112633e-11,
+            "energy_eV": -0.059745057679517474
+          },
+          {
+            "method": "residual",
+            "copies": 1,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.019229867,
+            "target_width_eV": 1e-05,
+            "iterations": 24,
+            "residual": 1.8710346658112633e-11,
+            "energy_eV": -0.059745057679517474
+          },
+          {
+            "method": "residual",
+            "copies": 1,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.015386333,
+            "target_width_eV": 1e-05,
+            "iterations": 24,
+            "residual": 1.8710346658112633e-11,
+            "energy_eV": -0.059745057679517474
+          },
+          {
+            "method": "residual",
+            "copies": 1,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.015399709,
+            "target_width_eV": 1e-05,
+            "iterations": 24,
+            "residual": 1.8710346658112633e-11,
+            "energy_eV": -0.059745057679517474
+          }
+        ]
+      }
+    },
+    {
+      "copies": 1,
+      "target_width_eV": 1e-08,
+      "min_reference_margin_eV": 2.856065293987964e-09,
+      "median_seconds": {
+        "bound": 0.0078762535,
+        "residual": 0.015384158
+      },
+      "runs": {
+        "bound": [
+          {
+            "method": "bound",
+            "copies": 1,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.0078853,
+            "target_width_eV": 1e-08,
+            "iterations": 8,
+            "residual": 0.00010138217805077429,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.059745063426547514,
+            "high_eV": -0.05974505482345218,
+            "width_eV": 8.60309533631551e-09,
+            "actions": 9
+          },
+          {
+            "method": "bound",
+            "copies": 1,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.007911202,
+            "target_width_eV": 1e-08,
+            "iterations": 8,
+            "residual": 0.00010138217805077429,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.059745063426547514,
+            "high_eV": -0.05974505482345218,
+            "width_eV": 8.60309533631551e-09,
+            "actions": 9
+          },
+          {
+            "method": "bound",
+            "copies": 1,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.007867207,
+            "target_width_eV": 1e-08,
+            "iterations": 8,
+            "residual": 0.00010138217805077429,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.059745063426547514,
+            "high_eV": -0.05974505482345218,
+            "width_eV": 8.60309533631551e-09,
+            "actions": 9
+          },
+          {
+            "method": "bound",
+            "copies": 1,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.007853297,
+            "target_width_eV": 1e-08,
+            "iterations": 8,
+            "residual": 0.00010138217805077429,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.059745063426547514,
+            "high_eV": -0.05974505482345218,
+            "width_eV": 8.60309533631551e-09,
+            "actions": 9
+          }
+        ],
+        "residual": [
+          {
+            "method": "residual",
+            "copies": 1,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.015437328,
+            "target_width_eV": 1e-08,
+            "iterations": 24,
+            "residual": 1.8710346658112633e-11,
+            "energy_eV": -0.059745057679517474
+          },
+          {
+            "method": "residual",
+            "copies": 1,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.015385117,
+            "target_width_eV": 1e-08,
+            "iterations": 24,
+            "residual": 1.8710346658112633e-11,
+            "energy_eV": -0.059745057679517474
+          },
+          {
+            "method": "residual",
+            "copies": 1,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.015383199,
+            "target_width_eV": 1e-08,
+            "iterations": 24,
+            "residual": 1.8710346658112633e-11,
+            "energy_eV": -0.059745057679517474
+          },
+          {
+            "method": "residual",
+            "copies": 1,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.015360044,
+            "target_width_eV": 1e-08,
+            "iterations": 24,
+            "residual": 1.8710346658112633e-11,
+            "energy_eV": -0.059745057679517474
+          }
+        ]
+      }
+    },
+    {
+      "copies": 2,
+      "target_width_eV": 1e-05,
+      "min_reference_margin_eV": 1.082715993555583e-06,
+      "median_seconds": {
+        "bound": 0.022926688,
+        "residual": 0.0591782785
+      },
+      "runs": {
+        "bound": [
+          {
+            "method": "bound",
+            "copies": 2,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.022945035,
+            "target_width_eV": 1e-05,
+            "iterations": 6,
+            "residual": 0.0013810282187492042,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.12703339242025544,
+            "high_eV": -0.12702976281152548,
+            "width_eV": 3.6296087299549866e-06,
+            "actions": 7
+          },
+          {
+            "method": "bound",
+            "copies": 2,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.02288996,
+            "target_width_eV": 1e-05,
+            "iterations": 6,
+            "residual": 0.0013810282187492042,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.12703339242025544,
+            "high_eV": -0.12702976281152548,
+            "width_eV": 3.6296087299549866e-06,
+            "actions": 7
+          },
+          {
+            "method": "bound",
+            "copies": 2,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.022957267,
+            "target_width_eV": 1e-05,
+            "iterations": 6,
+            "residual": 0.0013810282187492042,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.12703339242025544,
+            "high_eV": -0.12702976281152548,
+            "width_eV": 3.6296087299549866e-06,
+            "actions": 7
+          },
+          {
+            "method": "bound",
+            "copies": 2,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.022908341,
+            "target_width_eV": 1e-05,
+            "iterations": 6,
+            "residual": 0.0013810282187492042,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.12703339242025544,
+            "high_eV": -0.12702976281152548,
+            "width_eV": 3.6296087299549866e-06,
+            "actions": 7
+          }
+        ],
+        "residual": [
+          {
+            "method": "residual",
+            "copies": 2,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.059177861,
+            "target_width_eV": 1e-05,
+            "iterations": 29,
+            "residual": 1.861755972213279e-11,
+            "energy_eV": -0.12703084552751903
+          },
+          {
+            "method": "residual",
+            "copies": 2,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.059178696,
+            "target_width_eV": 1e-05,
+            "iterations": 29,
+            "residual": 1.861755972213279e-11,
+            "energy_eV": -0.12703084552751903
+          },
+          {
+            "method": "residual",
+            "copies": 2,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.059277302,
+            "target_width_eV": 1e-05,
+            "iterations": 29,
+            "residual": 1.861755972213279e-11,
+            "energy_eV": -0.12703084552751903
+          },
+          {
+            "method": "residual",
+            "copies": 2,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.059119078,
+            "target_width_eV": 1e-05,
+            "iterations": 29,
+            "residual": 1.861755972213279e-11,
+            "energy_eV": -0.12703084552751903
+          }
+        ]
+      }
+    },
+    {
+      "copies": 2,
+      "target_width_eV": 1e-08,
+      "min_reference_margin_eV": 9.910685050407153e-10,
+      "median_seconds": {
+        "bound": 0.029389286,
+        "residual": 0.059151817499999995
+      },
+      "runs": {
+        "bound": [
+          {
+            "method": "bound",
+            "copies": 2,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.029375391,
+            "target_width_eV": 1e-08,
+            "iterations": 10,
+            "residual": 4.2899728632117875e-05,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.1270308480388348,
+            "high_eV": -0.12703084453645053,
+            "width_eV": 3.502384284385222e-09,
+            "actions": 11
+          },
+          {
+            "method": "bound",
+            "copies": 2,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.029416008,
+            "target_width_eV": 1e-08,
+            "iterations": 10,
+            "residual": 4.2899728632117875e-05,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.1270308480388348,
+            "high_eV": -0.12703084453645053,
+            "width_eV": 3.502384284385222e-09,
+            "actions": 11
+          },
+          {
+            "method": "bound",
+            "copies": 2,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.029337933,
+            "target_width_eV": 1e-08,
+            "iterations": 10,
+            "residual": 4.2899728632117875e-05,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.1270308480388348,
+            "high_eV": -0.12703084453645053,
+            "width_eV": 3.502384284385222e-09,
+            "actions": 11
+          },
+          {
+            "method": "bound",
+            "copies": 2,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.029403181,
+            "target_width_eV": 1e-08,
+            "iterations": 10,
+            "residual": 4.2899728632117875e-05,
+            "floor": 0.4114084978554138,
+            "low_eV": -0.1270308480388348,
+            "high_eV": -0.12703084453645053,
+            "width_eV": 3.502384284385222e-09,
+            "actions": 11
+          }
+        ],
+        "residual": [
+          {
+            "method": "residual",
+            "copies": 2,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.059147815,
+            "target_width_eV": 1e-08,
+            "iterations": 29,
+            "residual": 1.861755972213279e-11,
+            "energy_eV": -0.12703084552751903
+          },
+          {
+            "method": "residual",
+            "copies": 2,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.05915582,
+            "target_width_eV": 1e-08,
+            "iterations": 29,
+            "residual": 1.861755972213279e-11,
+            "energy_eV": -0.12703084552751903
+          },
+          {
+            "method": "residual",
+            "copies": 2,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.059203309,
+            "target_width_eV": 1e-08,
+            "iterations": 29,
+            "residual": 1.861755972213279e-11,
+            "energy_eV": -0.12703084552751903
+          },
+          {
+            "method": "residual",
+            "copies": 2,
+            "space": "OpenMP",
+            "concurrency": 4,
+            "seconds": 0.059120553,
+            "target_width_eV": 1e-08,
+            "iterations": 29,
+            "residual": 1.861755972213279e-11,
+            "energy_eV": -0.12703084552751903
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 #include "swig_gaussian_kernel.hpp"
 #include "continuum_krylov.hpp"
 #include "continuum_device_gmres.hpp"
+#include "swig_reciprocal_cg.hpp"
 #include "continuum_calibration_internal.hpp"
 #include "mpi_swig_surface.hpp"
 #include "libsolvent/parallel.hpp"
@@ -469,7 +470,10 @@ ContinuumCapacityCalibration calibrate_swig_boundary_capacity(
   });
 }
 
-SolvationResult solve_swig_matrix_free_electrostatics(const SolvationRequest& request,bool with_gradient) {
+SolvationResult solve_swig_matrix_free_electrostatics(const SolvationRequest& request,bool with_gradient,
+    bool fuse_reciprocal_rhs,SwigReciprocalWork* reciprocal_work) {
+  if(request.swig.reference_sphere && !request.swig.reciprocal_cg)
+    throw std::invalid_argument("SWIG reference-sphere preconditioning requires reciprocal_cg");
   const bool distributed=boundary_distributed_request(request);
   const std::size_t atoms=request.molecule.atoms.size(), per_atom=request.swig.lebedev_points;
   int point_count_valid=per_atom!=0 && atoms<=std::numeric_limits<std::size_t>::max()/per_atom ? 1 : 0;
@@ -530,7 +534,28 @@ SolvationResult solve_swig_matrix_free_electrostatics(const SolvationRequest& re
   LocalVector y;
   if(conductor)y=std::move(rhs);
   else y=run(rhs,Action::Dielectric);
-  const auto u=run(y,Action::Single);
+  const bool new_cg=request.swig.reciprocal_cg;
+  const bool need_dual=!conductor && (with_gradient || !request.reaction_potential_points.empty());
+  LocalVector u,z;
+  if(new_cg) {
+    u=b.allocate("swig_primal_amplitude");
+    if(need_dual) z=b.allocate("swig_adjoint_charge");
+    auto data=[&](LocalVector& vector) {
+#ifdef LIBSOLVENT_HAS_KOKKOS
+      if(b.device_enabled)return vector.device.data();
+#endif
+      return vector.host.data();
+    };
+    const double* potential=b.potential.host.data();
+#ifdef LIBSOLVENT_HAS_KOKKOS
+    if(b.device_enabled)potential=b.potential.device.data();
+#endif
+    SwigReciprocalWork work;
+    const auto status=reciprocal::solve({b.device_enabled},b.surface,d,request.continuum_iteration,
+        data(y),potential,data(u),need_dual?data(z):nullptr,fuse_reciprocal_rhs,request.swig.reference_sphere,work);
+    result.iterations+=status.steps;result.residual=std::max(result.residual,status.residual);
+    if(reciprocal_work)*reciprocal_work=work;
+  } else u=run(y,Action::Single);
   LocalVector q;
   double local_energy=0.0;
   d.phase("SWIG physical charge and energy construction failed",[&] {
@@ -553,20 +578,20 @@ SolvationResult solve_swig_matrix_free_electrostatics(const SolvationRequest& re
   result.energy=0.5*coulomb_prefactor*scale*d.sum(local_energy);
   d.phase("SWIG global energy overflow",[&]{if(!std::isfinite(result.energy))throw std::overflow_error("SWIG energy overflow");});
   if(!with_gradient && request.reaction_potential_points.empty()){ result.continuum_timings = d.timings(); return result; }
-  LocalVector z,lambda,response,fv;
+  LocalVector lambda,response,fv;
   d.phase("SWIG adjoint right hand side preparation failed",[&] {
     lambda=b.allocate("swig_lambda");
-    if(conductor)z=b.allocate("swig_z");else fv=b.allocate("swig_adjoint_rhs");
+    if(conductor)z=b.allocate("swig_z");else if(!new_cg)fv=b.allocate("swig_adjoint_rhs");
 #ifdef LIBSOLVENT_HAS_KOKKOS
     if(b.device_enabled) {
       const auto p=b.device->points;const auto v=b.potential.device,charge=q.device,zz=z.device,ll=lambda.device,rr=fv.device;const auto begin=tile.begin;
-      Kokkos::parallel_for("swig_adjoint_rhs",BoundaryDevicePolicy(0,tile.count),KOKKOS_LAMBDA(std::size_t l){ll(l)=0.0;if(conductor)zz(l)=-charge(l);else rr(l)=p(begin+l,8)*v(l);});
+      Kokkos::parallel_for("swig_adjoint_rhs",BoundaryDevicePolicy(0,tile.count),KOKKOS_LAMBDA(std::size_t l){ll(l)=0.0;if(conductor)zz(l)=-charge(l);else if(!new_cg)rr(l)=p(begin+l,8)*v(l);});
       Kokkos::fence("swig adjoint rhs complete");
     } else
 #endif
-      for(std::size_t l=0;l<tile.count;++l){lambda.host[l]=0.0;if(conductor)z.host[l]=-q.host[l];else fv.host[l]=b.surface.points[tile.begin+l].exposure*b.potential.host[l];}
+      for(std::size_t l=0;l<tile.count;++l){lambda.host[l]=0.0;if(conductor)z.host[l]=-q.host[l];else if(!new_cg)fv.host[l]=b.surface.points[tile.begin+l].exposure*b.potential.host[l];}
   });
-  if(!conductor){z=run(fv,Action::Single,true);lambda=run(z,Action::Dielectric,true);}
+  if(!conductor){if(!new_cg)z=run(fv,Action::Single,true);lambda=run(z,Action::Dielectric,true);}
   d.phase("SWIG variational response preparation failed",[&] {
     response=b.allocate("swig_response");
 #ifdef LIBSOLVENT_HAS_KOKKOS

@@ -36,6 +36,12 @@ PYBIND11_MODULE(_libsolvent, m) {
       .value("HardSphere", ContinuumCavity::HardSphere)
       .value("SWIG", ContinuumCavity::SWIG)
       .export_values();
+  py::enum_<RismHessianSeed>(m, "RismHessianSeed")
+      .value("Independent", RismHessianSeed::Independent)
+      .value("CopyDirect", RismHessianSeed::CopyDirect)
+      .value("ReflectDirect", RismHessianSeed::ReflectDirect)
+      .value("ClosureTransport", RismHessianSeed::ClosureTransport)
+      .value("ProjectedClosure", RismHessianSeed::ProjectedClosure);
   py::enum_<RismAcceleration>(m, "RismAcceleration")
       .value("LinearMixing", RismAcceleration::LinearMixing)
       .value("DIIS", RismAcceleration::DIIS)
@@ -238,7 +244,9 @@ PYBIND11_MODULE(_libsolvent, m) {
       .def_readwrite("smd_cds_rank_weight", &ParallelOptions::smd_cds_rank_weight);
   py::class_<SwigOptions>(m, "SwigOptions")
       .def(py::init<>())
-      .def_readwrite("lebedev_points", &SwigOptions::lebedev_points);
+      .def_readwrite("lebedev_points", &SwigOptions::lebedev_points)
+      .def_readwrite("reciprocal_cg", &SwigOptions::reciprocal_cg)
+      .def_readwrite("reference_sphere", &SwigOptions::reference_sphere);
   py::class_<ContinuumIterationOptions>(m, "ContinuumIterationOptions")
       .def(py::init<>())
       .def_readwrite("max_iterations", &ContinuumIterationOptions::max_iterations)
@@ -247,6 +255,7 @@ PYBIND11_MODULE(_libsolvent, m) {
   py::class_<RismIterationOptions>(m, "RismIterationOptions")
       .def(py::init<>())
       .def_readwrite("acceleration", &RismIterationOptions::acceleration)
+      .def_readwrite("hessian_seed", &RismIterationOptions::hessian_seed)
       .def_readwrite("history", &RismIterationOptions::history)
       .def_readwrite("warmup", &RismIterationOptions::warmup)
       .def_readwrite("regularization", &RismIterationOptions::regularization)
@@ -345,6 +354,10 @@ PYBIND11_MODULE(_libsolvent, m) {
       .def_readonly("reaction_potential", &SolvationResult::reaction_potential)
       .def_readonly("rism_acceleration_steps", &SolvationResult::rism_acceleration_steps)
       .def_readonly("rism_history_restarts", &SolvationResult::rism_history_restarts)
+      .def_readonly("rism_hessian_plus_iterations", &SolvationResult::rism_hessian_plus_iterations)
+      .def_readonly("rism_hessian_minus_iterations", &SolvationResult::rism_hessian_minus_iterations)
+      .def_readonly("rism_hessian_projected_starts", &SolvationResult::rism_hessian_projected_starts)
+      .def_readonly("rism_hessian_max_residual", &SolvationResult::rism_hessian_max_residual)
       .def_readonly("grid_center", &SolvationResult::grid_center)
       .def_readonly("rism_long_range_path", &SolvationResult::rism_long_range_path)
       .def_readonly("rism_response_spectrum_bytes", &SolvationResult::rism_response_spectrum_bytes)

@@ -53,11 +53,17 @@ struct OzCorrelations {
 // Private to one public OZ request. Solvent/grid/parallel controls stay fixed;
 // only atom positions and the requested derivative level change for Hessians.
 // No cross-request or process-global cache can retain stale input data.
+enum class OzStencilPoint { Center, Plus, Minus };
 class OzCorrelationWorkspace {
 protected:
   OzCorrelations result_;
 
 public:
+  // A single full Hessian owns the stencil; separate requests never share seeds.
+  OzStencilPoint stencil_point{OzStencilPoint::Center};
+  std::size_t stencil_stride{1};
+  double inverse_displacement_cells{1.0};
+  bool projection_used{false};
   virtual ~OzCorrelationWorkspace() = default;
   virtual void prepare(const SolvationRequest &request) = 0;
   virtual void response(const SolvationRequest &request) = 0;

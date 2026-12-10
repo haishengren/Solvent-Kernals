@@ -1,0 +1,245 @@
+{
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "one_canonical_factor_for_all_geometries": 1,
+  "single_atom": {
+    "normalized_gram_max_abs_radius_difference": {
+      "0.82": 4.440892098500626e-16,
+      "1.52": 4.440892098500626e-16,
+      "2.93": 4.440892098500626e-16,
+      "5.1": 5.551115123125783e-16
+    },
+    "normalized_reference_gram_spectral_interval": [
+      0.6202941204594818,
+      15.687683839607999
+    ],
+    "theoretical_single_atom_interval": [
+      1.0,
+      6.832564614720103
+    ],
+    "observed_single_atom_intervals": {
+      "buried": [
+        1.0,
+        1.0
+      ],
+      "exposed": [
+        0.9999999999999959,
+        1.000000000000006
+      ],
+      "binary_mask": [
+        0.9999999999999978,
+        2.1299258613252112
+      ],
+      "mixed_tiny_transition": [
+        0.9999999999999979,
+        4.840577073303997
+      ]
+    }
+  },
+  "molecules": [
+    {
+      "system": "hf",
+      "atoms": 2,
+      "points": 604,
+      "zero_exposure": 162,
+      "transition_exposure": 188,
+      "relative_tolerance": 1e-10,
+      "rhs_order": [
+        "forward_Ly",
+        "adjoint_LV"
+      ],
+      "methods": {
+        "jacobi": {
+          "new_factors_this_geometry": 0,
+          "rhs_results": [
+            {
+              "iterations": 39,
+              "normalized_relative_residual": 1.0036099124762972e-11,
+              "original_relative_residual": 1.11547576867102e-11,
+              "relative_solution_difference_vs_dense": 6.625637448776435e-11
+            },
+            {
+              "iterations": 37,
+              "normalized_relative_residual": 4.361418136392311e-11,
+              "original_relative_residual": 4.318292138644475e-11,
+              "relative_solution_difference_vs_dense": 2.4934855809411876e-10
+            }
+          ],
+          "max_iterations_if_traversals_paired": 39
+        },
+        "canonical": {
+          "new_factors_this_geometry": 0,
+          "rhs_results": [
+            {
+              "iterations": 17,
+              "normalized_relative_residual": 1.3145344929433049e-12,
+              "original_relative_residual": 7.112200947843342e-12,
+              "relative_solution_difference_vs_dense": 7.21210566187657e-12
+            },
+            {
+              "iterations": 15,
+              "normalized_relative_residual": 4.024102835072796e-11,
+              "original_relative_residual": 3.727161655950519e-11,
+              "relative_solution_difference_vs_dense": 9.0348947461615e-11
+            }
+          ],
+          "max_iterations_if_traversals_paired": 17
+        },
+        "exact_self_blocks": {
+          "new_factors_this_geometry": 2,
+          "rhs_results": [
+            {
+              "iterations": 15,
+              "normalized_relative_residual": 2.8747747044755757e-11,
+              "original_relative_residual": 5.032775103949682e-11,
+              "relative_solution_difference_vs_dense": 1.84833131986443e-10
+            },
+            {
+              "iterations": 15,
+              "normalized_relative_residual": 2.868438871512349e-11,
+              "original_relative_residual": 1.9641892784144298e-11,
+              "relative_solution_difference_vs_dense": 1.8443397376901455e-10
+            }
+          ],
+          "max_iterations_if_traversals_paired": 15
+        }
+      }
+    },
+    {
+      "system": "water",
+      "atoms": 3,
+      "points": 906,
+      "zero_exposure": 352,
+      "transition_exposure": 326,
+      "relative_tolerance": 1e-10,
+      "rhs_order": [
+        "forward_Ly",
+        "adjoint_LV"
+      ],
+      "methods": {
+        "jacobi": {
+          "new_factors_this_geometry": 0,
+          "rhs_results": [
+            {
+              "iterations": 41,
+              "normalized_relative_residual": 4.7171430532418784e-11,
+              "original_relative_residual": 3.885833656797689e-11,
+              "relative_solution_difference_vs_dense": 2.439046746791225e-10
+            },
+            {
+              "iterations": 41,
+              "normalized_relative_residual": 4.9221666238255925e-11,
+              "original_relative_residual": 4.7495271265298085e-11,
+              "relative_solution_difference_vs_dense": 2.5370156173700725e-10
+            }
+          ],
+          "max_iterations_if_traversals_paired": 41
+        },
+        "canonical": {
+          "new_factors_this_geometry": 0,
+          "rhs_results": [
+            {
+              "iterations": 21,
+              "normalized_relative_residual": 8.007053906229258e-11,
+              "original_relative_residual": 4.168688666858823e-11,
+              "relative_solution_difference_vs_dense": 5.001362562398086e-10
+            },
+            {
+              "iterations": 21,
+              "normalized_relative_residual": 8.016018827622917e-11,
+              "original_relative_residual": 6.429837512655292e-11,
+              "relative_solution_difference_vs_dense": 5.010152961530402e-10
+            }
+          ],
+          "max_iterations_if_traversals_paired": 21
+        },
+        "exact_self_blocks": {
+          "new_factors_this_geometry": 3,
+          "rhs_results": [
+            {
+              "iterations": 23,
+              "normalized_relative_residual": 1.526859135870421e-11,
+              "original_relative_residual": 1.5712744042865893e-11,
+              "relative_solution_difference_vs_dense": 9.033307628317372e-11
+            },
+            {
+              "iterations": 22,
+              "normalized_relative_residual": 6.179112941735661e-11,
+              "original_relative_residual": 5.076500804341377e-11,
+              "relative_solution_difference_vs_dense": 3.54671495657215e-10
+            }
+          ],
+          "max_iterations_if_traversals_paired": 23
+        }
+      }
+    },
+    {
+      "system": "water-pair",
+      "atoms": 6,
+      "points": 1812,
+      "zero_exposure": 945,
+      "transition_exposure": 543,
+      "relative_tolerance": 1e-10,
+      "rhs_order": [
+        "forward_Ly",
+        "adjoint_LV"
+      ],
+      "methods": {
+        "jacobi": {
+          "new_factors_this_geometry": 0,
+          "rhs_results": [
+            {
+              "iterations": 63,
+              "normalized_relative_residual": 2.316930795496746e-11,
+              "original_relative_residual": 4.4971419138822206e-11,
+              "relative_solution_difference_vs_dense": 1.0094332594962638e-10
+            },
+            {
+              "iterations": 60,
+              "normalized_relative_residual": 7.217245856813823e-11,
+              "original_relative_residual": 6.925480658919253e-11,
+              "relative_solution_difference_vs_dense": 2.625923757188459e-10
+            }
+          ],
+          "max_iterations_if_traversals_paired": 63
+        },
+        "canonical": {
+          "new_factors_this_geometry": 0,
+          "rhs_results": [
+            {
+              "iterations": 24,
+              "normalized_relative_residual": 4.946902233170063e-11,
+              "original_relative_residual": 1.6979995784866608e-11,
+              "relative_solution_difference_vs_dense": 3.0436386297558285e-10
+            },
+            {
+              "iterations": 24,
+              "normalized_relative_residual": 5.0245105672806195e-11,
+              "original_relative_residual": 4.261308788212508e-11,
+              "relative_solution_difference_vs_dense": 3.092814234759114e-10
+            }
+          ],
+          "max_iterations_if_traversals_paired": 24
+        },
+        "exact_self_blocks": {
+          "new_factors_this_geometry": 6,
+          "rhs_results": [
+            {
+              "iterations": 27,
+              "normalized_relative_residual": 2.5776546990460615e-11,
+              "original_relative_residual": 1.6397861192384047e-11,
+              "relative_solution_difference_vs_dense": 1.542302312559256e-10
+            },
+            {
+              "iterations": 27,
+              "normalized_relative_residual": 2.7555841311545363e-11,
+              "original_relative_residual": 2.3755971508899754e-11,
+              "relative_solution_difference_vs_dense": 1.524844463556346e-10
+            }
+          ],
+          "max_iterations_if_traversals_paired": 27
+        }
+      }
+    }
+  ]
+}

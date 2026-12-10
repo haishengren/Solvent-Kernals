@@ -213,6 +213,11 @@ enum class ContinuumCavity { HardSphere, SWIG };
 struct SwigOptions {
   // Only the calibrated 302-point Lebedev rule is supported initially.
   std::size_t lebedev_points{302};
+  // Matrix-free SWIG: solve its exposure-weighted single layer in symmetric
+  // coordinates. Dielectric solves, observables and stopping norms are unchanged.
+  bool reciprocal_cg{false};
+  // Opt in to the isolated 302-point reference-sphere inverse in reciprocal CG.
+  bool reference_sphere{false};
 };
 
 struct ContinuumIterationOptions {
@@ -224,6 +229,8 @@ struct ContinuumIterationOptions {
 // Optional acceleration of the standard OZ closure iteration. Linear mixing
 // retains the existing path; DIIS extrapolates damped iterates by their defects.
 enum class RismAcceleration { LinearMixing, DIIS };
+// Initial fields for the two displaced solves of a local, fixed-grid OZ Hessian.
+enum class RismHessianSeed { Independent, CopyDirect, ReflectDirect, ClosureTransport, ProjectedClosure };
 struct RismIterationOptions {
   RismAcceleration acceleration{RismAcceleration::LinearMixing};
   std::size_t history{8}; // bounded to [2,16] when DIIS is selected
@@ -231,6 +238,7 @@ struct RismIterationOptions {
   double regularization{1e-10}; // relative diagonal ridge of the residual Gram matrix
   double coefficient_limit{20.0}; // maximum coefficient L1 norm
   double restart_factor{5.0}; // clear history after accelerated residual growth
+  RismHessianSeed hessian_seed{RismHessianSeed::Independent};
 };
 
 enum class DerivativeLevel { Energy, Gradient, Hessian };
@@ -400,6 +408,10 @@ struct SolvationResult {
   // requests retain an unenabled zero record; this is not a total solve timer.
   ContinuumTimings continuum_timings{};
   SmdCdsExecution smd_cds_execution{};
+  // Sums of nonlinear iteration counts over each side of a full OZ Hessian.
+  std::size_t rism_hessian_plus_iterations{0}, rism_hessian_minus_iterations{0};
+  double rism_hessian_max_residual{0.0};
+  std::size_t rism_hessian_projected_starts{0}; // passed the nonlinear defect check
 };
 
 } // namespace libsolvent

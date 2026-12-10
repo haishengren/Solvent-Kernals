@@ -39,6 +39,7 @@ int main(int argc, char **argv) {
   std::string bulk_response_path;
   bool mpi = false;
   bool local_response = false;
+  std::string seed_name = "independent";
   bool reaction_potential = false;
   bool auto_grid = false, explicit_center = false;
   double padding = 0.0;
@@ -100,6 +101,7 @@ int main(int argc, char **argv) {
                "--auto-grid-padding ANGSTROM\n"
             << "  --sigma ANGSTROM --epsilon EV --charge E --hnc --gradient --hessian "
                "--reaction-potential\n"
+            << "  --hessian-seed independent|copy-direct|reflect-direct|closure-transport|projected-closure\n"
             << "  --long-range disabled|neutral|ionic --smearing ANGSTROM\n"
             << "  --inverse-debye VALUE  override XVV kappa (A^-1) for ionic tests\n"
             << "  --diis --diis-history N --diis-warmup N "
@@ -146,6 +148,15 @@ int main(int argc, char **argv) {
         request.rism_mixing = real_value(value());
       else if (option == "--diis")
         request.rism_iteration.acceleration = RismAcceleration::DIIS;
+      else if (option == "--hessian-seed") {
+        seed_name = value();
+        if (seed_name == "independent") request.rism_iteration.hessian_seed = RismHessianSeed::Independent;
+        else if (seed_name == "copy-direct") request.rism_iteration.hessian_seed = RismHessianSeed::CopyDirect;
+        else if (seed_name == "reflect-direct") request.rism_iteration.hessian_seed = RismHessianSeed::ReflectDirect;
+        else if (seed_name == "closure-transport") request.rism_iteration.hessian_seed = RismHessianSeed::ClosureTransport;
+        else if (seed_name == "projected-closure") request.rism_iteration.hessian_seed = RismHessianSeed::ProjectedClosure;
+        else throw std::invalid_argument("unknown OZ Hessian seed");
+      }
       else if (option == "--diis-history")
         request.rism_iteration.history = unsigned_value(value());
       else if (option == "--diis-warmup")
@@ -456,6 +467,11 @@ int main(int argc, char **argv) {
           << ", diis-restart-factor=" << request.rism_iteration.restart_factor
           << ", acceleration-steps=" << result.rism_acceleration_steps
           << ", history-restarts=" << result.rism_history_restarts
+          << ", hessian-seed=" << seed_name
+          << ", plus-iterations=" << result.rism_hessian_plus_iterations
+          << ", minus-iterations=" << result.rism_hessian_minus_iterations
+          << ", projected-starts=" << result.rism_hessian_projected_starts
+          << ", max-displaced-residual=" << result.rism_hessian_max_residual
           << ", distributed=" << std::boolalpha << result.distributed
           << ", staged=" << staged << ", staged-step=" << staged_step
           << ", staged-setup-seconds=" << setup_wall_seconds

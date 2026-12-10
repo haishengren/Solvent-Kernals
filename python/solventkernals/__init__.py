@@ -9,7 +9,7 @@ from libsolvent import (
     ContinuumIterationOptions, ContinuumSolver, DerivativeLevel, ElectronDensityPoint, HessianSource,
     HessianPlan, HessianColumn, HessianAssembly,
     ModelKind, Molecule, ParallelBackend, ParallelOptions, RismClosure,
-    RismAcceleration, RismEquation, RismIterationOptions, RismLongRangePath,
+    RismAcceleration, RismHessianSeed, RismEquation, RismIterationOptions, RismLongRangePath,
     RismLongRangeTreatment, RismRadialSusceptibility, RismSite, SmdRadiiMode,
     SolvationRequest, SolvationResult, SolventParameters, SwigOptions, Vec3, __version__,
     apply_amber_xvv, available_rism_solvents, available_solvents, evaluate,
