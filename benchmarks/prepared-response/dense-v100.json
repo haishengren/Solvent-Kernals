@@ -1,0 +1,1444 @@
+{
+  "width_eV_for_unit_charge": 1e-05,
+  "queries": 8,
+  "family": "spread",
+  "sources": 12,
+  "samples": 3,
+  "backend": "Cuda",
+  "cases": [
+    {
+      "waters": 1,
+      "active_points": 556,
+      "median_total_family_s": 0.018992881,
+      "median_total_dense_s": 0.0036225389999999997,
+      "median_dense_factor_s": 0.002161762,
+      "factor_bytes": 2473088,
+      "samples": [
+        {
+          "order": [
+            "family",
+            "dense-cuda"
+          ],
+          "max_upper_energy_difference_eV": 8.685295359578404e-07,
+          "max_potential_difference_eV_per_e": 1.4317889758252988e-06,
+          "family": {
+            "method": "family",
+            "space": "Cuda",
+            "host_threads": 1,
+            "prep_s": 0.041719427,
+            "process_peak_rss_bytes": 291590144,
+            "active_points": 556,
+            "rank": 34,
+            "passes": 8,
+            "max_width_eV": 7.355850990862226e-06,
+            "online_cumulative_s": [
+              6.4e-06,
+              8.378e-06,
+              1.4489e-05,
+              1.7605e-05,
+              2.0625e-05,
+              2.1879e-05,
+              2.3391e-05,
+              2.4974e-05
+            ],
+            "energy_eV": [
+              -1.7291416542073945,
+              -0.18694211606146377,
+              -0.9352414954031103,
+              -0.3008735879679493,
+              -0.02611565856011331,
+              -0.6179572243511677,
+              -0.5784641044309765,
+              -0.6220157620425065
+            ],
+            "width_eV": [
+              1.181918435761536e-06,
+              1.99733524813171e-06,
+              2.00636910353681e-06,
+              2.1438663785152808e-06,
+              2.1463551429314843e-06,
+              1.458316121702739e-06,
+              2.2857240659300595e-06,
+              1.985652186086905e-06
+            ]
+          },
+          "dense": {
+            "method": "dense-cuda",
+            "space": "Cuda",
+            "device": "Tesla V100-PCIE-16GB",
+            "active_points": 556,
+            "sources": 12,
+            "prep_s": 0.003620535,
+            "context_handles_s": 0.388957487,
+            "first_tiny_solve_s": 0.02155409,
+            "fixture_parse_s": 0.000238292,
+            "surface_s": 0.000440373,
+            "normalize_s": 4.141e-06,
+            "allocate_h2d_s": 0.000376853,
+            "assembly_s": 4.6571e-05,
+            "factor_s": 0.002161762,
+            "contraction_s": 0.000306591,
+            "download_s": 1.9027e-05,
+            "release_s": 0.000239987,
+            "factor_bytes": 2473088,
+            "workspace_bytes": 1440,
+            "device_payload_bytes": 2551588,
+            "max_sampled_device_delta_bytes": 4194304,
+            "online_cumulative_s": [
+              7.23e-07,
+              9.22e-07,
+              1.102e-06,
+              1.361e-06,
+              1.526e-06,
+              1.673e-06,
+              1.826e-06,
+              2.004e-06
+            ],
+            "energy_eV": [
+              -1.7291420777727182,
+              -0.18694278839144196,
+              -0.9352421608949635,
+              -0.30087438411897005,
+              -0.026116374471627728,
+              -0.6179577389881417,
+              -0.5784649729605125,
+              -0.6220164275338206
+            ]
+          }
+        },
+        {
+          "order": [
+            "dense-cuda",
+            "family"
+          ],
+          "max_upper_energy_difference_eV": 8.685295359578404e-07,
+          "max_potential_difference_eV_per_e": 1.4317889758252988e-06,
+          "family": {
+            "method": "family",
+            "space": "Cuda",
+            "host_threads": 1,
+            "prep_s": 0.018984332,
+            "process_peak_rss_bytes": 291811328,
+            "active_points": 556,
+            "rank": 34,
+            "passes": 8,
+            "max_width_eV": 7.355850990862226e-06,
+            "online_cumulative_s": [
+              1.76e-06,
+              2.504e-06,
+              3.408e-06,
+              4.494e-06,
+              5.608e-06,
+              6.602e-06,
+              7.689e-06,
+              8.549e-06
+            ],
+            "energy_eV": [
+              -1.7291416542073945,
+              -0.18694211606146377,
+              -0.9352414954031103,
+              -0.3008735879679493,
+              -0.02611565856011331,
+              -0.6179572243511677,
+              -0.5784641044309765,
+              -0.6220157620425065
+            ],
+            "width_eV": [
+              1.181918435761536e-06,
+              1.99733524813171e-06,
+              2.00636910353681e-06,
+              2.1438663785152808e-06,
+              2.1463551429314843e-06,
+              1.458316121702739e-06,
+              2.2857240659300595e-06,
+              1.985652186086905e-06
+            ]
+          },
+          "dense": {
+            "method": "dense-cuda",
+            "space": "Cuda",
+            "device": "Tesla V100-PCIE-16GB",
+            "active_points": 556,
+            "sources": 12,
+            "prep_s": 0.003526688,
+            "context_handles_s": 0.388202279,
+            "first_tiny_solve_s": 0.022425881,
+            "fixture_parse_s": 0.000238556,
+            "surface_s": 0.000509362,
+            "normalize_s": 4.407e-06,
+            "allocate_h2d_s": 0.000355433,
+            "assembly_s": 4.5146e-05,
+            "factor_s": 0.002077741,
+            "contraction_s": 0.000284139,
+            "download_s": 2.3546e-05,
+            "release_s": 0.000203797,
+            "factor_bytes": 2473088,
+            "workspace_bytes": 1440,
+            "device_payload_bytes": 2551588,
+            "max_sampled_device_delta_bytes": 4194304,
+            "online_cumulative_s": [
+              7.73e-07,
+              1.086e-06,
+              1.273e-06,
+              1.442e-06,
+              1.579e-06,
+              1.722e-06,
+              1.866e-06,
+              2.026e-06
+            ],
+            "energy_eV": [
+              -1.7291420777727182,
+              -0.18694278839144196,
+              -0.9352421608949635,
+              -0.30087438411897005,
+              -0.026116374471627728,
+              -0.6179577389881417,
+              -0.5784649729605125,
+              -0.6220164275338206
+            ]
+          }
+        },
+        {
+          "order": [
+            "family",
+            "dense-cuda"
+          ],
+          "max_upper_energy_difference_eV": 8.685295359578404e-07,
+          "max_potential_difference_eV_per_e": 1.4317889758252988e-06,
+          "family": {
+            "method": "family",
+            "space": "Cuda",
+            "host_threads": 1,
+            "prep_s": 0.018804218,
+            "process_peak_rss_bytes": 291811328,
+            "active_points": 556,
+            "rank": 34,
+            "passes": 8,
+            "max_width_eV": 7.355850990862226e-06,
+            "online_cumulative_s": [
+              1.686e-06,
+              2.345e-06,
+              3.14e-06,
+              4.083e-06,
+              5.348e-06,
+              6.263e-06,
+              7.164e-06,
+              8.075e-06
+            ],
+            "energy_eV": [
+              -1.7291416542073945,
+              -0.18694211606146377,
+              -0.9352414954031103,
+              -0.3008735879679493,
+              -0.02611565856011331,
+              -0.6179572243511677,
+              -0.5784641044309765,
+              -0.6220157620425065
+            ],
+            "width_eV": [
+              1.181918435761536e-06,
+              1.99733524813171e-06,
+              2.00636910353681e-06,
+              2.1438663785152808e-06,
+              2.1463551429314843e-06,
+              1.458316121702739e-06,
+              2.2857240659300595e-06,
+              1.985652186086905e-06
+            ]
+          },
+          "dense": {
+            "method": "dense-cuda",
+            "space": "Cuda",
+            "device": "Tesla V100-PCIE-16GB",
+            "active_points": 556,
+            "sources": 12,
+            "prep_s": 0.007661533,
+            "context_handles_s": 0.344055608,
+            "first_tiny_solve_s": 0.03105975,
+            "fixture_parse_s": 0.000352581,
+            "surface_s": 0.000247859,
+            "normalize_s": 2.3448e-05,
+            "allocate_h2d_s": 0.000905042,
+            "assembly_s": 0.000118145,
+            "factor_s": 0.004175368,
+            "contraction_s": 0.000950998,
+            "download_s": 0.000104645,
+            "release_s": 0.001096677,
+            "factor_bytes": 2473088,
+            "workspace_bytes": 1440,
+            "device_payload_bytes": 2551588,
+            "max_sampled_device_delta_bytes": 4194304,
+            "online_cumulative_s": [
+              4.666e-06,
+              5.258e-06,
+              6.113e-06,
+              7.619e-06,
+              9.032e-06,
+              9.8e-06,
+              1.0543e-05,
+              1.1202e-05
+            ],
+            "energy_eV": [
+              -1.7291420777727182,
+              -0.18694278839144196,
+              -0.9352421608949635,
+              -0.30087438411897005,
+              -0.026116374471627728,
+              -0.6179577389881417,
+              -0.5784649729605125,
+              -0.6220164275338206
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "waters": 4,
+      "active_points": 2224,
+      "median_total_family_s": 0.085906571,
+      "median_total_dense_s": 0.00804513,
+      "median_dense_factor_s": 0.003907334,
+      "factor_bytes": 39569408,
+      "samples": [
+        {
+          "order": [
+            "family",
+            "dense-cuda"
+          ],
+          "max_upper_energy_difference_eV": 1.90742822780976e-06,
+          "max_potential_difference_eV_per_e": 2.2605151932530987e-06,
+          "family": {
+            "method": "family",
+            "space": "Cuda",
+            "host_threads": 1,
+            "prep_s": 0.085897458,
+            "process_peak_rss_bytes": 294735872,
+            "active_points": 2224,
+            "rank": 62,
+            "passes": 11,
+            "max_width_eV": 9.912209363467324e-06,
+            "online_cumulative_s": [
+              1.941e-06,
+              3.031e-06,
+              3.963e-06,
+              5.262e-06,
+              6.629e-06,
+              7.363e-06,
+              8.435e-06,
+              9.113e-06
+            ],
+            "energy_eV": [
+              -2.6983910391657626,
+              -0.7901505385034697,
+              -0.5460742637889441,
+              -1.0295132183855316,
+              -0.8061903976022221,
+              -0.21799825087037314,
+              -0.877031664336063,
+              -5.1879116199310324
+            ],
+            "width_eV": [
+              4.521608829104436e-06,
+              5.9524463539486725e-06,
+              5.08054501903592e-06,
+              3.1302498128566984e-06,
+              4.917874653076721e-06,
+              3.3064176477869135e-06,
+              5.811837885685305e-06,
+              6.3534939230801966e-06
+            ]
+          },
+          "dense": {
+            "method": "dense-cuda",
+            "space": "Cuda",
+            "device": "Tesla V100-PCIE-16GB",
+            "active_points": 2224,
+            "sources": 12,
+            "prep_s": 0.008043146,
+            "context_handles_s": 0.382005004,
+            "first_tiny_solve_s": 0.020813095,
+            "fixture_parse_s": 0.000937823,
+            "surface_s": 0.001821407,
+            "normalize_s": 1.3745e-05,
+            "allocate_h2d_s": 0.000428343,
+            "assembly_s": 0.000124893,
+            "factor_s": 0.003907334,
+            "contraction_s": 0.001408031,
+            "download_s": 2.0503e-05,
+            "release_s": 0.000295167,
+            "factor_bytes": 39569408,
+            "workspace_bytes": 19744,
+            "device_payload_bytes": 39893060,
+            "max_sampled_device_delta_bytes": 39845888,
+            "online_cumulative_s": [
+              6.41e-07,
+              8.36e-07,
+              1.115e-06,
+              1.281e-06,
+              1.484e-06,
+              1.664e-06,
+              1.833e-06,
+              1.984e-06
+            ],
+            "energy_eV": [
+              -2.6983924349781283,
+              -0.7901523284024781,
+              -0.5460757893088942,
+              -1.0295141177906193,
+              -0.806191863698253,
+              -0.2179993000854889,
+              -0.8770333482199351,
+              -5.18791352735926
+            ]
+          }
+        },
+        {
+          "order": [
+            "dense-cuda",
+            "family"
+          ],
+          "max_upper_energy_difference_eV": 1.90742822780976e-06,
+          "max_potential_difference_eV_per_e": 2.2605151932530987e-06,
+          "family": {
+            "method": "family",
+            "space": "Cuda",
+            "host_threads": 1,
+            "prep_s": 0.124714392,
+            "process_peak_rss_bytes": 294957056,
+            "active_points": 2224,
+            "rank": 62,
+            "passes": 11,
+            "max_width_eV": 9.912209363467324e-06,
+            "online_cumulative_s": [
+              2.244e-06,
+              3.203e-06,
+              4.116e-06,
+              5.368e-06,
+              6.682e-06,
+              7.577e-06,
+              8.84e-06,
+              9.566e-06
+            ],
+            "energy_eV": [
+              -2.6983910391657626,
+              -0.7901505385034697,
+              -0.5460742637889441,
+              -1.0295132183855316,
+              -0.8061903976022221,
+              -0.21799825087037314,
+              -0.877031664336063,
+              -5.1879116199310324
+            ],
+            "width_eV": [
+              4.521608829104436e-06,
+              5.9524463539486725e-06,
+              5.08054501903592e-06,
+              3.1302498128566984e-06,
+              4.917874653076721e-06,
+              3.3064176477869135e-06,
+              5.811837885685305e-06,
+              6.3534939230801966e-06
+            ]
+          },
+          "dense": {
+            "method": "dense-cuda",
+            "space": "Cuda",
+            "device": "Tesla V100-PCIE-16GB",
+            "active_points": 2224,
+            "sources": 12,
+            "prep_s": 0.010102729000000001,
+            "context_handles_s": 0.389125194,
+            "first_tiny_solve_s": 0.03991148,
+            "fixture_parse_s": 0.000939201,
+            "surface_s": 0.001740059,
+            "normalize_s": 3.617e-05,
+            "allocate_h2d_s": 0.000714367,
+            "assembly_s": 0.000114919,
+            "factor_s": 0.005166578,
+            "contraction_s": 0.001567186,
+            "download_s": 0.000113589,
+            "release_s": 0.000617329,
+            "factor_bytes": 39569408,
+            "workspace_bytes": 19744,
+            "device_payload_bytes": 39893060,
+            "max_sampled_device_delta_bytes": 39845888,
+            "online_cumulative_s": [
+              9.92e-07,
+              1.269e-06,
+              1.525e-06,
+              1.751e-06,
+              1.992e-06,
+              2.145e-06,
+              2.303e-06,
+              2.458e-06
+            ],
+            "energy_eV": [
+              -2.6983924349781283,
+              -0.7901523284024781,
+              -0.5460757893088942,
+              -1.0295141177906193,
+              -0.806191863698253,
+              -0.2179993000854889,
+              -0.8770333482199351,
+              -5.18791352735926
+            ]
+          }
+        },
+        {
+          "order": [
+            "family",
+            "dense-cuda"
+          ],
+          "max_upper_energy_difference_eV": 1.90742822780976e-06,
+          "max_potential_difference_eV_per_e": 2.2605151932530987e-06,
+          "family": {
+            "method": "family",
+            "space": "Cuda",
+            "host_threads": 1,
+            "prep_s": 0.073217999,
+            "process_peak_rss_bytes": 294735872,
+            "active_points": 2224,
+            "rank": 62,
+            "passes": 11,
+            "max_width_eV": 9.912209363467324e-06,
+            "online_cumulative_s": [
+              1.533e-06,
+              2.416e-06,
+              3.321e-06,
+              4.813e-06,
+              6.055e-06,
+              6.95e-06,
+              8.157e-06,
+              8.825e-06
+            ],
+            "energy_eV": [
+              -2.6983910391657626,
+              -0.7901505385034697,
+              -0.5460742637889441,
+              -1.0295132183855316,
+              -0.8061903976022221,
+              -0.21799825087037314,
+              -0.877031664336063,
+              -5.1879116199310324
+            ],
+            "width_eV": [
+              4.521608829104436e-06,
+              5.9524463539486725e-06,
+              5.08054501903592e-06,
+              3.1302498128566984e-06,
+              4.917874653076721e-06,
+              3.3064176477869135e-06,
+              5.811837885685305e-06,
+              6.3534939230801966e-06
+            ]
+          },
+          "dense": {
+            "method": "dense-cuda",
+            "space": "Cuda",
+            "device": "Tesla V100-PCIE-16GB",
+            "active_points": 2224,
+            "sources": 12,
+            "prep_s": 0.0077435,
+            "context_handles_s": 0.417862059,
+            "first_tiny_solve_s": 0.020360316,
+            "fixture_parse_s": 0.001058081,
+            "surface_s": 0.001761093,
+            "normalize_s": 1.4161e-05,
+            "allocate_h2d_s": 0.000319504,
+            "assembly_s": 9.4241e-05,
+            "factor_s": 0.003866651,
+            "contraction_s": 0.001396343,
+            "download_s": 3.065e-05,
+            "release_s": 0.00023629,
+            "factor_bytes": 39569408,
+            "workspace_bytes": 19744,
+            "device_payload_bytes": 39893060,
+            "max_sampled_device_delta_bytes": 39845888,
+            "online_cumulative_s": [
+              9.03e-07,
+              1.116e-06,
+              1.315e-06,
+              1.46e-06,
+              1.654e-06,
+              1.841e-06,
+              2.01e-06,
+              2.176e-06
+            ],
+            "energy_eV": [
+              -2.6983924349781283,
+              -0.7901523284024781,
+              -0.5460757893088942,
+              -1.0295141177906193,
+              -0.806191863698253,
+              -0.2179993000854889,
+              -0.8770333482199351,
+              -5.18791352735926
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "waters": 8,
+      "active_points": 4448,
+      "median_total_family_s": 0.23691758699999999,
+      "median_total_dense_s": 0.020637616,
+      "median_dense_factor_s": 0.009974162,
+      "factor_bytes": 158277632,
+      "samples": [
+        {
+          "order": [
+            "family",
+            "dense-cuda"
+          ],
+          "max_upper_energy_difference_eV": 1.6025924760576515e-06,
+          "max_potential_difference_eV_per_e": 2.664735881063862e-06,
+          "family": {
+            "method": "family",
+            "space": "Cuda",
+            "host_threads": 1,
+            "prep_s": 0.236907079,
+            "process_peak_rss_bytes": 299122688,
+            "active_points": 4448,
+            "rank": 72,
+            "passes": 12,
+            "max_width_eV": 8.830700816414161e-06,
+            "online_cumulative_s": [
+              1.935e-06,
+              2.915e-06,
+              4.048e-06,
+              5.285e-06,
+              7.196e-06,
+              8.611e-06,
+              9.751e-06,
+              1.0508e-05
+            ],
+            "energy_eV": [
+              -2.6983939203038863,
+              -0.7901509892329813,
+              -0.5460742653631787,
+              -1.0295129702982204,
+              -0.8061909917821128,
+              -0.21799857549077478,
+              -0.8770322179786855,
+              -5.18791431320346
+            ],
+            "width_eV": [
+              5.373085716306963e-06,
+              5.6976136418009e-06,
+              5.526544195586909e-06,
+              4.5671618632789105e-06,
+              3.189189153143657e-06,
+              3.4262967999018297e-06,
+              4.489007011377872e-06,
+              5.412304280588582e-06
+            ]
+          },
+          "dense": {
+            "method": "dense-cuda",
+            "space": "Cuda",
+            "device": "Tesla V100-PCIE-16GB",
+            "active_points": 4448,
+            "sources": 12,
+            "prep_s": 0.019660281,
+            "context_handles_s": 0.427005847,
+            "first_tiny_solve_s": 0.020687206,
+            "fixture_parse_s": 0.002128789,
+            "surface_s": 0.006095952,
+            "normalize_s": 2.4816e-05,
+            "allocate_h2d_s": 0.000340261,
+            "assembly_s": 0.000240553,
+            "factor_s": 0.009775386,
+            "contraction_s": 0.002805292,
+            "download_s": 1.8448e-05,
+            "release_s": 0.00033621,
+            "factor_bytes": 158277632,
+            "workspace_bytes": 77440,
+            "device_payload_bytes": 158961444,
+            "max_sampled_device_delta_bytes": 159383552,
+            "online_cumulative_s": [
+              6.48e-07,
+              8.58e-07,
+              1.135e-06,
+              1.623e-06,
+              1.774e-06,
+              1.932e-06,
+              2.107e-06,
+              2.247e-06
+            ],
+            "energy_eV": [
+              -2.6983955228963623,
+              -0.7901524859595275,
+              -0.5460758311724392,
+              -1.029514137019778,
+              -0.8061918686957572,
+              -0.21799957115669977,
+              -0.8770334657616434,
+              -5.18791586068563
+            ]
+          }
+        },
+        {
+          "order": [
+            "dense-cuda",
+            "family"
+          ],
+          "max_upper_energy_difference_eV": 1.6025924760576515e-06,
+          "max_potential_difference_eV_per_e": 2.664735881063862e-06,
+          "family": {
+            "method": "family",
+            "space": "Cuda",
+            "host_threads": 1,
+            "prep_s": 0.170643678,
+            "process_peak_rss_bytes": 299122688,
+            "active_points": 4448,
+            "rank": 72,
+            "passes": 12,
+            "max_width_eV": 8.830700816414161e-06,
+            "online_cumulative_s": [
+              1.808e-06,
+              2.984e-06,
+              4.296e-06,
+              5.643e-06,
+              7.324e-06,
+              8.9e-06,
+              1.0272e-05,
+              1.1349e-05
+            ],
+            "energy_eV": [
+              -2.6983939203038863,
+              -0.7901509892329813,
+              -0.5460742653631787,
+              -1.0295129702982204,
+              -0.8061909917821128,
+              -0.21799857549077478,
+              -0.8770322179786855,
+              -5.18791431320346
+            ],
+            "width_eV": [
+              5.373085716306963e-06,
+              5.6976136418009e-06,
+              5.526544195586909e-06,
+              4.5671618632789105e-06,
+              3.189189153143657e-06,
+              3.4262967999018297e-06,
+              4.489007011377872e-06,
+              5.412304280588582e-06
+            ]
+          },
+          "dense": {
+            "method": "dense-cuda",
+            "space": "Cuda",
+            "device": "Tesla V100-PCIE-16GB",
+            "active_points": 4448,
+            "sources": 12,
+            "prep_s": 0.024906918,
+            "context_handles_s": 0.326801488,
+            "first_tiny_solve_s": 0.041400335,
+            "fixture_parse_s": 0.001827816,
+            "surface_s": 0.007875491,
+            "normalize_s": 7.527e-05,
+            "allocate_h2d_s": 0.000633225,
+            "assembly_s": 0.00024949,
+            "factor_s": 0.01169991,
+            "contraction_s": 0.003136184,
+            "download_s": 0.000141303,
+            "release_s": 0.001066973,
+            "factor_bytes": 158277632,
+            "workspace_bytes": 77440,
+            "device_payload_bytes": 158961444,
+            "max_sampled_device_delta_bytes": 159383552,
+            "online_cumulative_s": [
+              2.77e-06,
+              2.976e-06,
+              3.284e-06,
+              2.9367e-05,
+              2.9571e-05,
+              2.9894e-05,
+              3.059e-05,
+              3.1194e-05
+            ],
+            "energy_eV": [
+              -2.6983955228963623,
+              -0.7901524859595275,
+              -0.5460758311724392,
+              -1.029514137019778,
+              -0.8061918686957572,
+              -0.21799957115669977,
+              -0.8770334657616434,
+              -5.18791586068563
+            ]
+          }
+        },
+        {
+          "order": [
+            "family",
+            "dense-cuda"
+          ],
+          "max_upper_energy_difference_eV": 1.6025924760576515e-06,
+          "max_potential_difference_eV_per_e": 2.664735881063862e-06,
+          "family": {
+            "method": "family",
+            "space": "Cuda",
+            "host_threads": 1,
+            "prep_s": 0.301692218,
+            "process_peak_rss_bytes": 299675648,
+            "active_points": 4448,
+            "rank": 72,
+            "passes": 12,
+            "max_width_eV": 8.830700816414161e-06,
+            "online_cumulative_s": [
+              2.306e-06,
+              3.23e-06,
+              4.192e-06,
+              5.519e-06,
+              6.258e-06,
+              7.992e-06,
+              8.935e-06,
+              9.926e-06
+            ],
+            "energy_eV": [
+              -2.6983939203038863,
+              -0.7901509892329813,
+              -0.5460742653631787,
+              -1.0295129702982204,
+              -0.8061909917821128,
+              -0.21799857549077478,
+              -0.8770322179786855,
+              -5.18791431320346
+            ],
+            "width_eV": [
+              5.373085716306963e-06,
+              5.6976136418009e-06,
+              5.526544195586909e-06,
+              4.5671618632789105e-06,
+              3.189189153143657e-06,
+              3.4262967999018297e-06,
+              4.489007011377872e-06,
+              5.412304280588582e-06
+            ]
+          },
+          "dense": {
+            "method": "dense-cuda",
+            "space": "Cuda",
+            "device": "Tesla V100-PCIE-16GB",
+            "active_points": 4448,
+            "sources": 12,
+            "prep_s": 0.020634844,
+            "context_handles_s": 0.421376801,
+            "first_tiny_solve_s": 0.020924396,
+            "fixture_parse_s": 0.002500437,
+            "surface_s": 0.006527289,
+            "normalize_s": 2.6418e-05,
+            "allocate_h2d_s": 0.000529335,
+            "assembly_s": 0.000242978,
+            "factor_s": 0.009974162,
+            "contraction_s": 0.002821953,
+            "download_s": 2.9724e-05,
+            "release_s": 0.000458952,
+            "factor_bytes": 158277632,
+            "workspace_bytes": 77440,
+            "device_payload_bytes": 158961444,
+            "max_sampled_device_delta_bytes": 159383552,
+            "online_cumulative_s": [
+              1.366e-06,
+              1.572e-06,
+              1.853e-06,
+              2.011e-06,
+              2.181e-06,
+              2.426e-06,
+              2.608e-06,
+              2.772e-06
+            ],
+            "energy_eV": [
+              -2.6983955228963623,
+              -0.7901524859595275,
+              -0.5460758311724392,
+              -1.029514137019778,
+              -0.8061918686957572,
+              -0.21799957115669977,
+              -0.8770334657616434,
+              -5.18791586068563
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "waters": 16,
+      "active_points": 8896,
+      "median_total_family_s": 0.534749168,
+      "median_total_dense_s": 0.080829538,
+      "median_dense_factor_s": 0.047014054,
+      "factor_bytes": 633110528,
+      "samples": [
+        {
+          "order": [
+            "family",
+            "dense-cuda"
+          ],
+          "max_upper_energy_difference_eV": 1.4784192969852228e-06,
+          "max_potential_difference_eV_per_e": 1.6947536978229039e-06,
+          "family": {
+            "method": "family",
+            "space": "Cuda",
+            "host_threads": 1,
+            "prep_s": 0.51270868,
+            "process_peak_rss_bytes": 309112832,
+            "active_points": 8896,
+            "rank": 80,
+            "passes": 15,
+            "max_width_eV": 8.820071472236463e-06,
+            "online_cumulative_s": [
+              1.729e-06,
+              2.527e-06,
+              3.556e-06,
+              4.492e-06,
+              6.049e-06,
+              6.858e-06,
+              7.663e-06,
+              8.479e-06
+            ],
+            "energy_eV": [
+              -2.6983943189019852,
+              -0.7901510099424324,
+              -0.546074760813097,
+              -1.029512802532741,
+              -0.8061909252371453,
+              -0.2179985120636411,
+              -0.8770321590664802,
+              -5.187914620048026
+            ],
+            "width_eV": [
+              4.516435512710892e-06,
+              6.0233326987501445e-06,
+              3.9660512532513555e-06,
+              5.781683670929606e-06,
+              3.6147853900033333e-06,
+              4.090294383499449e-06,
+              4.985856106591416e-06,
+              5.009027723511449e-06
+            ]
+          },
+          "dense": {
+            "method": "dense-cuda",
+            "space": "Cuda",
+            "device": "Tesla V100-PCIE-16GB",
+            "active_points": 8896,
+            "sources": 12,
+            "prep_s": 0.084124329,
+            "context_handles_s": 0.321817657,
+            "first_tiny_solve_s": 0.041409687,
+            "fixture_parse_s": 0.00369762,
+            "surface_s": 0.026257832,
+            "normalize_s": 0.000101271,
+            "allocate_h2d_s": 0.001099528,
+            "assembly_s": 0.000882604,
+            "factor_s": 0.047014054,
+            "contraction_s": 0.00620898,
+            "download_s": 0.000233909,
+            "release_s": 0.002297512,
+            "factor_bytes": 633110528,
+            "workspace_bytes": 309280,
+            "device_payload_bytes": 634631108,
+            "max_sampled_device_delta_bytes": 635437056,
+            "online_cumulative_s": [
+              4.402e-06,
+              4.788e-06,
+              5.262e-06,
+              5.6e-06,
+              6.022e-06,
+              6.636e-06,
+              6.767e-06,
+              6.899e-06
+            ],
+            "energy_eV": [
+              -2.6983955422298447,
+              -0.7901524883617294,
+              -0.5460758336488662,
+              -1.029514137861746,
+              -0.8061918687183816,
+              -0.21799957118782626,
+              -0.8770334711012883,
+              -5.187915862801867
+            ]
+          }
+        },
+        {
+          "order": [
+            "dense-cuda",
+            "family"
+          ],
+          "max_upper_energy_difference_eV": 1.4784192969852228e-06,
+          "max_potential_difference_eV_per_e": 1.6947536978229039e-06,
+          "family": {
+            "method": "family",
+            "space": "Cuda",
+            "host_threads": 1,
+            "prep_s": 0.534705689,
+            "process_peak_rss_bytes": 308891648,
+            "active_points": 8896,
+            "rank": 80,
+            "passes": 15,
+            "max_width_eV": 8.820071472236463e-06,
+            "online_cumulative_s": [
+              1.136e-05,
+              1.5807e-05,
+              1.8504e-05,
+              2.1938e-05,
+              3.2866e-05,
+              3.6385e-05,
+              4.2248e-05,
+              4.3479e-05
+            ],
+            "energy_eV": [
+              -2.6983943189019852,
+              -0.7901510099424324,
+              -0.546074760813097,
+              -1.029512802532741,
+              -0.8061909252371453,
+              -0.2179985120636411,
+              -0.8770321590664802,
+              -5.187914620048026
+            ],
+            "width_eV": [
+              4.516435512710892e-06,
+              6.0233326987501445e-06,
+              3.9660512532513555e-06,
+              5.781683670929606e-06,
+              3.6147853900033333e-06,
+              4.090294383499449e-06,
+              4.985856106591416e-06,
+              5.009027723511449e-06
+            ]
+          },
+          "dense": {
+            "method": "dense-cuda",
+            "space": "Cuda",
+            "device": "Tesla V100-PCIE-16GB",
+            "active_points": 8896,
+            "sources": 12,
+            "prep_s": 0.080800693,
+            "context_handles_s": 0.347211872,
+            "first_tiny_solve_s": 0.038557951,
+            "fixture_parse_s": 0.005358311,
+            "surface_s": 0.021206881,
+            "normalize_s": 0.000270847,
+            "allocate_h2d_s": 0.002239366,
+            "assembly_s": 0.000934169,
+            "factor_s": 0.047820428,
+            "contraction_s": 0.006047802,
+            "download_s": 0.000177587,
+            "release_s": 0.00200556,
+            "factor_bytes": 633110528,
+            "workspace_bytes": 309280,
+            "device_payload_bytes": 634631108,
+            "max_sampled_device_delta_bytes": 635437056,
+            "online_cumulative_s": [
+              2.22e-06,
+              2.404e-06,
+              2.768e-06,
+              3.25e-06,
+              3.418e-06,
+              2.8145e-05,
+              2.8315e-05,
+              2.8845e-05
+            ],
+            "energy_eV": [
+              -2.6983955422298447,
+              -0.7901524883617294,
+              -0.5460758336488662,
+              -1.029514137861746,
+              -0.8061918687183816,
+              -0.21799957118782626,
+              -0.8770334711012883,
+              -5.187915862801867
+            ]
+          }
+        },
+        {
+          "order": [
+            "family",
+            "dense-cuda"
+          ],
+          "max_upper_energy_difference_eV": 1.4784192969852228e-06,
+          "max_potential_difference_eV_per_e": 1.6947536978229039e-06,
+          "family": {
+            "method": "family",
+            "space": "Cuda",
+            "host_threads": 1,
+            "prep_s": 0.634332175,
+            "process_peak_rss_bytes": 309116928,
+            "active_points": 8896,
+            "rank": 80,
+            "passes": 15,
+            "max_width_eV": 8.820071472236463e-06,
+            "online_cumulative_s": [
+              2.09e-06,
+              3.408e-06,
+              5.173e-06,
+              6.764e-06,
+              8.701e-06,
+              9.867e-06,
+              1.1012e-05,
+              1.2154e-05
+            ],
+            "energy_eV": [
+              -2.6983943189019852,
+              -0.7901510099424324,
+              -0.546074760813097,
+              -1.029512802532741,
+              -0.8061909252371453,
+              -0.2179985120636411,
+              -0.8770321590664802,
+              -5.187914620048026
+            ],
+            "width_eV": [
+              4.516435512710892e-06,
+              6.0233326987501445e-06,
+              3.9660512532513555e-06,
+              5.781683670929606e-06,
+              3.6147853900033333e-06,
+              4.090294383499449e-06,
+              4.985856106591416e-06,
+              5.009027723511449e-06
+            ]
+          },
+          "dense": {
+            "method": "dense-cuda",
+            "space": "Cuda",
+            "device": "Tesla V100-PCIE-16GB",
+            "active_points": 8896,
+            "sources": 12,
+            "prep_s": 0.07671787199999999,
+            "context_handles_s": 0.38750887,
+            "first_tiny_solve_s": 0.020342263,
+            "fixture_parse_s": 0.004371618,
+            "surface_s": 0.02275195,
+            "normalize_s": 4.9488e-05,
+            "allocate_h2d_s": 0.000540342,
+            "assembly_s": 0.000813712,
+            "factor_s": 0.045823426,
+            "contraction_s": 0.005825896,
+            "download_s": 2.5605e-05,
+            "release_s": 0.000864537,
+            "factor_bytes": 633110528,
+            "workspace_bytes": 309280,
+            "device_payload_bytes": 634631108,
+            "max_sampled_device_delta_bytes": 635437056,
+            "online_cumulative_s": [
+              7.1e-07,
+              9.37e-07,
+              1.197e-06,
+              1.388e-06,
+              1.592e-06,
+              1.844e-06,
+              2.004e-06,
+              2.164e-06
+            ],
+            "energy_eV": [
+              -2.6983955422298447,
+              -0.7901524883617294,
+              -0.5460758336488662,
+              -1.029514137861746,
+              -0.8061918687183816,
+              -0.21799957118782626,
+              -0.8770334711012883,
+              -5.187915862801867
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "waters": 32,
+      "active_points": 17792,
+      "median_total_family_s": 1.388539948,
+      "median_total_dense_s": 0.427913759,
+      "median_dense_factor_s": 0.323964579,
+      "factor_bytes": 2532442112,
+      "samples": [
+        {
+          "order": [
+            "family",
+            "dense-cuda"
+          ],
+          "max_upper_energy_difference_eV": 1.3862274703679844e-06,
+          "max_potential_difference_eV_per_e": 1.6021520572451209e-06,
+          "family": {
+            "method": "family",
+            "space": "Cuda",
+            "host_threads": 1,
+            "prep_s": 1.323115299,
+            "process_peak_rss_bytes": 329404416,
+            "active_points": 17792,
+            "rank": 86,
+            "passes": 17,
+            "max_width_eV": 9.710040817535555e-06,
+            "online_cumulative_s": [
+              2.166e-06,
+              3.602e-06,
+              4.692e-06,
+              6.195e-06,
+              8.48e-06,
+              9.696e-06,
+              1.1306e-05,
+              1.2239e-05
+            ],
+            "energy_eV": [
+              -2.6983942747767227,
+              -0.7901512520361926,
+              -0.5460748229162442,
+              -1.0295127517537506,
+              -0.8061910044446203,
+              -0.2179986585357993,
+              -0.8770322335682371,
+              -5.187914689531943
+            ],
+            "width_eV": [
+              5.825619238757092e-06,
+              4.887308650924024e-06,
+              3.708941523895936e-06,
+              6.4188426532098345e-06,
+              3.2701533893642647e-06,
+              3.1220764745488754e-06,
+              5.281133238530718e-06,
+              4.908401711870157e-06
+            ]
+          },
+          "dense": {
+            "method": "dense-cuda",
+            "space": "Cuda",
+            "device": "Tesla V100-PCIE-16GB",
+            "active_points": 17792,
+            "sources": 12,
+            "prep_s": 0.433664996,
+            "context_handles_s": 0.341074181,
+            "first_tiny_solve_s": 0.042308199,
+            "fixture_parse_s": 0.007776285,
+            "surface_s": 0.078905665,
+            "normalize_s": 0.00066616,
+            "allocate_h2d_s": 0.003057629,
+            "assembly_s": 0.003377829,
+            "factor_s": 0.325004469,
+            "contraction_s": 0.016033664,
+            "download_s": 9.787e-05,
+            "release_s": 0.006421647,
+            "factor_bytes": 2532442112,
+            "workspace_bytes": 1236672,
+            "device_payload_bytes": 2536099940,
+            "max_sampled_device_delta_bytes": 2537553920,
+            "online_cumulative_s": [
+              2.135e-06,
+              3.249e-06,
+              3.575e-06,
+              5.358e-06,
+              5.495e-06,
+              5.987e-06,
+              6.137e-06,
+              6.493e-06
+            ],
+            "energy_eV": [
+              -2.698395547416217,
+              -0.790152488787385,
+              -0.5460758342452565,
+              -1.029514137981221,
+              -0.8061918687622334,
+              -0.21799957121059593,
+              -0.8770334727295482,
+              -5.18791586497065
+            ]
+          }
+        },
+        {
+          "order": [
+            "dense-cuda",
+            "family"
+          ],
+          "max_upper_energy_difference_eV": 1.3862274703679844e-06,
+          "max_potential_difference_eV_per_e": 1.6021520572451209e-06,
+          "family": {
+            "method": "family",
+            "space": "Cuda",
+            "host_threads": 1,
+            "prep_s": 1.389449216,
+            "process_peak_rss_bytes": 329408512,
+            "active_points": 17792,
+            "rank": 86,
+            "passes": 17,
+            "max_width_eV": 9.710040817535555e-06,
+            "online_cumulative_s": [
+              3.243e-06,
+              4.428e-06,
+              5.429e-06,
+              6.636e-06,
+              8.722e-06,
+              1.8447e-05,
+              1.9872e-05,
+              2.0837e-05
+            ],
+            "energy_eV": [
+              -2.6983942747767227,
+              -0.7901512520361926,
+              -0.5460748229162442,
+              -1.0295127517537506,
+              -0.8061910044446203,
+              -0.2179986585357993,
+              -0.8770322335682371,
+              -5.187914689531943
+            ],
+            "width_eV": [
+              5.825619238757092e-06,
+              4.887308650924024e-06,
+              3.708941523895936e-06,
+              6.4188426532098345e-06,
+              3.2701533893642647e-06,
+              3.1220764745488754e-06,
+              5.281133238530718e-06,
+              4.908401711870157e-06
+            ]
+          },
+          "dense": {
+            "method": "dense-cuda",
+            "space": "Cuda",
+            "device": "Tesla V100-PCIE-16GB",
+            "active_points": 17792,
+            "sources": 12,
+            "prep_s": 0.426555222,
+            "context_handles_s": 0.410162951,
+            "first_tiny_solve_s": 0.020197784,
+            "fixture_parse_s": 0.00958508,
+            "surface_s": 0.080776089,
+            "normalize_s": 9.9277e-05,
+            "allocate_h2d_s": 0.00089446,
+            "assembly_s": 0.003132139,
+            "factor_s": 0.322226661,
+            "contraction_s": 0.016270899,
+            "download_s": 3.6547e-05,
+            "release_s": 0.003094664,
+            "factor_bytes": 2532442112,
+            "workspace_bytes": 1236672,
+            "device_payload_bytes": 2536099940,
+            "max_sampled_device_delta_bytes": 2537553920,
+            "online_cumulative_s": [
+              7.41e-07,
+              9.42e-07,
+              1.168e-06,
+              1.368e-06,
+              1.524e-06,
+              1.77e-06,
+              1.935e-06,
+              2.131e-06
+            ],
+            "energy_eV": [
+              -2.698395547416217,
+              -0.790152488787385,
+              -0.5460758342452565,
+              -1.029514137981221,
+              -0.8061918687622334,
+              -0.21799957121059593,
+              -0.8770334727295482,
+              -5.18791586497065
+            ]
+          }
+        },
+        {
+          "order": [
+            "family",
+            "dense-cuda"
+          ],
+          "max_upper_energy_difference_eV": 1.3862274703679844e-06,
+          "max_potential_difference_eV_per_e": 1.6021520572451209e-06,
+          "family": {
+            "method": "family",
+            "space": "Cuda",
+            "host_threads": 1,
+            "prep_s": 1.388528475,
+            "process_peak_rss_bytes": 329179136,
+            "active_points": 17792,
+            "rank": 86,
+            "passes": 17,
+            "max_width_eV": 9.710040817535555e-06,
+            "online_cumulative_s": [
+              2.712e-06,
+              3.597e-06,
+              4.557e-06,
+              5.815e-06,
+              7.769e-06,
+              9.107e-06,
+              1.0476e-05,
+              1.1473e-05
+            ],
+            "energy_eV": [
+              -2.6983942747767227,
+              -0.7901512520361926,
+              -0.5460748229162442,
+              -1.0295127517537506,
+              -0.8061910044446203,
+              -0.2179986585357993,
+              -0.8770322335682371,
+              -5.187914689531943
+            ],
+            "width_eV": [
+              5.825619238757092e-06,
+              4.887308650924024e-06,
+              3.708941523895936e-06,
+              6.4188426532098345e-06,
+              3.2701533893642647e-06,
+              3.1220764745488754e-06,
+              5.281133238530718e-06,
+              4.908401711870157e-06
+            ]
+          },
+          "dense": {
+            "method": "dense-cuda",
+            "space": "Cuda",
+            "device": "Tesla V100-PCIE-16GB",
+            "active_points": 17792,
+            "sources": 12,
+            "prep_s": 0.42791183,
+            "context_handles_s": 0.376485253,
+            "first_tiny_solve_s": 0.038389262,
+            "fixture_parse_s": 0.007537292,
+            "surface_s": 0.079205106,
+            "normalize_s": 0.000594502,
+            "allocate_h2d_s": 0.002467739,
+            "assembly_s": 0.003267419,
+            "factor_s": 0.323964579,
+            "contraction_s": 0.015623241,
+            "download_s": 3.7294e-05,
+            "release_s": 0.002681686,
+            "factor_bytes": 2532442112,
+            "workspace_bytes": 1236672,
+            "device_payload_bytes": 2536099940,
+            "max_sampled_device_delta_bytes": 2537553920,
+            "online_cumulative_s": [
+              7.07e-07,
+              8.91e-07,
+              1.133e-06,
+              1.301e-06,
+              1.443e-06,
+              1.602e-06,
+              1.76e-06,
+              1.929e-06
+            ],
+            "energy_eV": [
+              -2.698395547416217,
+              -0.790152488787385,
+              -0.5460758342452565,
+              -1.029514137981221,
+              -0.8061918687622334,
+              -0.21799957121059593,
+              -0.8770334727295482,
+              -5.18791586497065
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "one_water_check": {
+    "max_dense_vs_strict_eV": 2.951283661900561e-11,
+    "max_dense_vs_strict_eV_per_e": 8.433165277210719e-11
+  }
+}

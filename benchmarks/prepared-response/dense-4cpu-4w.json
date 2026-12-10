@@ -1,0 +1,192 @@
+{
+  "waters": 4,
+  "sources": 12,
+  "queries": 8,
+  "unit_charge_norm": 1.0,
+  "target_width_eV": 1e-05,
+  "space": "OpenMP",
+  "threads": 4,
+  "samples": 3,
+  "prefixes": [
+    1,
+    8
+  ],
+  "reference": "dense-blas",
+  "cases": [
+    {
+      "family": "spread",
+      "rank": 62,
+      "pair_passes": 11,
+      "uniform_width_eV": 9.912209363466643e-06,
+      "summary": {
+        "family": {
+          "median_prep_s": 0.12738797,
+          "median_build_plus_prefix_s": {
+            "1": 0.1273889,
+            "8": 0.127391189
+          },
+          "max_energy_difference_eV": 1.9074282269215814e-06,
+          "max_potential_difference_eV_per_e": 2.260515191920831e-06,
+          "median_process_peak_rss_bytes": 12959744
+        },
+        "dense-blas": {
+          "median_prep_s": 0.10320391201316675,
+          "median_build_plus_prefix_s": {
+            "1": 0.10325552102080843,
+            "8": 0.10327823900520167
+          },
+          "max_energy_difference_eV": 0.0,
+          "max_potential_difference_eV_per_e": 0.0,
+          "median_process_peak_rss_bytes": 141479936,
+          "median_surface_s": 0.000668469,
+          "median_assembly_s": 0.07859241002006456,
+          "median_factor_s": 0.02286918699974194,
+          "median_contraction_s": 0.0014827230188529938
+        }
+      },
+      "runs": [
+        {
+          "family": {
+            "space": "OpenMP",
+            "prep_s": 0.130973067,
+            "process_peak_rss_bytes": 11087872,
+            "active_points": 2224,
+            "rank": 62,
+            "passes": 11,
+            "max_width_eV": 9.912209363466643e-06,
+            "online_cumulative_s": [
+              1.237e-06,
+              1.728e-06,
+              2.024e-06,
+              2.295e-06,
+              2.56e-06,
+              3.021e-06,
+              3.295e-06,
+              3.561e-06
+            ],
+            "max_delta_from_ref_eV": 1.9074282269215814e-06,
+            "max_potential_delta_eV_per_e": 2.260515191920831e-06
+          },
+          "dense-blas": {
+            "space": "CPU/SciPy",
+            "prep_s": 0.10284963200529801,
+            "active_points": 2224,
+            "factor_bytes": 39569408,
+            "factor_shares_storage": true,
+            "process_peak_rss_bytes": 141479936,
+            "surface_s": 0.000668469,
+            "assembly_s": 0.077724581991788,
+            "factor_s": 0.02286918699974194,
+            "contraction_s": 0.001587394013768062,
+            "online_cumulative_s": [
+              5.792098818346858e-05,
+              6.502799806185067e-05,
+              6.896400009281933e-05,
+              7.234400254674256e-05,
+              7.583899423480034e-05,
+              7.914501475170255e-05,
+              8.211800013668835e-05,
+              8.493999484926462e-05
+            ],
+            "max_delta_from_ref_eV": 0.0,
+            "max_potential_delta_eV_per_e": 0.0
+          }
+        },
+        {
+          "dense-blas": {
+            "space": "CPU/SciPy",
+            "prep_s": 0.10408984600590891,
+            "active_points": 2224,
+            "factor_bytes": 39569408,
+            "factor_shares_storage": true,
+            "process_peak_rss_bytes": 145272832,
+            "surface_s": 0.000686581,
+            "assembly_s": 0.07859241002006456,
+            "factor_s": 0.02334064699243754,
+            "contraction_s": 0.0014702079934068024,
+            "online_cumulative_s": [
+              5.255598807707429e-05,
+              5.824497202411294e-05,
+              6.1426981119439e-05,
+              6.405098247341812e-05,
+              6.709998706355691e-05,
+              6.962797488085926e-05,
+              7.224397268146276e-05,
+              7.46759760659188e-05
+            ],
+            "max_delta_from_ref_eV": 0.0,
+            "max_potential_delta_eV_per_e": 0.0
+          },
+          "family": {
+            "space": "OpenMP",
+            "prep_s": 0.12738797,
+            "process_peak_rss_bytes": 12959744,
+            "active_points": 2224,
+            "rank": 62,
+            "passes": 11,
+            "max_width_eV": 9.912209363466643e-06,
+            "online_cumulative_s": [
+              9.3e-07,
+              1.308e-06,
+              1.621e-06,
+              1.91e-06,
+              2.193e-06,
+              2.622e-06,
+              2.914e-06,
+              3.219e-06
+            ],
+            "max_delta_from_ref_eV": 1.9074282269215814e-06,
+            "max_potential_delta_eV_per_e": 2.260515191920831e-06
+          }
+        },
+        {
+          "family": {
+            "space": "OpenMP",
+            "prep_s": 0.124153939,
+            "process_peak_rss_bytes": 12959744,
+            "active_points": 2224,
+            "rank": 62,
+            "passes": 11,
+            "max_width_eV": 9.912209363466643e-06,
+            "online_cumulative_s": [
+              8.42e-07,
+              1.22e-06,
+              1.523e-06,
+              1.802e-06,
+              2.059e-06,
+              2.511e-06,
+              2.779e-06,
+              3.042e-06
+            ],
+            "max_delta_from_ref_eV": 1.9074282269215814e-06,
+            "max_potential_delta_eV_per_e": 2.260515191920831e-06
+          },
+          "dense-blas": {
+            "space": "CPU/SciPy",
+            "prep_s": 0.10320391201316675,
+            "active_points": 2224,
+            "factor_bytes": 39569408,
+            "factor_shares_storage": true,
+            "process_peak_rss_bytes": 141037568,
+            "surface_s": 0.000662891,
+            "assembly_s": 0.07883760999538936,
+            "factor_s": 0.022220687998924404,
+            "contraction_s": 0.0014827230188529938,
+            "online_cumulative_s": [
+              5.160900764167309e-05,
+              5.725500523112714e-05,
+              6.0569989727810025e-05,
+              6.328700692392886e-05,
+              6.667998968623579e-05,
+              6.939200102351606e-05,
+              7.19039817340672e-05,
+              7.432699203491211e-05
+            ],
+            "max_delta_from_ref_eV": 0.0,
+            "max_potential_delta_eV_per_e": 0.0
+          }
+        }
+      ]
+    }
+  ]
+}

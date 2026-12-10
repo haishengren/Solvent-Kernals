@@ -1,4 +1,6 @@
 #include <SolventKernals/CosmoEnergyBound.hpp>
+#include <SolventKernals/CosmoResponseFamily.hpp>
+#include <SolventKernals/OzLinearResponse.hpp>
 #include "continuum_boundary.hpp"
 #include "swig_matrix_free.hpp"
 #include "libsolvent/rism.hpp"
@@ -71,6 +73,31 @@ SolvationResult solve_rism3d_oz(const SolvationRequest&) {
 
 
 namespace SolventKernals::research {
+CosmoResponseFamily build_cosmo_response_family(const libsolvent::SolvationRequest&,
+    const std::vector<libsolvent::Vec3>&, CosmoFamilyOptions) {
+  throw std::runtime_error("the SWIG COSMO response family is unavailable in a RISM-only build");
+}
+CosmoResponseFamily build_cosmo_response_family(const libsolvent::SolvationRequest&,
+    const CosmoSourceModes&, CosmoFamilyOptions) {
+  throw std::runtime_error("the SWIG COSMO response family is unavailable in a RISM-only build");
+}
+
+struct OzLinearResponse::Impl {};
+OzLinearResponse::OzLinearResponse(const libsolvent::SolvationRequest&) {
+  throw std::runtime_error("OZ linear response is unavailable in a RISM-only build");
+}
+OzLinearResponse::~OzLinearResponse()=default;
+OzLinearResponse::OzLinearResponse(OzLinearResponse&&) noexcept=default;
+OzLinearResponse& OzLinearResponse::operator=(OzLinearResponse&&) noexcept=default;
+const libsolvent::SolvationResult& OzLinearResponse::base() const {
+  throw std::logic_error("no prepared OZ linear response");
+}
+std::size_t OzLinearResponse::responsive_cells() const {
+  throw std::logic_error("no prepared OZ linear response");
+}
+OzTangentResult OzLinearResponse::apply(const std::vector<libsolvent::Vec3>&,OzTangentOptions) {
+  throw std::logic_error("no prepared OZ linear response");
+}
 CosmoBoundResult cosmo_energy_bound(const libsolvent::SolvationRequest&, CosmoBoundOptions) {
   throw std::runtime_error("the SWIG COSMO energy bound is unavailable in a RISM-only build");
 }

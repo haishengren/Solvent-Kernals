@@ -217,15 +217,27 @@ public:
     // dropped (and neutral/ionic backends disagree).  CPU reference paths
     // have no reciprocal-space correction buffer, so restore c_lr in the
     // real-space input before applying the supplied susceptibility.
-    const std::vector<double> *input = &result_.c;
+    std::vector<double> *input = &result_.c;
     if (has_long_range_) {
       std::copy(result_.c.begin(), result_.c.end(), response_c_.begin());
       for (std::size_t i = 0; i < size; ++i)
         response_c_[i] += long_range_.direct[i];
       input = &response_c_;
     }
+    apply_chi(input->data(), result_.h.data());
+    // The CPU reference applies the complete c (including c_lr) directly,
+    // so χ*c already contains the corresponding total-correlation tail.
+    // Do not add the analytic ionic h_lr a second time here; that field is
+    // only needed when the reciprocal FFT path explicitly removes it from
+    // the periodic product before inverse transforming.
+    if (!xvv_k0_.empty())
+      for (std::size_t site = 0; site < sites; ++site)
+        for (std::size_t k = 0; k < cells; ++k)
+          result_.h[site * cells + k] += xvv_k0_[site];
+  }
+  void apply_chi(double* c, double* h) override {
     if (radial)
-      radial->apply(*input, result_.h);
+      radial->apply(c, h);
     else
       for (std::size_t target = 0; target < sites; ++target)
         for (std::size_t k = 0; k < cells; ++k) {
@@ -236,19 +248,10 @@ public:
               const std::size_t source_k =
                   (((z + n - term.z) % n) * n + (y + n - term.y) % n) * n +
                   (x + n - term.x) % n;
-              value += term.weight * (*input)[source * cells + source_k];
+              value += term.weight * c[source * cells + source_k];
             }
-          result_.h[target * cells + k] = value;
+          h[target * cells + k] = value;
         }
-    // The CPU reference applies the complete c (including c_lr) directly,
-    // so χ*c already contains the corresponding total-correlation tail.
-    // Do not add the analytic ionic h_lr a second time here; that field is
-    // only needed when the reciprocal FFT path explicitly removes it from
-    // the periodic product before inverse transforming.
-    if (!xvv_k0_.empty())
-      for (std::size_t site = 0; site < sites; ++site)
-        for (std::size_t k = 0; k < cells; ++k)
-          result_.h[site * cells + k] += xvv_k0_[site];
   }
   void closure(const SolvationRequest &request) override {
     const bool hnc = request.rism_closure == RismClosure::HNC;
@@ -440,6 +443,18 @@ public:
     h_ = RealField("oz_h", size);
     update_ = RealField("oz_update", size);
     mixer_.initialize(request, size, false, execution_);
+  }
+
+  void apply_chi(double* c, double* h) override {
+    // Same k-space arrays and preplanned transforms as the nonlinear solve;
+    // unlike response(), a derivative of the uniform charge term is not added.
+    RealGrid input(c, sites_, n_, n_, n_), output(h, sites_, n_, n_, n_);
+    KokkosFFT::execute(*forward_, input, field_hat_);
+    if (radial_response_)
+      detail::apply_oz_response_spectrum(radial_hat_,field_hat_,product_,n_,sites_,execution_);
+    else
+      detail::apply_oz_response_spectrum(kernel_hat_,field_hat_,product_,n_,sites_,execution_);
+    KokkosFFT::execute(*backward_, product_, output);
   }
 
   void update_long_range(const SolvationRequest &request) {
@@ -1331,6 +1346,15 @@ void RismOzStageProgram::restart() {
   impl_->status = {};
   impl_->status.generation = generation;
   impl_->result = {};
+}
+
+std::unique_ptr<detail::OzCorrelationWorkspace> detail::prepare_oz_linear_response(
+    const SolvationRequest &request, SolvationResult &base) {
+  if (oz_distributed(request))
+    throw std::invalid_argument("OZ linear response requires a rank-local backend");
+  auto workspace = make_oz_workspace(request);
+  base = evaluate_oz_request(request,*workspace,true);
+  return workspace;
 }
 
 SolvationResult solve_rism3d_oz(const SolvationRequest &request) {

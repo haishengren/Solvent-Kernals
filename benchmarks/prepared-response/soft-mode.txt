@@ -1,0 +1,8 @@
+charge transfer x (e): (0.8+x, 0.2-x); gas energy = 3.25 - 0.11384 x + J x^2/2 (eV)
+coarse J_c (eV/e^2), rank 4: [0.2836825607, 0.2844837631]
+J=0.1418412804 -> negative curvature
+J=0.2840831619 -> inconclusive
+J=0.2848843643 -> stable
+refined J_c (eV/e^2), rank 17: [0.2838801597, 0.2838801612]
+same middle J=0.2840831619 -> stable, x=0.1583951155 +/- 0.0018497997 e, relaxed energy [1.0135032710, 1.0135032713] eV
+dense J_c = 0.2838801602 eV/e^2

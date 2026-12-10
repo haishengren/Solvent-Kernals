@@ -212,6 +212,8 @@ if(NOT TARGET KokkosFFT::fft)
 endif()
 
 set(_LIBSOLVENT_SOURCES
+  src/cosmo_charge_equilibrium.cpp
+  src/cosmo_family_query.cpp
   src/cpu.cpp
   src/hessian_work.cpp
   src/continuum_boundary.cpp
@@ -243,6 +245,8 @@ else()
        src/swig_matrix_free.cpp
        src/swig_sphere_inverse.cpp
        src/swig_cosmo_energy_bound.cpp
+       src/cosmo_response_family.cpp
+       src/oz_linear_response.cpp
        src/rism_oz.cpp
        src/rism_oz_mpi.cpp)
 endif()
@@ -314,7 +318,7 @@ if(LIBSOLVENT_BUILD_TESTS AND BUILD_TESTING)
     add_test(NAME SolventKernals.${contract} COMMAND SolventKernals_${contract})
   endforeach()
   if(NOT LIBSOLVENT_CUDA_RISM_ONLY)
-    foreach(contract IN ITEMS swig_operator oz_real_fft swig_reciprocal oz_stencil_transport swig_cosmo_energy_bound)
+    foreach(contract IN ITEMS swig_operator oz_real_fft swig_reciprocal oz_stencil_transport swig_cosmo_energy_bound cosmo_response_family cosmo_charge_equilibrium oz_linear_response)
       add_executable(SolventKernals_${contract} tests/${contract}.cpp)
       target_link_libraries(SolventKernals_${contract} PRIVATE SolventKernals::SolventKernals)
       add_test(NAME SolventKernals.${contract} COMMAND SolventKernals_${contract})
@@ -372,6 +376,10 @@ if(LIBSOLVENT_BUILD_PYTHON)
 endif()
 
 if(LIBSOLVENT_BUILD_EXAMPLES)
+  if(NOT LIBSOLVENT_CUDA_RISM_ONLY)
+    add_executable(SolventKernals_charge_stability examples/cosmo_charge_stability.cpp)
+    target_link_libraries(SolventKernals_charge_stability PRIVATE SolventKernals::SolventKernals)
+  endif()
   add_executable(SolventKernals_example examples/kernel.cpp)
   target_link_libraries(SolventKernals_example PRIVATE SolventKernals::SolventKernals)
   add_executable(libsolvent_demo examples/demo.cpp)

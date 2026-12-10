@@ -168,6 +168,9 @@ public:
     return oz_spectrum_bytes(response_.size(),sizeof(double));
   }
   void apply(const std::vector<double>& c, std::vector<double>& h) {
+    apply(c.data(),h.data());
+  }
+  void apply(const double* c, double* h) {
     for (std::size_t i = 0; i < field_.size(); ++i) field_[i] = c[i];
     transform(false);
     for (std::size_t target = 0; target < sites_; ++target)

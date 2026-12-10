@@ -82,6 +82,12 @@ On four cores of an Intel Xeon Platinum 8375C, a two-water SWIG-IEFPCM gradient 
 
 See the [Xeon and Tesla V100 comparison](docs/method-research-results.md) for timings, errors and reproduction commands. These methods are opt-in; existing calls keep their original solver. When upgrading, rebuild C++ hosts and Python extensions against the same headers as the library: the request and result structures have gained fields.
 
+### Reuse the solvent response at fixed geometry
+
+For a sequence of charge distributions, prepare a [COSMO charge-response family](docs/cosmo-response-family.md) once. Each subsequent query returns an energy interval and reaction potentials in the host's source basis, without a surface solve. A quadratic charge-equilibration host can use the same family to bound its relaxed total energy or detect a polarization instability.
+
+For an OZ Hessian–vector product, [prepare the solvent at the original geometry](docs/oz-linear-response.md) and pass a Cartesian direction. This differentiates the converged solution; it does not require a displacement step. See [accuracy, setup costs and CPU/GPU comparisons](docs/prepared-response-results.md) when choosing between these methods and a direct solve.
+
 ## License
 
 SolventKernals is distributed under the [GNU Lesser General Public License, version 2.1](LICENSE). The bundled quadrature data have a separate [IntegratorXX license notice](src/data/IntegratorXX-LICENSE.txt).

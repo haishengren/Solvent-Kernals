@@ -1,0 +1,192 @@
+{
+  "waters": 8,
+  "sources": 12,
+  "queries": 8,
+  "unit_charge_norm": 1.0,
+  "target_width_eV": 1e-05,
+  "space": "OpenMP",
+  "threads": 4,
+  "samples": 3,
+  "prefixes": [
+    1,
+    8
+  ],
+  "reference": "dense-blas",
+  "cases": [
+    {
+      "family": "spread",
+      "rank": 72,
+      "pair_passes": 12,
+      "uniform_width_eV": 8.830700816417107e-06,
+      "summary": {
+        "family": {
+          "median_prep_s": 0.461682805,
+          "median_build_plus_prefix_s": {
+            "1": 0.46168393199999996,
+            "8": 0.46168598299999997
+          },
+          "max_energy_difference_eV": 1.60259247694583e-06,
+          "max_potential_difference_eV_per_e": 2.6647358827291967e-06,
+          "median_process_peak_rss_bytes": 14589952
+        },
+        "dense-blas": {
+          "median_prep_s": 0.3917373230074375,
+          "median_build_plus_prefix_s": {
+            "1": 0.3917983200085658,
+            "8": 0.39182070001017594
+          },
+          "max_energy_difference_eV": 0.0,
+          "max_potential_difference_eV_per_e": 0.0,
+          "median_process_peak_rss_bytes": 283455488,
+          "median_surface_s": 0.002235779,
+          "median_assembly_s": 0.2632915189897176,
+          "median_factor_s": 0.12249977100873366,
+          "median_contraction_s": 0.0049117110029328614
+        }
+      },
+      "runs": [
+        {
+          "family": {
+            "space": "OpenMP",
+            "prep_s": 0.464743942,
+            "process_peak_rss_bytes": 11513856,
+            "active_points": 4448,
+            "rank": 72,
+            "passes": 12,
+            "max_width_eV": 8.830700816417107e-06,
+            "online_cumulative_s": [
+              9.23e-07,
+              1.312e-06,
+              1.612e-06,
+              1.881e-06,
+              2.167e-06,
+              2.449e-06,
+              2.729e-06,
+              2.992e-06
+            ],
+            "max_delta_from_ref_eV": 1.60259247694583e-06,
+            "max_potential_delta_eV_per_e": 2.6647358827291967e-06
+          },
+          "dense-blas": {
+            "space": "CPU/SciPy",
+            "prep_s": 0.39134845400952817,
+            "active_points": 4448,
+            "factor_bytes": 158277632,
+            "factor_shares_storage": true,
+            "process_peak_rss_bytes": 283455488,
+            "surface_s": 0.002235779,
+            "assembly_s": 0.2616704060055781,
+            "factor_s": 0.12249977100873366,
+            "contraction_s": 0.004942497995216399,
+            "online_cumulative_s": [
+              6.250300793908536e-05,
+              6.85070117469877e-05,
+              7.163401460275054e-05,
+              7.440400077030063e-05,
+              7.742599700577557e-05,
+              7.994199404492974e-05,
+              8.245301432907581e-05,
+              8.491100743412971e-05
+            ],
+            "max_delta_from_ref_eV": 0.0,
+            "max_potential_delta_eV_per_e": 0.0
+          }
+        },
+        {
+          "dense-blas": {
+            "space": "CPU/SciPy",
+            "prep_s": 0.3917373230074375,
+            "active_points": 4448,
+            "factor_bytes": 158277632,
+            "factor_shares_storage": true,
+            "process_peak_rss_bytes": 281255936,
+            "surface_s": 0.002241789,
+            "assembly_s": 0.2632915189897176,
+            "factor_s": 0.12136990600265563,
+            "contraction_s": 0.004834109015064314,
+            "online_cumulative_s": [
+              6.099700112827122e-05,
+              6.675301119685173e-05,
+              6.985600339248776e-05,
+              7.295000250451267e-05,
+              7.593800546601415e-05,
+              7.846500375308096e-05,
+              8.095800876617432e-05,
+              8.33770027384162e-05
+            ],
+            "max_delta_from_ref_eV": 0.0,
+            "max_potential_delta_eV_per_e": 0.0
+          },
+          "family": {
+            "space": "OpenMP",
+            "prep_s": 0.461682805,
+            "process_peak_rss_bytes": 14589952,
+            "active_points": 4448,
+            "rank": 72,
+            "passes": 12,
+            "max_width_eV": 8.830700816417107e-06,
+            "online_cumulative_s": [
+              1.127e-06,
+              1.532e-06,
+              1.851e-06,
+              2.128e-06,
+              2.391e-06,
+              2.67e-06,
+              2.921e-06,
+              3.178e-06
+            ],
+            "max_delta_from_ref_eV": 1.60259247694583e-06,
+            "max_potential_delta_eV_per_e": 2.6647358827291967e-06
+          }
+        },
+        {
+          "family": {
+            "space": "OpenMP",
+            "prep_s": 0.461563258,
+            "process_peak_rss_bytes": 14589952,
+            "active_points": 4448,
+            "rank": 72,
+            "passes": 12,
+            "max_width_eV": 8.830700816417107e-06,
+            "online_cumulative_s": [
+              9.27e-07,
+              1.292e-06,
+              1.633e-06,
+              1.933e-06,
+              2.205e-06,
+              2.478e-06,
+              2.747e-06,
+              3.006e-06
+            ],
+            "max_delta_from_ref_eV": 1.60259247694583e-06,
+            "max_potential_delta_eV_per_e": 2.6647358827291967e-06
+          },
+          "dense-blas": {
+            "space": "CPU/SciPy",
+            "prep_s": 0.39765406600694175,
+            "active_points": 4448,
+            "factor_bytes": 158277632,
+            "factor_shares_storage": true,
+            "process_peak_rss_bytes": 285290496,
+            "surface_s": 0.002199693,
+            "assembly_s": 0.2637555630062707,
+            "factor_s": 0.1267870989977382,
+            "contraction_s": 0.0049117110029328614,
+            "online_cumulative_s": [
+              6.256697815842927e-05,
+              6.860800203867257e-05,
+              7.172999903559685e-05,
+              7.459698827005923e-05,
+              7.752300007268786e-05,
+              8.007697761058807e-05,
+              8.259600144810975e-05,
+              8.511199848726392e-05
+            ],
+            "max_delta_from_ref_eV": 0.0,
+            "max_potential_delta_eV_per_e": 0.0
+          }
+        }
+      ]
+    }
+  ]
+}

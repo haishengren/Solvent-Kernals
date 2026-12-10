@@ -72,6 +72,12 @@ public:
   virtual OzCorrelations finalize(const SolvationRequest &request,
                                   bool export_fields) = 0;
   virtual RismOzResponsePath response_path() const = 0;
+  // Apply only the homogeneous susceptibility; pointers belong to the chosen
+  // workspace's memory space. No geometry-dependent affine terms or closure.
+  virtual void apply_chi(double*, double*) {
+    throw std::logic_error("linear response requires a rank-local OZ workspace");
+  }
+
   // Return a host snapshot of the resident fields at the current stage. CPU
   // workspaces can copy their public result directly; device workspaces
   // override this to fence and mirror-copy their resident arrays. This keeps
@@ -109,6 +115,10 @@ public:
     return finalize(request, export_fields);
   }
 };
+
+// Converge once, retaining the exact susceptibility and plans for tangent actions.
+std::unique_ptr<OzCorrelationWorkspace> prepare_oz_linear_response(
+    const SolvationRequest&, SolvationResult& base);
 
 std::unique_ptr<OzCorrelationWorkspace>
 make_mpi_oz_workspace(const SolvationRequest &request);
