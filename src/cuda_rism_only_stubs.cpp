@@ -1,3 +1,4 @@
+#include <SolventKernals/KhChargingPath.hpp>
 #include <SolventKernals/CosmoEnergyBound.hpp>
 #include <SolventKernals/CosmoResponseFamily.hpp>
 #include <SolventKernals/OzLinearResponse.hpp>
@@ -82,6 +83,17 @@ CosmoResponseFamily build_cosmo_response_family(const libsolvent::SolvationReque
   throw std::runtime_error("the SWIG COSMO response family is unavailable in a RISM-only build");
 }
 
+struct KhChargingPath::Impl {};
+KhChargingPath::KhChargingPath(const libsolvent::SolvationRequest&,const std::vector<double>&) {
+  throw std::runtime_error("KH charging requires the full OZ build");
+}
+KhChargingPath::~KhChargingPath()=default;
+KhChargingPath::KhChargingPath(KhChargingPath&&) noexcept=default;
+KhChargingPath& KhChargingPath::operator=(KhChargingPath&&) noexcept=default;
+ChargingWindow KhChargingPath::window(double) const {throw std::logic_error("no KH charging path");}
+void KhChargingPath::add_anchor(double){throw std::logic_error("no KH charging path");}
+std::size_t KhChargingPath::anchor_count() const {throw std::logic_error("no KH charging path");}
+ChargingRelaxation KhChargingPath::relaxation() const {throw std::logic_error("no KH charging path");}
 struct OzLinearResponse::Impl {};
 OzLinearResponse::OzLinearResponse(const libsolvent::SolvationRequest&) {
   throw std::runtime_error("OZ linear response is unavailable in a RISM-only build");

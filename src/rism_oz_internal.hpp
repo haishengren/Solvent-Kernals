@@ -97,8 +97,13 @@ public:
   }
   const OzCorrelations &current() const { return result_; }
   void iteration_count(std::size_t count) { result_.iterations = count; }
-  OzCorrelations solve(const SolvationRequest &request, bool export_fields) {
+  virtual void seed_unsplit_direct(const std::vector<double>&) {
+    throw std::logic_error("charge continuation requires a local OZ workspace");
+  }
+  OzCorrelations solve(const SolvationRequest &request, bool export_fields,
+                       const std::vector<double>* seed = nullptr) {
     prepare(request);
+    if(seed) seed_unsplit_direct(*seed);
     for (std::size_t iteration = 0; iteration < request.max_iterations;
          ++iteration) {
       response(request);
@@ -115,6 +120,14 @@ public:
     return finalize(request, export_fields);
   }
 };
+
+// Full finite-box solute/site potential in the same ordering as OZ correlations.
+std::vector<double> oz_host_potential(const SolvationRequest&, std::size_t cells);
+
+// Internal fixed-grid charge continuation; caller keeps the susceptibility,
+// grid and site model identical. The seed is the full unsplit direct field.
+SolvationResult continue_oz_charges(OzCorrelationWorkspace&, const SolvationRequest&,
+                                    const std::vector<double>& seed);
 
 // Converge once, retaining the exact susceptibility and plans for tangent actions.
 std::unique_ptr<OzCorrelationWorkspace> prepare_oz_linear_response(

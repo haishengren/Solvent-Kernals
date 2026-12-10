@@ -1,0 +1,958 @@
+{
+  "system": "Darwin",
+  "architecture": "arm64",
+  "width_eV": 0.0001,
+  "points": 17,
+  "thread_count": 1,
+  "discarded_repetitions": 1,
+  "cases": [
+    {
+      "water": "tip3p",
+      "grid": 16,
+      "dq_e": 0.05,
+      "anchor_count": 2,
+      "forward_eV": 0.02039279681149,
+      "reverse_eV": 0.02022228666055,
+      "site_difference_eV": {
+        "O": 0.0003035270419548,
+        "H": -0.0001330168910137
+      },
+      "samples": [
+        {
+          "path_s": 0.168997333,
+          "cold_s": 1.460883209,
+          "warm_s": 1.187333916,
+          "warm_error_eV": 9.281464485866e-14
+        },
+        {
+          "path_s": 0.166889042,
+          "cold_s": 1.402721709,
+          "warm_s": 1.135143667,
+          "warm_error_eV": 9.281464485866e-14
+        },
+        {
+          "path_s": 0.16512925,
+          "cold_s": 1.458853291,
+          "warm_s": 1.198174167,
+          "warm_error_eV": 9.281464485866e-14
+        }
+      ],
+      "median": {
+        "path_s": 0.166889042,
+        "cold_s": 1.458853291,
+        "warm_s": 1.187333916
+      },
+      "points": [
+        {
+          "fraction": 0.0,
+          "lower_eV": 0.4574451392894,
+          "full_OZ_eV": 0.4574451392894,
+          "upper_eV": 0.4574452289809,
+          "endpoint_hermite_eV": 0.4574451392894
+        },
+        {
+          "fraction": 0.0625,
+          "lower_eV": 0.4572816556587,
+          "full_OZ_eV": 0.4572870742546,
+          "upper_eV": 0.4572876759694,
+          "endpoint_hermite_eV": 0.45728693450938845
+        },
+        {
+          "fraction": 0.125,
+          "lower_eV": 0.4569561523811,
+          "full_OZ_eV": 0.4569687375237,
+          "upper_eV": 0.4569705833612,
+          "endpoint_hermite_eV": 0.45696832866446185
+        },
+        {
+          "fraction": 0.1875,
+          "lower_eV": 0.4564709225958,
+          "full_OZ_eV": 0.4564902285038,
+          "upper_eV": 0.4564936689569,
+          "endpoint_hermite_eV": 0.4564895715253491
+        },
+        {
+          "fraction": 0.25,
+          "lower_eV": 0.4558269772832,
+          "full_OZ_eV": 0.4558517473205,
+          "upper_eV": 0.4558568297552,
+          "endpoint_hermite_eV": 0.455850912862779
+        },
+        {
+          "fraction": 0.3125,
+          "lower_eV": 0.4550249122077,
+          "full_OZ_eV": 0.4550535427,
+          "upper_eV": 0.4550600862834,
+          "endpoint_hermite_eV": 0.4550526024474807
+        },
+        {
+          "fraction": 0.375,
+          "lower_eV": 0.4540651059681,
+          "full_OZ_eV": 0.4540958691688,
+          "upper_eV": 0.4541035295764,
+          "endpoint_hermite_eV": 0.454094890050183
+        },
+        {
+          "fraction": 0.4375,
+          "lower_eV": 0.4529477994658,
+          "full_OZ_eV": 0.4529789853507,
+          "upper_eV": 0.4529873112947,
+          "endpoint_hermite_eV": 0.45297802544161475
+        },
+        {
+          "fraction": 0.5,
+          "lower_eV": 0.4516731347881,
+          "full_OZ_eV": 0.4517031523024,
+          "upper_eV": 0.4517116376733,
+          "endpoint_hermite_eV": 0.45170225839250494
+        },
+        {
+          "fraction": 0.5625,
+          "lower_eV": 0.4502411762344,
+          "full_OZ_eV": 0.4502686318302,
+          "upper_eV": 0.4502767641231,
+          "endpoint_hermite_eV": 0.4502678386735825
+        },
+        {
+          "fraction": 0.625,
+          "lower_eV": 0.448651922097,
+          "full_OZ_eV": 0.4486756838679,
+          "upper_eV": 0.4486829899263,
+          "endpoint_hermite_eV": 0.44867501605557636
+        },
+        {
+          "fraction": 0.6875,
+          "lower_eV": 0.4469053109664,
+          "full_OZ_eV": 0.4469245654372,
+          "upper_eV": 0.4469306552474,
+          "endpoint_hermite_eV": 0.44692404030921534
+        },
+        {
+          "fraction": 0.75,
+          "lower_eV": 0.4450012242937,
+          "full_OZ_eV": 0.4450155348436,
+          "upper_eV": 0.445020143654,
+          "endpoint_hermite_eV": 0.4450151612052284
+        },
+        {
+          "fraction": 0.8125,
+          "lower_eV": 0.4429394858815,
+          "full_OZ_eV": 0.4429488577905,
+          "upper_eV": 0.4429518878667,
+          "endpoint_hermite_eV": 0.4429486285143445
+        },
+        {
+          "fraction": 0.875,
+          "lower_eV": 0.4407198581143,
+          "full_OZ_eV": 0.4407248014986,
+          "upper_eV": 0.4407263644066,
+          "endpoint_hermite_eV": 0.44072469200729253
+        },
+        {
+          "fraction": 0.9375,
+          "lower_eV": 0.4383420331785,
+          "full_OZ_eV": 0.4383436304947,
+          "upper_eV": 0.438344089825,
+          "endpoint_hermite_eV": 0.4383436014548014
+        },
+        {
+          "fraction": 1.0,
+          "lower_eV": 0.4358056066273,
+          "full_OZ_eV": 0.4358056066276,
+          "upper_eV": 0.4358056217552,
+          "endpoint_hermite_eV": 0.4358056066276
+        }
+      ]
+    },
+    {
+      "water": "tip3p",
+      "grid": 16,
+      "dq_e": 0.1,
+      "anchor_count": 3,
+      "forward_eV": 0.08088746699626,
+      "reverse_eV": 0.07955426057465,
+      "site_difference_eV": {
+        "O": 0.002524742263145,
+        "H": -0.001191535841538
+      },
+      "samples": [
+        {
+          "path_s": 0.25252625,
+          "cold_s": 1.417166958,
+          "warm_s": 1.230741917,
+          "warm_error_eV": 9.386935673206e-14
+        },
+        {
+          "path_s": 0.262514042,
+          "cold_s": 1.420694833,
+          "warm_s": 1.200501917,
+          "warm_error_eV": 9.386935673206e-14
+        },
+        {
+          "path_s": 0.26834575,
+          "cold_s": 1.483423166,
+          "warm_s": 1.214523417,
+          "warm_error_eV": 9.386935673206e-14
+        }
+      ],
+      "median": {
+        "path_s": 0.262514042,
+        "cold_s": 1.420694833,
+        "warm_s": 1.214523417
+      },
+      "points": [
+        {
+          "fraction": 0.0,
+          "lower_eV": 0.4574451392894,
+          "full_OZ_eV": 0.4574451392894,
+          "upper_eV": 0.4574452289809,
+          "endpoint_hermite_eV": 0.4574451392894
+        },
+        {
+          "fraction": 0.0625,
+          "lower_eV": 0.4569593093054,
+          "full_OZ_eV": 0.4569687375237,
+          "upper_eV": 0.4569700762506,
+          "endpoint_hermite_eV": 0.4569684482924267
+        },
+        {
+          "fraction": 0.125,
+          "lower_eV": 0.4558341662323,
+          "full_OZ_eV": 0.4558517473205,
+          "upper_eV": 0.455855211385,
+          "endpoint_hermite_eV": 0.45585136122347053
+        },
+        {
+          "fraction": 0.1875,
+          "lower_eV": 0.4540756807042,
+          "full_OZ_eV": 0.4540958691688,
+          "upper_eV": 0.4541006891355,
+          "endpoint_hermite_eV": 0.45409583102162543
+        },
+        {
+          "fraction": 0.25,
+          "lower_eV": 0.4516857179143,
+          "full_OZ_eV": 0.4517031523024,
+          "upper_eV": 0.4517078582229,
+          "endpoint_hermite_eV": 0.4517038106259857
+        },
+        {
+          "fraction": 0.3125,
+          "lower_eV": 0.4486645881159,
+          "full_OZ_eV": 0.4486756838679,
+          "upper_eV": 0.4486788985507,
+          "endpoint_hermite_eV": 0.4486772529756456
+        },
+        {
+          "fraction": 0.375,
+          "lower_eV": 0.4450115393565,
+          "full_OZ_eV": 0.4450155348436,
+          "upper_eV": 0.4450166891295,
+          "endpoint_hermite_eV": 0.4450181110096991
+        },
+        {
+          "fraction": 0.4375,
+          "lower_eV": 0.4407248014983,
+          "full_OZ_eV": 0.4407248014986,
+          "upper_eV": 0.4407248164541,
+          "endpoint_hermite_eV": 0.4407283376672404
+        },
+        {
+          "fraction": 0.5,
+          "lower_eV": 0.4358002090668,
+          "full_OZ_eV": 0.4358056066276,
+          "upper_eV": 0.4358083199232,
+          "endpoint_hermite_eV": 0.43580988588736375
+        },
+        {
+          "fraction": 0.5625,
+          "lower_eV": 0.4302452387083,
+          "full_OZ_eV": 0.4302600324647,
+          "upper_eV": 0.4302679275275,
+          "endpoint_hermite_eV": 0.43026470860916316
+        },
+        {
+          "fraction": 0.625,
+          "lower_eV": 0.42406729324,
+          "full_OZ_eV": 0.4240901071057,
+          "upper_eV": 0.424102648889,
+          "endpoint_hermite_eV": 0.42409475877173286
+        },
+        {
+          "fraction": 0.6875,
+          "lower_eV": 0.4172708665674,
+          "full_OZ_eV": 0.4172977942532,
+          "upper_eV": 0.4173127801857,
+          "endpoint_hermite_eV": 0.41730198931416707
+        },
+        {
+          "fraction": 0.75,
+          "lower_eV": 0.4098587067171,
+          "full_OZ_eV": 0.4098849857953,
+          "upper_eV": 0.4098995723174,
+          "endpoint_hermite_eV": 0.4098883531755598
+        },
+        {
+          "fraction": 0.8125,
+          "lower_eV": 0.4018322576922,
+          "full_OZ_eV": 0.4018535014925,
+          "upper_eV": 0.4018650573427,
+          "endpoint_hermite_eV": 0.40185580329500536
+        },
+        {
+          "fraction": 0.875,
+          "lower_eV": 0.3931918266152,
+          "full_OZ_eV": 0.3932050891836,
+          "upper_eV": 0.3932119573987,
+          "endpoint_hermite_eV": 0.3932062926115978
+        },
+        {
+          "fraction": 0.9375,
+          "lower_eV": 0.3839365702694,
+          "full_OZ_eV": 0.383941428558,
+          "upper_eV": 0.3839436484615,
+          "endpoint_hermite_eV": 0.38394177406443125
+        },
+        {
+          "fraction": 1.0,
+          "lower_eV": 0.374064200592,
+          "full_OZ_eV": 0.3740642005926,
+          "upper_eV": 0.3740642171696,
+          "endpoint_hermite_eV": 0.3740642005926
+        }
+      ]
+    },
+    {
+      "water": "tip3p",
+      "grid": 16,
+      "dq_e": 0.2,
+      "anchor_count": 5,
+      "forward_eV": 0.318732352926,
+      "reverse_eV": 0.3101619961441,
+      "site_difference_eV": {
+        "O": 0.01937140184193,
+        "H": -0.01080104506001
+      },
+      "samples": [
+        {
+          "path_s": 0.434094375,
+          "cold_s": 1.486449208,
+          "warm_s": 1.352481833,
+          "warm_error_eV": 9.231504449758e-14
+        },
+        {
+          "path_s": 0.443533875,
+          "cold_s": 1.495454208,
+          "warm_s": 1.30614875,
+          "warm_error_eV": 9.231504449758e-14
+        },
+        {
+          "path_s": 0.441824375,
+          "cold_s": 1.520140541,
+          "warm_s": 1.355107625,
+          "warm_error_eV": 9.231504449758e-14
+        }
+      ],
+      "median": {
+        "path_s": 0.441824375,
+        "cold_s": 1.495454208,
+        "warm_s": 1.352481833
+      },
+      "points": [
+        {
+          "fraction": 0.0,
+          "lower_eV": 0.4574451392894,
+          "full_OZ_eV": 0.4574451392894,
+          "upper_eV": 0.4574452289809,
+          "endpoint_hermite_eV": 0.4574451392894
+        },
+        {
+          "fraction": 0.0625,
+          "lower_eV": 0.4558269772832,
+          "full_OZ_eV": 0.4558517473205,
+          "upper_eV": 0.4558568482562,
+          "endpoint_hermite_eV": 0.4558570214893085
+        },
+        {
+          "fraction": 0.125,
+          "lower_eV": 0.4516731347881,
+          "full_OZ_eV": 0.4517031523024,
+          "upper_eV": 0.4517116746749,
+          "endpoint_hermite_eV": 0.45172440550319126
+        },
+        {
+          "fraction": 0.1875,
+          "lower_eV": 0.4450012242937,
+          "full_OZ_eV": 0.4450155348436,
+          "upper_eV": 0.4450201991561,
+          "endpoint_hermite_eV": 0.4450598455646155
+        },
+        {
+          "fraction": 0.25,
+          "lower_eV": 0.4358056066273,
+          "full_OZ_eV": 0.4358056066276,
+          "upper_eV": 0.4358056957575,
+          "endpoint_hermite_eV": 0.4358758959071484
+        },
+        {
+          "fraction": 0.3125,
+          "lower_eV": 0.4240798520957,
+          "full_OZ_eV": 0.4240901071057,
+          "upper_eV": 0.4240959243649,
+          "endpoint_hermite_eV": 0.42418511076435733
+        },
+        {
+          "fraction": 0.375,
+          "lower_eV": 0.4098681210155,
+          "full_OZ_eV": 0.4098849857953,
+          "upper_eV": 0.4098946006132,
+          "endpoint_hermite_eV": 0.4100000443698095
+        },
+        {
+          "fraction": 0.4375,
+          "lower_eV": 0.3931953488452,
+          "full_OZ_eV": 0.3932050891836,
+          "upper_eV": 0.3932102923583,
+          "endpoint_hermite_eV": 0.39333325095707217
+        },
+        {
+          "fraction": 0.5,
+          "lower_eV": 0.374064200592,
+          "full_OZ_eV": 0.3740642005926,
+          "upper_eV": 0.3740642879246,
+          "endpoint_hermite_eV": 0.3741972847597125
+        },
+        {
+          "fraction": 0.5625,
+          "lower_eV": 0.352468393111,
+          "full_OZ_eV": 0.352475618061,
+          "upper_eV": 0.3524814107431,
+          "endpoint_hermite_eV": 0.35260470001129773
+        },
+        {
+          "fraction": 0.625,
+          "lower_eV": 0.3284384347387,
+          "full_OZ_eV": 0.328451665486,
+          "upper_eV": 0.3284612560775,
+          "endpoint_hermite_eV": 0.3285680509453951
+        },
+        {
+          "fraction": 0.6875,
+          "lower_eV": 0.3019952291676,
+          "full_OZ_eV": 0.3020034068812,
+          "upper_eV": 0.3020085946289,
+          "endpoint_hermite_eV": 0.3020998917955719
+        },
+        {
+          "fraction": 0.75,
+          "lower_eV": 0.2731408022705,
+          "full_OZ_eV": 0.2731408022714,
+          "upper_eV": 0.2731408895963,
+          "endpoint_hermite_eV": 0.2732127767953953
+        },
+        {
+          "fraction": 0.8125,
+          "lower_eV": 0.2418659564424,
+          "full_OZ_eV": 0.241873005122,
+          "upper_eV": 0.2418778983119,
+          "endpoint_hermite_eV": 0.2419192601784326
+        },
+        {
+          "fraction": 0.875,
+          "lower_eV": 0.2081947276057,
+          "full_OZ_eV": 0.2082088269237,
+          "upper_eV": 0.2082170063386,
+          "endpoint_hermite_eV": 0.208231896178251
+        },
+        {
+          "fraction": 0.9375,
+          "lower_eV": 0.1721468641079,
+          "full_OZ_eV": 0.1721569311968,
+          "upper_eV": 0.1721613617625,
+          "endpoint_hermite_eV": 0.1721632390284177
+        },
+        {
+          "fraction": 1.0,
+          "lower_eV": 0.1337258429614,
+          "full_OZ_eV": 0.1337258429625,
+          "upper_eV": 0.1337258611532,
+          "endpoint_hermite_eV": 0.1337258429625
+        }
+      ]
+    },
+    {
+      "water": "tip3p",
+      "grid": 16,
+      "dq_e": -0.1,
+      "anchor_count": 3,
+      "forward_eV": 0.07962801720612,
+      "reverse_eV": 0.07659431453734,
+      "site_difference_eV": {
+        "O": 0.002404212624882,
+        "H": 0.0006294900438997
+      },
+      "samples": [
+        {
+          "path_s": 0.239939083,
+          "cold_s": 1.442346708,
+          "warm_s": 1.209635709,
+          "warm_error_eV": 1.276756478319e-15
+        },
+        {
+          "path_s": 0.240043792,
+          "cold_s": 1.410007541,
+          "warm_s": 1.163006709,
+          "warm_error_eV": 1.276756478319e-15
+        },
+        {
+          "path_s": 0.243100041,
+          "cold_s": 1.419046417,
+          "warm_s": 1.1638675,
+          "warm_error_eV": 1.276756478319e-15
+        }
+      ],
+      "median": {
+        "path_s": 0.240043792,
+        "cold_s": 1.419046417,
+        "warm_s": 1.1638675
+      },
+      "points": [
+        {
+          "fraction": 0.0,
+          "lower_eV": 0.4574451392894,
+          "full_OZ_eV": 0.4574451392894,
+          "upper_eV": 0.4574452289809,
+          "endpoint_hermite_eV": 0.4574451392894
+        },
+        {
+          "fraction": 0.0625,
+          "lower_eV": 0.4572680056706,
+          "full_OZ_eV": 0.45728057931,
+          "upper_eV": 0.4572815561872,
+          "endpoint_hermite_eV": 0.45727882457754304
+        },
+        {
+          "fraction": 0.125,
+          "lower_eV": 0.4564531370692,
+          "full_OZ_eV": 0.4564762702373,
+          "upper_eV": 0.4564789077192,
+          "endpoint_hermite_eV": 0.45647115907955715
+        },
+        {
+          "fraction": 0.1875,
+          "lower_eV": 0.4550078376549,
+          "full_OZ_eV": 0.4550345763334,
+          "upper_eV": 0.4550384851879,
+          "endpoint_hermite_eV": 0.455026586695836
+        },
+        {
+          "fraction": 0.25,
+          "lower_eV": 0.4529356117142,
+          "full_OZ_eV": 0.4529590812273,
+          "upper_eV": 0.4529631607706,
+          "endpoint_hermite_eV": 0.45294955132677345
+        },
+        {
+          "fraction": 0.3125,
+          "lower_eV": 0.4502386936614,
+          "full_OZ_eV": 0.4502543148353,
+          "upper_eV": 0.4502573054168,
+          "endpoint_hermite_eV": 0.4502444968727631
+        },
+        {
+          "fraction": 0.375,
+          "lower_eV": 0.44691853113,
+          "full_OZ_eV": 0.4469249855587,
+          "upper_eV": 0.4469261724202,
+          "endpoint_hermite_eV": 0.4469158672341986
+        },
+        {
+          "fraction": 0.4375,
+          "lower_eV": 0.4429758558464,
+          "full_OZ_eV": 0.4429758558467,
+          "upper_eV": 0.4429759437808,
+          "endpoint_hermite_eV": 0.4429681063114738
+        },
+        {
+          "fraction": 0.5,
+          "lower_eV": 0.4384063370803,
+          "full_OZ_eV": 0.4384116868922,
+          "upper_eV": 0.4384134898225,
+          "endpoint_hermite_eV": 0.4384056580049825
+        },
+        {
+          "fraction": 0.5625,
+          "lower_eV": 0.4332231409826,
+          "full_OZ_eV": 0.43323720432,
+          "upper_eV": 0.4332425965373,
+          "endpoint_hermite_eV": 0.43323296621511825
+        },
+        {
+          "fraction": 0.625,
+          "lower_eV": 0.4274363351317,
+          "full_OZ_eV": 0.4274570798184,
+          "upper_eV": 0.4274660537183,
+          "endpoint_hermite_eV": 0.42745447484227483
+        },
+        {
+          "fraction": 0.6875,
+          "lower_eV": 0.4210525734167,
+          "full_OZ_eV": 0.4210759178032,
+          "upper_eV": 0.4210871618372,
+          "endpoint_hermite_eV": 0.4210746277868459
+        },
+        {
+          "fraction": 0.75,
+          "lower_eV": 0.4140766559667,
+          "full_OZ_eV": 0.4140982527774,
+          "upper_eV": 0.414109726298,
+          "endpoint_hermite_eV": 0.4140978689492253
+        },
+        {
+          "fraction": 0.8125,
+          "lower_eV": 0.40651216407,
+          "full_OZ_eV": 0.4065285465068,
+          "upper_eV": 0.4065380835247,
+          "endpoint_hermite_eV": 0.4065286422298067
+        },
+        {
+          "fraction": 0.875,
+          "lower_eV": 0.3983617836847,
+          "full_OZ_eV": 0.3983711816947,
+          "upper_eV": 0.3983771533521,
+          "endpoint_hermite_eV": 0.39837139152898376
+        },
+        {
+          "fraction": 0.9375,
+          "lower_eV": 0.3896274833094,
+          "full_OZ_eV": 0.3896304591362,
+          "upper_eV": 0.3896325360459,
+          "endpoint_hermite_eV": 0.3896305607471503
+        },
+        {
+          "fraction": 1.0,
+          "lower_eV": 0.3803105937841,
+          "full_OZ_eV": 0.3803105937847,
+          "upper_eV": 0.3803106814559,
+          "endpoint_hermite_eV": 0.3803105937847
+        }
+      ]
+    },
+    {
+      "water": "tip3p",
+      "grid": 24,
+      "dq_e": 0.1,
+      "anchor_count": 3,
+      "forward_eV": 0.05398320737148,
+      "reverse_eV": 0.05475568627419,
+      "site_difference_eV": {
+        "O": 0.0005292524588607,
+        "H": -0.00130173136157
+      },
+      "samples": [
+        {
+          "path_s": 1.343998208,
+          "cold_s": 6.996611542,
+          "warm_s": 5.895860708,
+          "warm_error_eV": 8.976153154094e-14
+        },
+        {
+          "path_s": 1.22465725,
+          "cold_s": 6.971463417,
+          "warm_s": 5.9112545,
+          "warm_error_eV": 8.976153154094e-14
+        },
+        {
+          "path_s": 1.22537375,
+          "cold_s": 6.959635625,
+          "warm_s": 5.906141833,
+          "warm_error_eV": 8.976153154094e-14
+        }
+      ],
+      "median": {
+        "path_s": 1.22537375,
+        "cold_s": 6.971463417,
+        "warm_s": 5.906141833
+      },
+      "points": [
+        {
+          "fraction": 0.0,
+          "lower_eV": 0.4528449353701,
+          "full_OZ_eV": 0.4528449353702,
+          "upper_eV": 0.4528450253345,
+          "endpoint_hermite_eV": 0.4528449353702
+        },
+        {
+          "fraction": 0.0625,
+          "lower_eV": 0.4525704274063,
+          "full_OZ_eV": 0.4525742651401,
+          "upper_eV": 0.4525757784511,
+          "endpoint_hermite_eV": 0.452574865529698
+        },
+        {
+          "fraction": 0.125,
+          "lower_eV": 0.451878063728,
+          "full_OZ_eV": 0.4518858181819,
+          "upper_eV": 0.4518898480494,
+          "endpoint_hermite_eV": 0.4518879553121411
+        },
+        {
+          "fraction": 0.1875,
+          "lower_eV": 0.4507689151209,
+          "full_OZ_eV": 0.4507788909515,
+          "upper_eV": 0.450784833068,
+          "endpoint_hermite_eV": 0.4507830731566367
+        },
+        {
+          "fraction": 0.25,
+          "lower_eV": 0.4492426358961,
+          "full_OZ_eV": 0.4492527256392,
+          "upper_eV": 0.4492591917002,
+          "endpoint_hermite_eV": 0.449259087502292
+        },
+        {
+          "fraction": 0.3125,
+          "lower_eV": 0.4472982565871,
+          "full_OZ_eV": 0.447306500989,
+          "upper_eV": 0.4473119896429,
+          "endpoint_hermite_eV": 0.4473148667882145
+        },
+        {
+          "fraction": 0.375,
+          "lower_eV": 0.4449342611915,
+          "full_OZ_eV": 0.444939326959,
+          "upper_eV": 0.4449427627054,
+          "endpoint_hermite_eV": 0.4449492794535116
+        },
+        {
+          "fraction": 0.4375,
+          "lower_eV": 0.4421485352317,
+          "full_OZ_eV": 0.4421502422563,
+          "upper_eV": 0.4421514391606,
+          "endpoint_hermite_eV": 0.44216119393729053
+        },
+        {
+          "fraction": 0.5,
+          "lower_eV": 0.4389382141536,
+          "full_OZ_eV": 0.4389382141541,
+          "upper_eV": 0.4389383024867,
+          "endpoint_hermite_eV": 0.43894947867865874
+        },
+        {
+          "fraction": 0.5625,
+          "lower_eV": 0.4353005712397,
+          "full_OZ_eV": 0.4353021390338,
+          "upper_eV": 0.4353038487823,
+          "endpoint_hermite_eV": 0.4353130021167235
+        },
+        {
+          "fraction": 0.625,
+          "lower_eV": 0.431236228371,
+          "full_OZ_eV": 0.4312408430082,
+          "upper_eV": 0.4312454028273,
+          "endpoint_hermite_eV": 0.43125063269059233
+        },
+        {
+          "fraction": 0.6875,
+          "lower_eV": 0.4267457270976,
+          "full_OZ_eV": 0.4267530832897,
+          "upper_eV": 0.4267597732879,
+          "endpoint_hermite_eV": 0.42676123883937234
+        },
+        {
+          "fraction": 0.75,
+          "lower_eV": 0.4218288514197,
+          "full_OZ_eV": 0.4218375494242,
+          "upper_eV": 0.4218447765211,
+          "endpoint_hermite_eV": 0.4218436890021711
+        },
+        {
+          "fraction": 0.8125,
+          "lower_eV": 0.4164847306889,
+          "full_OZ_eV": 0.4164928652914,
+          "upper_eV": 0.4164989406039,
+          "endpoint_hermite_eV": 0.41649685161809585
+        },
+        {
+          "fraction": 0.875,
+          "lower_eV": 0.4107118262355,
+          "full_OZ_eV": 0.4107175916355,
+          "upper_eV": 0.410721335465,
+          "endpoint_hermite_eV": 0.410719595126254
+        },
+        {
+          "fraction": 0.9375,
+          "lower_eV": 0.4045078194965,
+          "full_OZ_eV": 0.4045102317125,
+          "upper_eV": 0.4045114746056,
+          "endpoint_hermite_eV": 0.404510787965753
+        },
+        {
+          "fraction": 1.0,
+          "lower_eV": 0.3978692985748,
+          "full_OZ_eV": 0.3978692985757,
+          "upper_eV": 0.3978693150695,
+          "endpoint_hermite_eV": 0.3978692985757
+        }
+      ]
+    },
+    {
+      "water": "spc",
+      "grid": 16,
+      "dq_e": 0.1,
+      "anchor_count": 3,
+      "forward_eV": 0.08567769802259,
+      "reverse_eV": 0.08384523655738,
+      "site_difference_eV": {
+        "O": 0.003139195107565,
+        "H": -0.001306733642353
+      },
+      "samples": [
+        {
+          "path_s": 0.275392083,
+          "cold_s": 1.536783666,
+          "warm_s": 1.304200708,
+          "warm_error_eV": 9.225953334635e-14
+        },
+        {
+          "path_s": 0.272654166,
+          "cold_s": 1.541878417,
+          "warm_s": 1.299449875,
+          "warm_error_eV": 9.225953334635e-14
+        },
+        {
+          "path_s": 0.274742958,
+          "cold_s": 1.534027584,
+          "warm_s": 1.293221166,
+          "warm_error_eV": 9.225953334635e-14
+        }
+      ],
+      "median": {
+        "path_s": 0.274742958,
+        "cold_s": 1.536783666,
+        "warm_s": 1.299449875
+      },
+      "points": [
+        {
+          "fraction": 0.0,
+          "lower_eV": 0.472210242953,
+          "full_OZ_eV": 0.472210242953,
+          "upper_eV": 0.4722103363761,
+          "endpoint_hermite_eV": 0.472210242953
+        },
+        {
+          "fraction": 0.0625,
+          "lower_eV": 0.4716778443384,
+          "full_OZ_eV": 0.4716896553945,
+          "upper_eV": 0.4716912600229,
+          "endpoint_hermite_eV": 0.47168935475530005
+        },
+        {
+          "fraction": 0.125,
+          "lower_eV": 0.470465871068,
+          "full_OZ_eV": 0.4704877854279,
+          "upper_eV": 0.4704919639645,
+          "endpoint_hermite_eV": 0.47048747770632615
+        },
+        {
+          "fraction": 0.1875,
+          "lower_eV": 0.4685820176519,
+          "full_OZ_eV": 0.4686070668342,
+          "upper_eV": 0.4686128926483,
+          "endpoint_hermite_eV": 0.4686072960758026
+        },
+        {
+          "fraction": 0.25,
+          "lower_eV": 0.4660287711271,
+          "full_OZ_eV": 0.4660503130533,
+          "upper_eV": 0.4660560091059,
+          "endpoint_hermite_eV": 0.4660514941334539
+        },
+        {
+          "fraction": 0.3125,
+          "lower_eV": 0.4628067187444,
+          "full_OZ_eV": 0.4628203715623,
+          "upper_eV": 0.462824267722,
+          "endpoint_hermite_eV": 0.46282275614900453
+        },
+        {
+          "fraction": 0.375,
+          "lower_eV": 0.4589151881918,
+          "full_OZ_eV": 0.4589200772079,
+          "upper_eV": 0.4589214767502,
+          "endpoint_hermite_eV": 0.4589237663921788
+        },
+        {
+          "fraction": 0.4375,
+          "lower_eV": 0.4543523195994,
+          "full_OZ_eV": 0.4543523195996,
+          "upper_eV": 0.4543523355188,
+          "endpoint_hermite_eV": 0.4543572091327013
+        },
+        {
+          "fraction": 0.5,
+          "lower_eV": 0.4491135729118,
+          "full_OZ_eV": 0.4491199947938,
+          "upper_eV": 0.4491232311584,
+          "endpoint_hermite_eV": 0.4491257686402963
+        },
+        {
+          "fraction": 0.5625,
+          "lower_eV": 0.4432083374451,
+          "full_OZ_eV": 0.4432259398676,
+          "upper_eV": 0.4432353706702,
+          "endpoint_hermite_eV": 0.44323212918468824
+        },
+        {
+          "fraction": 0.625,
+          "lower_eV": 0.4366458530219,
+          "full_OZ_eV": 0.4366729163077,
+          "upper_eV": 0.4366879180482,
+          "endpoint_hermite_eV": 0.43667897503560166
+        },
+        {
+          "fraction": 0.6875,
+          "lower_eV": 0.4294317992784,
+          "full_OZ_eV": 0.4294636006179,
+          "upper_eV": 0.4294815522256,
+          "endpoint_hermite_eV": 0.42946899046276094
+        },
+        {
+          "fraction": 0.75,
+          "lower_eV": 0.4215697276026,
+          "full_OZ_eV": 0.4216005830977,
+          "upper_eV": 0.421618083377,
+          "endpoint_hermite_eV": 0.42160485973589046
+        },
+        {
+          "fraction": 0.8125,
+          "lower_eV": 0.4130616202262,
+          "full_OZ_eV": 0.4130863706991,
+          "upper_eV": 0.4131002576895,
+          "endpoint_hermite_eV": 0.4130892671247148
+        },
+        {
+          "fraction": 0.875,
+          "lower_eV": 0.4039081147516,
+          "full_OZ_eV": 0.403923382164,
+          "upper_eV": 0.4039316512723,
+          "endpoint_hermite_eV": 0.40392489689895816
+        },
+        {
+          "fraction": 0.9375,
+          "lower_eV": 0.3941085198488,
+          "full_OZ_eV": 0.394113990714,
+          "upper_eV": 0.3941166691939,
+          "endpoint_hermite_eV": 0.39411443332834506
+        },
+        {
+          "fraction": 1.0,
+          "lower_eV": 0.383660560682,
+          "full_OZ_eV": 0.3836605606826,
+          "upper_eV": 0.383660578067,
+          "endpoint_hermite_eV": 0.3836605606826
+        }
+      ]
+    }
+  ]
+}

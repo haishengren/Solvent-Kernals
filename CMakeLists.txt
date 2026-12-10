@@ -247,6 +247,7 @@ else()
        src/swig_sphere_inverse.cpp
        src/swig_cosmo_energy_bound.cpp
        src/cosmo_response_family.cpp
+       src/kh_charging_path.cpp
        src/oz_linear_response.cpp
        src/rism_oz.cpp
        src/rism_oz_mpi.cpp)
@@ -320,12 +321,13 @@ if(LIBSOLVENT_BUILD_TESTS AND BUILD_TESTING)
     add_test(NAME SolventKernals.${contract} COMMAND SolventKernals_${contract})
   endforeach()
   if(NOT LIBSOLVENT_CUDA_RISM_ONLY)
-    foreach(contract IN ITEMS swig_operator oz_real_fft swig_reciprocal oz_stencil_transport swig_cosmo_energy_bound surface_cpcm cosmo_response_family cosmo_charge_equilibrium oz_linear_response)
+    foreach(contract IN ITEMS swig_operator oz_real_fft swig_reciprocal oz_stencil_transport swig_cosmo_energy_bound surface_cpcm cosmo_response_family cosmo_charge_equilibrium oz_linear_response kh_charging_path)
       add_executable(SolventKernals_${contract} tests/${contract}.cpp)
       target_link_libraries(SolventKernals_${contract} PRIVATE SolventKernals::SolventKernals)
       add_test(NAME SolventKernals.${contract} COMMAND SolventKernals_${contract})
       set_tests_properties(SolventKernals.${contract} PROPERTIES LABELS "regression;physics")
     endforeach()
+    target_include_directories(SolventKernals_kh_charging_path PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
     target_include_directories(SolventKernals_swig_reciprocal PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
     target_include_directories(SolventKernals_swig_operator PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
   endif()

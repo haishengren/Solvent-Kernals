@@ -210,6 +210,10 @@ public:
       result_.c[i] = total - (has_long_range_ ? long_range_.direct[i] : 0.0);
     }
   }
+  void seed_unsplit_direct(const std::vector<double>& seed) override {
+    if(has_long_range_ || seed.size()!=size) throw std::invalid_argument("invalid unsplit OZ seed");
+    result_.c=seed;
+  }
   void response(const SolvationRequest &) override {
     // The long-range split is an algebraic decomposition of the full
     // direct correlation: c = c_sr + c_lr.  The OZ map must see the full
@@ -581,6 +585,12 @@ public:
             : (long_range_real_space_ ? RismLongRangePath::RealSpaceAsymptotic
                                        : RismLongRangePath::ReciprocalFFT);
     execution_.fence("OZ potential and initial correlation phase complete");
+  }
+  void seed_unsplit_direct(const std::vector<double>& seed) override {
+    if(long_range_ || seed.size()!=size_) throw std::invalid_argument("invalid unsplit OZ seed");
+    auto host=Kokkos::create_mirror_view(c_);
+    std::copy(seed.begin(),seed.end(),host.data());
+    Kokkos::deep_copy(c_,host);
   }
   void response(const SolvationRequest &) override {
     const std::size_t n = n_, sites = sites_;
@@ -1346,6 +1356,16 @@ void RismOzStageProgram::restart() {
   impl_->status = {};
   impl_->status.generation = generation;
   impl_->result = {};
+}
+
+SolvationResult detail::continue_oz_charges(OzCorrelationWorkspace& w,
+    const SolvationRequest& request,const std::vector<double>& seed) {
+  auto fields=w.solve(request,true,&seed);
+  return evaluate_oz_request(request,w,true,&fields);
+}
+
+std::vector<double> detail::oz_host_potential(const SolvationRequest& request, std::size_t cells) {
+  return interaction_potential(request,0,cells);
 }
 
 std::unique_ptr<detail::OzCorrelationWorkspace> detail::prepare_oz_linear_response(

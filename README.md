@@ -92,6 +92,8 @@ For a sequence of charge distributions, prepare a [COSMO charge-response family]
 
 For an OZ Hessian–vector product, [prepare the solvent at the original geometry](docs/oz-linear-response.md) and pass a Cartesian direction. This differentiates the converged solution; it does not require a displacement step. See [accuracy, setup costs and CPU/GPU comparisons](docs/prepared-response-results.md) when choosing between these methods and a direct solve.
 
+For finite changes in atomic charges rather than infinitesimal displacements, the [KH charging-path API](docs/kh-charging-path.md) brackets intermediate solvent free energies and separates forward and reverse relaxation by solvent site. Its numerical error window applies to the chosen grid; the report also shows a case where enlarging the box reverses a small physical trend.
+
 ## License
 
 SolventKernals is distributed under the [GNU Lesser General Public License, version 2.1](LICENSE). The bundled quadrature data have a separate [IntegratorXX license notice](src/data/IntegratorXX-LICENSE.txt).
