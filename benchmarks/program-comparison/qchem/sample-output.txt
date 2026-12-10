@@ -1,0 +1,95 @@
+[water.gas | first measured repetition]
+ Q-Chem 6.4.0 for Intel X86 EM64T Linux
+ Number of threads = 1
+ There are 8 shells and 18 basis functions
+   13     -76.0091160576      3.38e-11  Convergence criterion met
+ Total energy =   -76.00911606
+ Total job time:  0.18s(wall), 0.17s(cpu)
+        *  Thank you very much for using Q-Chem.  Have a nice day.  *
+
+[water.water | first measured repetition]
+ Q-Chem 6.4.0 for Intel X86 EM64T Linux
+ Number of threads = 1
+ There are 8 shells and 18 basis functions
+ Using C-PCM dielectric factor f(eps) = (eps-1)/eps = 0.987238
+ Keep 586 surface tesserae and discard 320 interior tesserae
+ Molecular Surface Area = 36.160 Angst**2
+   13     -76.0262647089      5.55e-11  Convergence criterion met
+ G_electrostatic  =      -0.01954180 hartree =     -12.26266428 kcal/mol
+ Non-electrostatic Free Energy =       0.00000000 hartree =       0.00000000 kcal/mol
+ Solute Internal Energy (H0)                 =     -76.00672291
+ Total energy =   -76.02626471
+ Total job time:  0.23s(wall), 0.23s(cpu)
+        *  Thank you very much for using Q-Chem.  Have a nice day.  *
+
+[formaldehyde.gas | first measured repetition]
+ Q-Chem 6.4.0 for Intel X86 EM64T Linux
+ Number of threads = 1
+ There are 12 shells and 32 basis functions
+   14    -113.8639421952      5.95e-11  Convergence criterion met
+ Total energy =  -113.86394220
+ Total job time:  0.24s(wall), 0.24s(cpu)
+        *  Thank you very much for using Q-Chem.  Have a nice day.  *
+
+[formaldehyde.water | first measured repetition]
+ Q-Chem 6.4.0 for Intel X86 EM64T Linux
+ Number of threads = 1
+ There are 12 shells and 32 basis functions
+ Using C-PCM dielectric factor f(eps) = (eps-1)/eps = 0.987238
+ Keep 736 surface tesserae and discard 472 interior tesserae
+ Molecular Surface Area = 51.430 Angst**2
+   14    -113.8779975236      2.33e-11  Convergence criterion met
+ G_electrostatic  =      -0.01864666 hartree =     -11.70095585 kcal/mol
+ Non-electrostatic Free Energy =       0.00000000 hartree =       0.00000000 kcal/mol
+ Solute Internal Energy (H0)                 =    -113.85935086
+ Total energy =  -113.87799752
+ Total job time:  0.39s(wall), 0.39s(cpu)
+        *  Thank you very much for using Q-Chem.  Have a nice day.  *
+
+[fluoride.gas | first measured repetition]
+ Q-Chem 6.4.0 for Intel X86 EM64T Linux
+ Number of threads = 1
+ There are 4 shells and 14 basis functions
+   15     -99.3501805990      9.34e-11  Convergence criterion met
+ Total energy =   -99.35018060
+ Total job time:  0.16s(wall), 0.16s(cpu)
+        *  Thank you very much for using Q-Chem.  Have a nice day.  *
+
+[fluoride.water | first measured repetition]
+ Q-Chem 6.4.0 for Intel X86 EM64T Linux
+ Number of threads = 1
+ There are 4 shells and 14 basis functions
+ Using C-PCM dielectric factor f(eps) = (eps-1)/eps = 0.987238
+ Keep 302 surface tesserae and discard 0 interior tesserae
+ Molecular Surface Area = 27.155 Angst**2
+   14     -99.5248321165      3.96e-11  Convergence criterion met
+ G_electrostatic  =      -0.17465312 hartree =    -109.59648954 kcal/mol
+ Non-electrostatic Free Energy =       0.00000000 hartree =       0.00000000 kcal/mol
+ Solute Internal Energy (H0)                 =     -99.35017899
+ Total energy =   -99.52483212
+ Total job time:  0.17s(wall), 0.17s(cpu)
+        *  Thank you very much for using Q-Chem.  Have a nice day.  *
+
+[water4.gas | first measured repetition]
+ Q-Chem 6.4.0 for Intel X86 EM64T Linux
+ Number of threads = 1
+ There are 32 shells and 72 basis functions
+   14    -304.0267339922      2.53e-11  Convergence criterion met
+ Total energy =  -304.02673399
+ Total job time:  0.49s(wall), 0.49s(cpu)
+        *  Thank you very much for using Q-Chem.  Have a nice day.  *
+
+[water4.water | first measured repetition]
+ Q-Chem 6.4.0 for Intel X86 EM64T Linux
+ Number of threads = 1
+ There are 32 shells and 72 basis functions
+ Using C-PCM dielectric factor f(eps) = (eps-1)/eps = 0.987238
+ Keep 2344 surface tesserae and discard 1280 interior tesserae
+ Molecular Surface Area = 144.630 Angst**2
+   14    -304.1056594274      1.38e-11  Convergence criterion met
+ G_electrostatic  =      -0.09208495 hartree =     -57.78417864 kcal/mol
+ Non-electrostatic Free Energy =       0.00000000 hartree =       0.00000000 kcal/mol
+ Solute Internal Energy (H0)                 =    -304.01357448
+ Total energy =  -304.10565943
+ Total job time:  3.20s(wall), 3.20s(cpu)
+        *  Thank you very much for using Q-Chem.  Have a nice day.  *

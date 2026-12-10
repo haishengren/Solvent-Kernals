@@ -1,0 +1,80 @@
+{
+  "pyscf": "2.14.0",
+  "dielectric": 78.3553,
+  "grid_points_per_atom": 302,
+  "units": "hartree",
+  "rows": [
+    {
+      "system": "water",
+      "probe": "point_nuclei_only",
+      "total_Eh": -76.02626470876409,
+      "E_sol_Eh": -0.019541799206090803,
+      "surface_points": 586,
+      "max_abs_nuclear_probe_difference_Eh_per_e": 1.7763568394002505e-15,
+      "max_abs_electronic_probe_difference_at_this_density_Eh_per_e": 0.000244678377759211
+    },
+    {
+      "system": "water",
+      "probe": "point_electrons_only",
+      "total_Eh": -76.02630654100034,
+      "E_sol_Eh": -0.01959340339661765,
+      "surface_points": 586,
+      "max_abs_nuclear_probe_difference_Eh_per_e": 1.7763568394002505e-15,
+      "max_abs_electronic_probe_difference_at_this_density_Eh_per_e": 0.0002446574788810274
+    },
+    {
+      "system": "formaldehyde",
+      "probe": "point_nuclei_only",
+      "total_Eh": -113.8779975246098,
+      "E_sol_Eh": -0.01864666003821646,
+      "surface_points": 736,
+      "max_abs_nuclear_probe_difference_Eh_per_e": 2.6645352591003757e-15,
+      "max_abs_electronic_probe_difference_at_this_density_Eh_per_e": 0.0004306891402574564
+    },
+    {
+      "system": "formaldehyde",
+      "probe": "point_electrons_only",
+      "total_Eh": -113.87801652855099,
+      "E_sol_Eh": -0.018680711208142096,
+      "surface_points": 736,
+      "max_abs_nuclear_probe_difference_Eh_per_e": 2.6645352591003757e-15,
+      "max_abs_electronic_probe_difference_at_this_density_Eh_per_e": 0.0004307142208821446
+    },
+    {
+      "system": "fluoride",
+      "probe": "point_nuclei_only",
+      "total_Eh": -99.5248321152488,
+      "E_sol_Eh": -0.1746531234031039,
+      "surface_points": 302,
+      "max_abs_nuclear_probe_difference_Eh_per_e": 1.3322676295501878e-15,
+      "max_abs_electronic_probe_difference_at_this_density_Eh_per_e": 0.00014399123037112105
+    },
+    {
+      "system": "fluoride",
+      "probe": "point_electrons_only",
+      "total_Eh": -99.52496275649938,
+      "E_sol_Eh": -0.1747836346189619,
+      "surface_points": 302,
+      "max_abs_nuclear_probe_difference_Eh_per_e": 1.3322676295501878e-15,
+      "max_abs_electronic_probe_difference_at_this_density_Eh_per_e": 0.00014399736539960628
+    },
+    {
+      "system": "water4",
+      "probe": "point_nuclei_only",
+      "total_Eh": -304.1056594279274,
+      "E_sol_Eh": -0.092084949606666,
+      "surface_points": 2344,
+      "max_abs_nuclear_probe_difference_Eh_per_e": 4.440892098500626e-15,
+      "max_abs_electronic_probe_difference_at_this_density_Eh_per_e": 0.0002447128567402146
+    },
+    {
+      "system": "water4",
+      "probe": "point_electrons_only",
+      "total_Eh": -304.10582846433084,
+      "E_sol_Eh": -0.0923008006629602,
+      "surface_points": 2344,
+      "max_abs_nuclear_probe_difference_Eh_per_e": 4.440892098500626e-15,
+      "max_abs_electronic_probe_difference_at_this_density_Eh_per_e": 0.00024469212229494275
+    }
+  ]
+}

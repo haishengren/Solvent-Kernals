@@ -12,6 +12,7 @@ namespace py = pybind11;
 using namespace libsolvent;
 
 void bind_hessian_work(py::module_& m);
+void bind_surface_cpcm(py::module_& m);
 
 PYBIND11_MODULE(_libsolvent, m) {
   // Keep the bindings deliberately value based. A Python caller can construct
@@ -424,4 +425,5 @@ PYBIND11_MODULE(_libsolvent, m) {
   m.def("use_device_direct_mpi", &use_device_direct_mpi, py::arg("options"));
   m.def("accelerator_from_string", &accelerator_from_string, py::arg("value"));
   bind_hessian_work(m);
+  bind_surface_cpcm(m);
 }

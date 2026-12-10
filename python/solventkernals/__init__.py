@@ -11,7 +11,7 @@ from libsolvent import (
     ModelKind, Molecule, ParallelBackend, ParallelOptions, RismClosure,
     RismAcceleration, RismHessianSeed, RismEquation, RismIterationOptions, RismLongRangePath,
     RismLongRangeTreatment, RismRadialSusceptibility, RismSite, SmdRadiiMode,
-    SolvationRequest, SolvationResult, SolventParameters, SwigOptions, Vec3, __version__,
+    SurfaceCpcmPlan, SurfaceCpcmResponse, SolvationRequest, SolvationResult, SolventParameters, SwigOptions, Vec3, __version__,
     apply_amber_xvv, available_rism_solvents, available_solvents, evaluate,
     evaluate_cpu, solvate_cpu,
     finalize_parallel, initialize_parallel, initialize_parallel_with_options,

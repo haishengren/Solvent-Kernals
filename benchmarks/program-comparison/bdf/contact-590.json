@@ -1,0 +1,26 @@
+{
+  "pyscf": "2.14.0",
+  "dielectric": 78.3553,
+  "grid_points_per_atom": 590,
+  "units": "hartree",
+  "rows": [
+    {
+      "system": "water",
+      "probe": "contact",
+      "total_Eh": -76.0262973657172,
+      "E_sol_Eh": -0.01958367437998445,
+      "surface_points": 1090,
+      "max_abs_nuclear_probe_difference_Eh_per_e": 2.6645352591003757e-15,
+      "max_abs_electronic_probe_difference_at_this_density_Eh_per_e": 5.562217904042654e-07
+    },
+    {
+      "system": "fluoride",
+      "probe": "contact",
+      "total_Eh": -99.52489675300029,
+      "E_sol_Eh": -0.17471769622694336,
+      "surface_points": 590,
+      "max_abs_nuclear_probe_difference_Eh_per_e": 8.881784197001252e-16,
+      "max_abs_electronic_probe_difference_at_this_density_Eh_per_e": 5.042509121366834e-07
+    }
+  ]
+}

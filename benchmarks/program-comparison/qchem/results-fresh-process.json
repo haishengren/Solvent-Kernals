@@ -1,0 +1,3589 @@
+{
+  "cpu_affinity": [
+    2
+  ],
+  "python": "3.12.3",
+  "pyscf": "2.14.0",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "threads": 1,
+  "repeats": 3,
+  "warmups": 1,
+  "timing": "New Python invocation per calculation, including imports, driver setup, SCF and output",
+  "threadpools": [
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 1,
+      "prefix": "libscipy_openblas",
+      "version": "0.3.31.dev",
+      "threading_layer": "pthreads",
+      "architecture": "Haswell"
+    },
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 1,
+      "prefix": "libscipy_openblas",
+      "version": "0.3.34.237.2",
+      "threading_layer": "pthreads",
+      "architecture": "Haswell"
+    },
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 1,
+      "prefix": "libopenblas",
+      "version": null,
+      "threading_layer": "disabled",
+      "architecture": "Haswell"
+    },
+    {
+      "user_api": "openmp",
+      "internal_api": "openmp",
+      "num_threads": 1,
+      "prefix": "libgomp",
+      "version": null
+    }
+  ],
+  "summary": {
+    "water.gas": {
+      "external_wall_s": {
+        "median": 0.4291002470999956,
+        "min": 0.42824556678533554,
+        "max": 0.42917535826563835
+      },
+      "scf_wall_s": {
+        "median": 0.02371819317340851,
+        "min": 0.023656947538256645,
+        "max": 0.023782869800925255
+      },
+      "pcm_total_s": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "energy_Ha": {
+        "median": -76.0091160574649,
+        "min": -76.0091160574649,
+        "max": -76.0091160574649
+      }
+    },
+    "water.native": {
+      "external_wall_s": {
+        "median": 0.8725315183401108,
+        "min": 0.8714939691126347,
+        "max": 0.8728797975927591
+      },
+      "scf_wall_s": {
+        "median": 0.46546316519379616,
+        "min": 0.4654244501143694,
+        "max": 0.4661579206585884
+      },
+      "pcm_total_s": {
+        "median": 0.44079271890223026,
+        "min": 0.4407319091260433,
+        "max": 0.4412987567484379
+      },
+      "energy_Ha": {
+        "median": -76.02626470876409,
+        "min": -76.02626470876409,
+        "max": -76.02626470876409
+      }
+    },
+    "water.sk-ao": {
+      "external_wall_s": {
+        "median": 0.4695864114910364,
+        "min": 0.46931388415396214,
+        "max": 0.4705979824066162
+      },
+      "scf_wall_s": {
+        "median": 0.06407156772911549,
+        "min": 0.06406019069254398,
+        "max": 0.06415193527936935
+      },
+      "pcm_total_s": {
+        "median": 0.03999331779778004,
+        "min": 0.03994582034647465,
+        "max": 0.04001378454267979
+      },
+      "energy_Ha": {
+        "median": -76.0262647087641,
+        "min": -76.0262647087641,
+        "max": -76.0262647087641
+      }
+    },
+    "water.cholesky-ao": {
+      "external_wall_s": {
+        "median": 0.4605353772640228,
+        "min": 0.4598428048193455,
+        "max": 0.46069009602069855
+      },
+      "scf_wall_s": {
+        "median": 0.055687861517071724,
+        "min": 0.05567249283194542,
+        "max": 0.055693626403808594
+      },
+      "pcm_total_s": {
+        "median": 0.03150862269103527,
+        "min": 0.031454047188162804,
+        "max": 0.03153096139431
+      },
+      "energy_Ha": {
+        "median": -76.02626470876412,
+        "min": -76.02626470876412,
+        "max": -76.02626470876412
+      }
+    },
+    "formaldehyde.gas": {
+      "external_wall_s": {
+        "median": 0.46025066263973713,
+        "min": 0.4596248287707567,
+        "max": 0.46125392243266106
+      },
+      "scf_wall_s": {
+        "median": 0.05491404980421066,
+        "min": 0.05484633706510067,
+        "max": 0.05501016043126583
+      },
+      "pcm_total_s": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "energy_Ha": {
+        "median": -113.8639421959055,
+        "min": -113.8639421959055,
+        "max": -113.8639421959055
+      }
+    },
+    "formaldehyde.native": {
+      "external_wall_s": {
+        "median": 1.9243207685649395,
+        "min": 1.9206920061260462,
+        "max": 1.9256674870848656
+      },
+      "scf_wall_s": {
+        "median": 1.5186094995588064,
+        "min": 1.514317637309432,
+        "max": 1.5188785679638386
+      },
+      "pcm_total_s": {
+        "median": 1.4614923689514399,
+        "min": 1.4573300629854202,
+        "max": 1.461576797068119
+      },
+      "energy_Ha": {
+        "median": -113.87799752460982,
+        "min": -113.87799752460982,
+        "max": -113.87799752460982
+      }
+    },
+    "formaldehyde.sk-ao": {
+      "external_wall_s": {
+        "median": 0.5505632013082504,
+        "min": 0.5494602527469397,
+        "max": 0.5520228855311871
+      },
+      "scf_wall_s": {
+        "median": 0.14374922029674053,
+        "min": 0.14349646121263504,
+        "max": 0.14387105032801628
+      },
+      "pcm_total_s": {
+        "median": 0.08749622292816639,
+        "min": 0.08748605288565159,
+        "max": 0.08764126151800156
+      },
+      "energy_Ha": {
+        "median": -113.87799752460988,
+        "min": -113.87799752460988,
+        "max": -113.87799752460988
+      }
+    },
+    "formaldehyde.cholesky-ao": {
+      "external_wall_s": {
+        "median": 0.5268377270549536,
+        "min": 0.5254341289401054,
+        "max": 0.5268487129360437
+      },
+      "scf_wall_s": {
+        "median": 0.11947685107588768,
+        "min": 0.1194289643317461,
+        "max": 0.1200711578130722
+      },
+      "pcm_total_s": {
+        "median": 0.06276505440473557,
+        "min": 0.06267468631267548,
+        "max": 0.06350584886968136
+      },
+      "energy_Ha": {
+        "median": -113.87799752460991,
+        "min": -113.87799752460991,
+        "max": -113.87799752460991
+      }
+    },
+    "fluoride.gas": {
+      "external_wall_s": {
+        "median": 0.4165723528712988,
+        "min": 0.4163847994059324,
+        "max": 0.41851906664669514
+      },
+      "scf_wall_s": {
+        "median": 0.013293132185935974,
+        "min": 0.013278668746352196,
+        "max": 0.013326147571206093
+      },
+      "pcm_total_s": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "energy_Ha": {
+        "median": -99.35018059763193,
+        "min": -99.35018059763193,
+        "max": -99.35018059763193
+      }
+    },
+    "fluoride.native": {
+      "external_wall_s": {
+        "median": 0.5005316529422998,
+        "min": 0.49878137931227684,
+        "max": 0.5005449187010527
+      },
+      "scf_wall_s": {
+        "median": 0.09286290034651756,
+        "min": 0.09278843365609646,
+        "max": 0.09300814755260944
+      },
+      "pcm_total_s": {
+        "median": 0.0790582038462162,
+        "min": 0.07898443937301636,
+        "max": 0.07930252887308598
+      },
+      "energy_Ha": {
+        "median": -99.52483211524874,
+        "min": -99.52483211524874,
+        "max": -99.52483211524874
+      }
+    },
+    "fluoride.sk-ao": {
+      "external_wall_s": {
+        "median": 0.42288162000477314,
+        "min": 0.4227035567164421,
+        "max": 0.42449186369776726
+      },
+      "scf_wall_s": {
+        "median": 0.018800824880599976,
+        "min": 0.018744822591543198,
+        "max": 0.01883646845817566
+      },
+      "pcm_total_s": {
+        "median": 0.005213713273406029,
+        "min": 0.005208658054471016,
+        "max": 0.005225261673331261
+      },
+      "energy_Ha": {
+        "median": -99.52483211524886,
+        "min": -99.52483211524886,
+        "max": -99.52483211524886
+      }
+    },
+    "fluoride.cholesky-ao": {
+      "external_wall_s": {
+        "median": 0.4265993293374777,
+        "min": 0.425511009991169,
+        "max": 0.42785657569766045
+      },
+      "scf_wall_s": {
+        "median": 0.021476706489920616,
+        "min": 0.021391043439507484,
+        "max": 0.02149101532995701
+      },
+      "pcm_total_s": {
+        "median": 0.007911557331681252,
+        "min": 0.007878422737121582,
+        "max": 0.007959622889757156
+      },
+      "energy_Ha": {
+        "median": -99.52483211524877,
+        "min": -99.52483211524877,
+        "max": -99.52483211524877
+      }
+    },
+    "water4.gas": {
+      "external_wall_s": {
+        "median": 0.6886775195598602,
+        "min": 0.6885506380349398,
+        "max": 0.7143480852246284
+      },
+      "scf_wall_s": {
+        "median": 0.2836623527109623,
+        "min": 0.283007375895977,
+        "max": 0.29386418126523495
+      },
+      "pcm_total_s": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "energy_Ha": {
+        "median": -304.02673399290273,
+        "min": -304.02673399290273,
+        "max": -304.02673399290273
+      }
+    },
+    "water4.native": {
+      "external_wall_s": {
+        "median": 20.258462956175208,
+        "min": 20.257124545052648,
+        "max": 20.367863917723298
+      },
+      "scf_wall_s": {
+        "median": 19.851229453459382,
+        "min": 19.847316352650523,
+        "max": 19.959161279723048
+      },
+      "pcm_total_s": {
+        "median": 19.5632193274796,
+        "min": 19.55865809507668,
+        "max": 19.67054500617087
+      },
+      "energy_Ha": {
+        "median": -304.1056594279276,
+        "min": -304.1056594279276,
+        "max": -304.1056594279276
+      }
+    },
+    "water4.sk-ao": {
+      "external_wall_s": {
+        "median": 2.2583520002663136,
+        "min": 2.253121219575405,
+        "max": 2.2591411024332047
+      },
+      "scf_wall_s": {
+        "median": 1.8479303270578384,
+        "min": 1.8433063626289368,
+        "max": 1.84953348711133
+      },
+      "pcm_total_s": {
+        "median": 1.5602175407111645,
+        "min": 1.5562340579926968,
+        "max": 1.563325572758913
+      },
+      "energy_Ha": {
+        "median": -304.10565942792755,
+        "min": -304.10565942792755,
+        "max": -304.10565942792755
+      }
+    },
+    "water4.cholesky-ao": {
+      "external_wall_s": {
+        "median": 1.4442601222544909,
+        "min": 1.4439469669014215,
+        "max": 1.4529110211879015
+      },
+      "scf_wall_s": {
+        "median": 1.0372241903096437,
+        "min": 1.035184022039175,
+        "max": 1.0448972042649984
+      },
+      "pcm_total_s": {
+        "median": 0.7495344821363688,
+        "min": 0.7472980953752995,
+        "max": 0.7554882988333702
+      },
+      "energy_Ha": {
+        "median": -304.1056594279272,
+        "min": -304.1056594279272,
+        "max": -304.1056594279272
+      }
+    }
+  },
+  "rows": [
+    {
+      "system": "water",
+      "method": "gas",
+      "repeat": 0,
+      "warmup": true,
+      "external_wall_s": 0.43158888444304466,
+      "scf_wall_s": 0.02365119196474552,
+      "pcm_total_s": 0,
+      "energy_Ha": -76.0091160574649,
+      "cycles": 10,
+      "active_points": null,
+      "polarization_Ha": null,
+      "charge_e": null,
+      "ao_cache_bytes": null,
+      "pcm_calls": []
+    },
+    {
+      "system": "water",
+      "method": "native",
+      "repeat": 0,
+      "warmup": true,
+      "external_wall_s": 0.8709472715854645,
+      "scf_wall_s": 0.46472120098769665,
+      "pcm_total_s": 0.44005282409489155,
+      "energy_Ha": -76.02626470876409,
+      "cycles": 10,
+      "active_points": 586,
+      "polarization_Ha": -0.019541797826111915,
+      "charge_e": -0.013065838749636682,
+      "ao_cache_bytes": null,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.07360357977449894
+        },
+        {
+          "pcm_s": 0.033406516537070274
+        },
+        {
+          "pcm_s": 0.03352966718375683
+        },
+        {
+          "pcm_s": 0.03323750197887421
+        },
+        {
+          "pcm_s": 0.033310048282146454
+        },
+        {
+          "pcm_s": 0.033505067229270935
+        },
+        {
+          "pcm_s": 0.0332157276570797
+        },
+        {
+          "pcm_s": 0.03338048979640007
+        },
+        {
+          "pcm_s": 0.03299836069345474
+        },
+        {
+          "pcm_s": 0.03318173997104168
+        },
+        {
+          "pcm_s": 0.03338979184627533
+        },
+        {
+          "pcm_s": 0.03329433314502239
+        }
+      ]
+    },
+    {
+      "system": "water",
+      "method": "sk-ao",
+      "repeat": 0,
+      "warmup": true,
+      "external_wall_s": 0.472746167331934,
+      "scf_wall_s": 0.06414725258946419,
+      "pcm_total_s": 0.039975572377443314,
+      "energy_Ha": -76.0262647087641,
+      "cycles": 10,
+      "active_points": 586,
+      "polarization_Ha": -0.01954179782611504,
+      "charge_e": -0.013065838749612119,
+      "ao_cache_bytes": 801648,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.014986060559749603,
+          "cg_steps": 30,
+          "relative_residual": 3.3894912847233686e-12
+        },
+        {
+          "pcm_s": 0.0025727711617946625,
+          "cg_steps": 29,
+          "relative_residual": 3.5197002895961276e-12
+        },
+        {
+          "pcm_s": 0.0024885181337594986,
+          "cg_steps": 28,
+          "relative_residual": 3.655892287035155e-12
+        },
+        {
+          "pcm_s": 0.0021687429398298264,
+          "cg_steps": 24,
+          "relative_residual": 8.484073819964735e-12
+        },
+        {
+          "pcm_s": 0.0020954031497240067,
+          "cg_steps": 23,
+          "relative_residual": 8.20060013491219e-12
+        },
+        {
+          "pcm_s": 0.0018629971891641617,
+          "cg_steps": 20,
+          "relative_residual": 9.213767837610066e-12
+        },
+        {
+          "pcm_s": 0.0017852559685707092,
+          "cg_steps": 19,
+          "relative_residual": 6.8033067014853936e-12
+        },
+        {
+          "pcm_s": 0.0026573073118925095,
+          "cg_steps": 30,
+          "relative_residual": 2.5856984720896604e-12
+        },
+        {
+          "pcm_s": 0.0025894008576869965,
+          "cg_steps": 29,
+          "relative_residual": 9.647576360523037e-12
+        },
+        {
+          "pcm_s": 0.0024848245084285736,
+          "cg_steps": 28,
+          "relative_residual": 5.578729685441502e-12
+        },
+        {
+          "pcm_s": 0.0021031200885772705,
+          "cg_steps": 23,
+          "relative_residual": 3.693640780520149e-12
+        },
+        {
+          "pcm_s": 0.0021811705082654953,
+          "cg_steps": 24,
+          "relative_residual": 7.925262560166348e-12
+        }
+      ]
+    },
+    {
+      "system": "water",
+      "method": "cholesky-ao",
+      "repeat": 0,
+      "warmup": true,
+      "external_wall_s": 0.4612175300717354,
+      "scf_wall_s": 0.055577242746949196,
+      "pcm_total_s": 0.031448597088456154,
+      "energy_Ha": -76.02626470876412,
+      "cycles": 10,
+      "active_points": 586,
+      "polarization_Ha": -0.01954179782611194,
+      "charge_e": -0.01306583874963621,
+      "ao_cache_bytes": 801648,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.025428183376789093
+        },
+        {
+          "pcm_s": 0.0005921684205532074
+        },
+        {
+          "pcm_s": 0.0005796588957309723
+        },
+        {
+          "pcm_s": 0.0005565676838159561
+        },
+        {
+          "pcm_s": 0.0005409363657236099
+        },
+        {
+          "pcm_s": 0.0005317032337188721
+        },
+        {
+          "pcm_s": 0.0005290713161230087
+        },
+        {
+          "pcm_s": 0.0005300194025039673
+        },
+        {
+          "pcm_s": 0.0005400441586971283
+        },
+        {
+          "pcm_s": 0.0005458537489175797
+        },
+        {
+          "pcm_s": 0.0005392543971538544
+        },
+        {
+          "pcm_s": 0.0005351360887289047
+        }
+      ]
+    },
+    {
+      "system": "formaldehyde",
+      "method": "gas",
+      "repeat": 0,
+      "warmup": true,
+      "external_wall_s": 0.4590631313621998,
+      "scf_wall_s": 0.05496637150645256,
+      "pcm_total_s": 0,
+      "energy_Ha": -113.8639421959055,
+      "cycles": 12,
+      "active_points": null,
+      "polarization_Ha": null,
+      "charge_e": null,
+      "ao_cache_bytes": null,
+      "pcm_calls": []
+    },
+    {
+      "system": "formaldehyde",
+      "method": "native",
+      "repeat": 0,
+      "warmup": true,
+      "external_wall_s": 1.9226831160485744,
+      "scf_wall_s": 1.5167871825397015,
+      "pcm_total_s": 1.4595017097890377,
+      "energy_Ha": -113.87799752460982,
+      "cycles": 12,
+      "active_points": 736,
+      "polarization_Ha": -0.018646659731326364,
+      "charge_e": -0.022426498616801127,
+      "ao_cache_bytes": null,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.15439590066671371
+        },
+        {
+          "pcm_s": 0.10017612017691135
+        },
+        {
+          "pcm_s": 0.10108272731304169
+        },
+        {
+          "pcm_s": 0.10048697330057621
+        },
+        {
+          "pcm_s": 0.10024989768862724
+        },
+        {
+          "pcm_s": 0.10018119215965271
+        },
+        {
+          "pcm_s": 0.09969872608780861
+        },
+        {
+          "pcm_s": 0.10039614886045456
+        },
+        {
+          "pcm_s": 0.09964271262288094
+        },
+        {
+          "pcm_s": 0.09997245110571384
+        },
+        {
+          "pcm_s": 0.10048316232860088
+        },
+        {
+          "pcm_s": 0.10175343975424767
+        },
+        {
+          "pcm_s": 0.10098716802895069
+        },
+        {
+          "pcm_s": 0.0999950896948576
+        }
+      ]
+    },
+    {
+      "system": "formaldehyde",
+      "method": "sk-ao",
+      "repeat": 0,
+      "warmup": true,
+      "external_wall_s": 0.5508599188178778,
+      "scf_wall_s": 0.1439205463975668,
+      "pcm_total_s": 0.08793246001005173,
+      "energy_Ha": -113.87799752460988,
+      "cycles": 12,
+      "active_points": 736,
+      "polarization_Ha": -0.01864665973136101,
+      "charge_e": -0.022426498616735152,
+      "ao_cache_bytes": 3108864,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.03633924014866352,
+          "cg_steps": 31,
+          "relative_residual": 8.563848023998646e-12
+        },
+        {
+          "pcm_s": 0.004431473091244698,
+          "cg_steps": 31,
+          "relative_residual": 4.15372873310139e-12
+        },
+        {
+          "pcm_s": 0.0042954664677381516,
+          "cg_steps": 30,
+          "relative_residual": 6.07492551433181e-12
+        },
+        {
+          "pcm_s": 0.004018288105726242,
+          "cg_steps": 28,
+          "relative_residual": 5.1891984620833935e-12
+        },
+        {
+          "pcm_s": 0.003774968907237053,
+          "cg_steps": 26,
+          "relative_residual": 9.262458748433029e-12
+        },
+        {
+          "pcm_s": 0.003650777041912079,
+          "cg_steps": 25,
+          "relative_residual": 8.730464406985665e-12
+        },
+        {
+          "pcm_s": 0.0034163910895586014,
+          "cg_steps": 23,
+          "relative_residual": 5.472470329630727e-12
+        },
+        {
+          "pcm_s": 0.004382282495498657,
+          "cg_steps": 31,
+          "relative_residual": 5.531215111102701e-12
+        },
+        {
+          "pcm_s": 0.004393992945551872,
+          "cg_steps": 31,
+          "relative_residual": 8.223305957576398e-12
+        },
+        {
+          "pcm_s": 0.004253411665558815,
+          "cg_steps": 30,
+          "relative_residual": 8.519371568430583e-12
+        },
+        {
+          "pcm_s": 0.004002440720796585,
+          "cg_steps": 27,
+          "relative_residual": 6.041672391920593e-12
+        },
+        {
+          "pcm_s": 0.003998672589659691,
+          "cg_steps": 28,
+          "relative_residual": 4.503647501183141e-12
+        },
+        {
+          "pcm_s": 0.0036590155214071274,
+          "cg_steps": 25,
+          "relative_residual": 8.461147942842456e-12
+        },
+        {
+          "pcm_s": 0.0033160392194986343,
+          "cg_steps": 23,
+          "relative_residual": 8.306050882676319e-12
+        }
+      ]
+    },
+    {
+      "system": "formaldehyde",
+      "method": "cholesky-ao",
+      "repeat": 0,
+      "warmup": true,
+      "external_wall_s": 0.5268033854663372,
+      "scf_wall_s": 0.11921192333102226,
+      "pcm_total_s": 0.06250943429768085,
+      "energy_Ha": -113.87799752460991,
+      "cycles": 12,
+      "active_points": 736,
+      "polarization_Ha": -0.018646659731326426,
+      "charge_e": -0.022426498616803875,
+      "ao_cache_bytes": 3108864,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.047221558168530464
+        },
+        {
+          "pcm_s": 0.0012569110840559006
+        },
+        {
+          "pcm_s": 0.0012099631130695343
+        },
+        {
+          "pcm_s": 0.0011705346405506134
+        },
+        {
+          "pcm_s": 0.0011838320642709732
+        },
+        {
+          "pcm_s": 0.001159869134426117
+        },
+        {
+          "pcm_s": 0.0011733807623386383
+        },
+        {
+          "pcm_s": 0.001155192032456398
+        },
+        {
+          "pcm_s": 0.0011669397354125977
+        },
+        {
+          "pcm_s": 0.0011699739843606949
+        },
+        {
+          "pcm_s": 0.0011764802038669586
+        },
+        {
+          "pcm_s": 0.0011748485267162323
+        },
+        {
+          "pcm_s": 0.0011556688696146011
+        },
+        {
+          "pcm_s": 0.0011342819780111313
+        }
+      ]
+    },
+    {
+      "system": "fluoride",
+      "method": "gas",
+      "repeat": 0,
+      "warmup": true,
+      "external_wall_s": 0.4168622028082609,
+      "scf_wall_s": 0.013171855360269547,
+      "pcm_total_s": 0,
+      "energy_Ha": -99.35018059763193,
+      "cycles": 7,
+      "active_points": null,
+      "polarization_Ha": null,
+      "charge_e": null,
+      "ao_cache_bytes": null,
+      "pcm_calls": []
+    },
+    {
+      "system": "fluoride",
+      "method": "native",
+      "repeat": 0,
+      "warmup": true,
+      "external_wall_s": 0.49623798951506615,
+      "scf_wall_s": 0.0923333540558815,
+      "pcm_total_s": 0.07873741537332535,
+      "energy_Ha": -99.52483211524874,
+      "cycles": 7,
+      "active_points": 302,
+      "polarization_Ha": -0.17465312340310374,
+      "charge_e": 0.9787507797898239,
+      "ao_cache_bytes": null,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.01880950666964054
+        },
+        {
+          "pcm_s": 0.007490266114473343
+        },
+        {
+          "pcm_s": 0.007497498765587807
+        },
+        {
+          "pcm_s": 0.0074799321591854095
+        },
+        {
+          "pcm_s": 0.007463006302714348
+        },
+        {
+          "pcm_s": 0.0074803996831178665
+        },
+        {
+          "pcm_s": 0.007493637502193451
+        },
+        {
+          "pcm_s": 0.007451450452208519
+        },
+        {
+          "pcm_s": 0.007571717724204063
+        }
+      ]
+    },
+    {
+      "system": "fluoride",
+      "method": "sk-ao",
+      "repeat": 0,
+      "warmup": true,
+      "external_wall_s": 0.42363352701067924,
+      "scf_wall_s": 0.018751900643110275,
+      "pcm_total_s": 0.005216190591454506,
+      "energy_Ha": -99.52483211524886,
+      "cycles": 7,
+      "active_points": 302,
+      "polarization_Ha": -0.17465312340310374,
+      "charge_e": 0.9787507797898238,
+      "ao_cache_bytes": 253680,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.0038264039903879166,
+          "cg_steps": 12,
+          "relative_residual": 2.844082568344523e-12
+        },
+        {
+          "pcm_s": 0.0004078913480043411,
+          "cg_steps": 12,
+          "relative_residual": 2.585748229348722e-12
+        },
+        {
+          "pcm_s": 0.00025461241602897644,
+          "cg_steps": 5,
+          "relative_residual": 8.434652886856935e-12
+        },
+        {
+          "pcm_s": 0.00011987052857875824,
+          "cg_steps": 0,
+          "relative_residual": 4.804173382034512e-12
+        },
+        {
+          "pcm_s": 0.00012229569256305695,
+          "cg_steps": 0,
+          "relative_residual": 4.761462591027552e-12
+        },
+        {
+          "pcm_s": 0.00012044049799442291,
+          "cg_steps": 0,
+          "relative_residual": 4.753782836822991e-12
+        },
+        {
+          "pcm_s": 0.00012007355690002441,
+          "cg_steps": 0,
+          "relative_residual": 4.754386297285736e-12
+        },
+        {
+          "pcm_s": 0.000125151127576828,
+          "cg_steps": 0,
+          "relative_residual": 4.754397226929223e-12
+        },
+        {
+          "pcm_s": 0.00011945143342018127,
+          "cg_steps": 0,
+          "relative_residual": 4.754404963705766e-12
+        }
+      ]
+    },
+    {
+      "system": "fluoride",
+      "method": "cholesky-ao",
+      "repeat": 0,
+      "warmup": true,
+      "external_wall_s": 0.4264681488275528,
+      "scf_wall_s": 0.021381475031375885,
+      "pcm_total_s": 0.007898576557636261,
+      "energy_Ha": -99.52483211524877,
+      "cycles": 7,
+      "active_points": 302,
+      "polarization_Ha": -0.17465312340310304,
+      "charge_e": 0.9787507797898221,
+      "ao_cache_bytes": 253680,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.006485732272267342
+        },
+        {
+          "pcm_s": 0.00018468685448169708
+        },
+        {
+          "pcm_s": 0.00017603859305381775
+        },
+        {
+          "pcm_s": 0.00017365068197250366
+        },
+        {
+          "pcm_s": 0.0001749098300933838
+        },
+        {
+          "pcm_s": 0.00018011592328548431
+        },
+        {
+          "pcm_s": 0.00017258897423744202
+        },
+        {
+          "pcm_s": 0.00017279945313930511
+        },
+        {
+          "pcm_s": 0.00017805397510528564
+        }
+      ]
+    },
+    {
+      "system": "water4",
+      "method": "gas",
+      "repeat": 0,
+      "warmup": true,
+      "external_wall_s": 0.6894111353904009,
+      "scf_wall_s": 0.2836307864636183,
+      "pcm_total_s": 0,
+      "energy_Ha": -304.02673399290273,
+      "cycles": 11,
+      "active_points": null,
+      "polarization_Ha": null,
+      "charge_e": null,
+      "ao_cache_bytes": null,
+      "pcm_calls": []
+    },
+    {
+      "system": "water4",
+      "method": "native",
+      "repeat": 0,
+      "warmup": true,
+      "external_wall_s": 20.381709387525916,
+      "scf_wall_s": 19.97420861199498,
+      "pcm_total_s": 19.686013812199235,
+      "energy_Ha": -304.1056594279276,
+      "cycles": 11,
+      "active_points": 2344,
+      "polarization_Ha": -0.09208494609226674,
+      "charge_e": -0.030327001970480494,
+      "ao_cache_bytes": null,
+      "pcm_calls": [
+        {
+          "pcm_s": 1.9148922208696604
+        },
+        {
+          "pcm_s": 1.4849065840244293
+        },
+        {
+          "pcm_s": 1.4795015007257462
+        },
+        {
+          "pcm_s": 1.4787389747798443
+        },
+        {
+          "pcm_s": 1.4763391856104136
+        },
+        {
+          "pcm_s": 1.4793634600937366
+        },
+        {
+          "pcm_s": 1.476248824968934
+        },
+        {
+          "pcm_s": 1.481945462524891
+        },
+        {
+          "pcm_s": 1.484222386032343
+        },
+        {
+          "pcm_s": 1.48027927801013
+        },
+        {
+          "pcm_s": 1.4840137083083391
+        },
+        {
+          "pcm_s": 1.4804016835987568
+        },
+        {
+          "pcm_s": 1.485160542652011
+        }
+      ]
+    },
+    {
+      "system": "water4",
+      "method": "sk-ao",
+      "repeat": 0,
+      "warmup": true,
+      "external_wall_s": 2.2696670182049274,
+      "scf_wall_s": 1.8467685114592314,
+      "pcm_total_s": 1.5591734629124403,
+      "energy_Ha": -304.10565942792755,
+      "cycles": 11,
+      "active_points": 2344,
+      "polarization_Ha": -0.09208494609221696,
+      "charge_e": -0.03032700197074284,
+      "ao_cache_bytes": 49280256,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.46546001732349396,
+          "cg_steps": 43,
+          "relative_residual": 8.753574290589572e-12
+        },
+        {
+          "pcm_s": 0.1074769925326109,
+          "cg_steps": 43,
+          "relative_residual": 7.527390919601242e-12
+        },
+        {
+          "pcm_s": 0.10209750756621361,
+          "cg_steps": 41,
+          "relative_residual": 3.7814105307081024e-12
+        },
+        {
+          "pcm_s": 0.09139205329120159,
+          "cg_steps": 36,
+          "relative_residual": 6.382421783594575e-12
+        },
+        {
+          "pcm_s": 0.08598840050399303,
+          "cg_steps": 34,
+          "relative_residual": 8.999888040577773e-12
+        },
+        {
+          "pcm_s": 0.07741744071245193,
+          "cg_steps": 30,
+          "relative_residual": 7.651456755376611e-12
+        },
+        {
+          "pcm_s": 0.06809831224381924,
+          "cg_steps": 26,
+          "relative_residual": 9.776015631495784e-12
+        },
+        {
+          "pcm_s": 0.10430636443197727,
+          "cg_steps": 42,
+          "relative_residual": 8.137147068911785e-12
+        },
+        {
+          "pcm_s": 0.10446119494736195,
+          "cg_steps": 42,
+          "relative_residual": 8.937681120178644e-12
+        },
+        {
+          "pcm_s": 0.09816649369895458,
+          "cg_steps": 39,
+          "relative_residual": 8.236045678944234e-12
+        },
+        {
+          "pcm_s": 0.08619314804673195,
+          "cg_steps": 34,
+          "relative_residual": 8.742407117843115e-12
+        },
+        {
+          "pcm_s": 0.08848228678107262,
+          "cg_steps": 35,
+          "relative_residual": 9.160951227455007e-12
+        },
+        {
+          "pcm_s": 0.07963325083255768,
+          "cg_steps": 31,
+          "relative_residual": 8.543765373089055e-12
+        }
+      ]
+    },
+    {
+      "system": "water4",
+      "method": "cholesky-ao",
+      "repeat": 0,
+      "warmup": true,
+      "external_wall_s": 1.444883979856968,
+      "scf_wall_s": 1.0373257715255022,
+      "pcm_total_s": 0.7499874234199524,
+      "energy_Ha": -304.1056594279272,
+      "cycles": 11,
+      "active_points": 2344,
+      "polarization_Ha": -0.09208494609226613,
+      "charge_e": -0.030327001970482492,
+      "ao_cache_bytes": 49280256,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.5372446440160275
+        },
+        {
+          "pcm_s": 0.018019884824752808
+        },
+        {
+          "pcm_s": 0.01780630834400654
+        },
+        {
+          "pcm_s": 0.01767006143927574
+        },
+        {
+          "pcm_s": 0.017680037766695023
+        },
+        {
+          "pcm_s": 0.017717784270644188
+        },
+        {
+          "pcm_s": 0.017675425857305527
+        },
+        {
+          "pcm_s": 0.017748011276125908
+        },
+        {
+          "pcm_s": 0.01766986958682537
+        },
+        {
+          "pcm_s": 0.017740340903401375
+        },
+        {
+          "pcm_s": 0.017628535628318787
+        },
+        {
+          "pcm_s": 0.017746783792972565
+        },
+        {
+          "pcm_s": 0.017639735713601112
+        }
+      ]
+    },
+    {
+      "system": "water",
+      "method": "gas",
+      "repeat": 1,
+      "warmup": false,
+      "external_wall_s": 0.42824556678533554,
+      "scf_wall_s": 0.023656947538256645,
+      "pcm_total_s": 0,
+      "energy_Ha": -76.0091160574649,
+      "cycles": 10,
+      "active_points": null,
+      "polarization_Ha": null,
+      "charge_e": null,
+      "ao_cache_bytes": null,
+      "pcm_calls": []
+    },
+    {
+      "system": "water4",
+      "method": "cholesky-ao",
+      "repeat": 1,
+      "warmup": false,
+      "external_wall_s": 1.4442601222544909,
+      "scf_wall_s": 1.0372241903096437,
+      "pcm_total_s": 0.7495344821363688,
+      "energy_Ha": -304.1056594279272,
+      "cycles": 11,
+      "active_points": 2344,
+      "polarization_Ha": -0.09208494609226613,
+      "charge_e": -0.030327001970482492,
+      "ao_cache_bytes": 49280256,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.5360511783510447
+        },
+        {
+          "pcm_s": 0.01792893186211586
+        },
+        {
+          "pcm_s": 0.017933964729309082
+        },
+        {
+          "pcm_s": 0.01778756082057953
+        },
+        {
+          "pcm_s": 0.017989806830883026
+        },
+        {
+          "pcm_s": 0.017760183662176132
+        },
+        {
+          "pcm_s": 0.017719751223921776
+        },
+        {
+          "pcm_s": 0.01770569011569023
+        },
+        {
+          "pcm_s": 0.017798520624637604
+        },
+        {
+          "pcm_s": 0.017713967710733414
+        },
+        {
+          "pcm_s": 0.01770607754588127
+        },
+        {
+          "pcm_s": 0.017721574753522873
+        },
+        {
+          "pcm_s": 0.0177172739058733
+        }
+      ]
+    },
+    {
+      "system": "water4",
+      "method": "sk-ao",
+      "repeat": 1,
+      "warmup": false,
+      "external_wall_s": 2.2591411024332047,
+      "scf_wall_s": 1.84953348711133,
+      "pcm_total_s": 1.563325572758913,
+      "energy_Ha": -304.10565942792755,
+      "cycles": 11,
+      "active_points": 2344,
+      "polarization_Ha": -0.09208494609221696,
+      "charge_e": -0.03032700197074284,
+      "ao_cache_bytes": 49280256,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.4669740553945303,
+          "cg_steps": 43,
+          "relative_residual": 8.753574290589572e-12
+        },
+        {
+          "pcm_s": 0.10712404549121857,
+          "cg_steps": 43,
+          "relative_residual": 7.527390919601242e-12
+        },
+        {
+          "pcm_s": 0.1026280876249075,
+          "cg_steps": 41,
+          "relative_residual": 3.7814105307081024e-12
+        },
+        {
+          "pcm_s": 0.09143175184726715,
+          "cg_steps": 36,
+          "relative_residual": 6.382421783594575e-12
+        },
+        {
+          "pcm_s": 0.0869278572499752,
+          "cg_steps": 34,
+          "relative_residual": 8.999888040577773e-12
+        },
+        {
+          "pcm_s": 0.0773413684219122,
+          "cg_steps": 30,
+          "relative_residual": 7.651456755376611e-12
+        },
+        {
+          "pcm_s": 0.06749598123133183,
+          "cg_steps": 26,
+          "relative_residual": 9.776015631495784e-12
+        },
+        {
+          "pcm_s": 0.10521646961569786,
+          "cg_steps": 42,
+          "relative_residual": 8.137147068911785e-12
+        },
+        {
+          "pcm_s": 0.10470650531351566,
+          "cg_steps": 42,
+          "relative_residual": 8.937681120178644e-12
+        },
+        {
+          "pcm_s": 0.09802200086414814,
+          "cg_steps": 39,
+          "relative_residual": 8.236045678944234e-12
+        },
+        {
+          "pcm_s": 0.08661669865250587,
+          "cg_steps": 34,
+          "relative_residual": 8.742407117843115e-12
+        },
+        {
+          "pcm_s": 0.08887497521936893,
+          "cg_steps": 35,
+          "relative_residual": 9.160951227455007e-12
+        },
+        {
+          "pcm_s": 0.07996577583253384,
+          "cg_steps": 31,
+          "relative_residual": 8.543765373089055e-12
+        }
+      ]
+    },
+    {
+      "system": "water4",
+      "method": "native",
+      "repeat": 1,
+      "warmup": false,
+      "external_wall_s": 20.258462956175208,
+      "scf_wall_s": 19.851229453459382,
+      "pcm_total_s": 19.5632193274796,
+      "energy_Ha": -304.1056594279276,
+      "cycles": 11,
+      "active_points": 2344,
+      "polarization_Ha": -0.09208494609226674,
+      "charge_e": -0.030327001970480494,
+      "ao_cache_bytes": null,
+      "pcm_calls": [
+        {
+          "pcm_s": 1.9100283794105053
+        },
+        {
+          "pcm_s": 1.4700265266001225
+        },
+        {
+          "pcm_s": 1.4719172548502684
+        },
+        {
+          "pcm_s": 1.4704101327806711
+        },
+        {
+          "pcm_s": 1.4753727670758963
+        },
+        {
+          "pcm_s": 1.4714133720844984
+        },
+        {
+          "pcm_s": 1.4711411446332932
+        },
+        {
+          "pcm_s": 1.4681046437472105
+        },
+        {
+          "pcm_s": 1.4709202758967876
+        },
+        {
+          "pcm_s": 1.4748162291944027
+        },
+        {
+          "pcm_s": 1.4703790061175823
+        },
+        {
+          "pcm_s": 1.468617195263505
+        },
+        {
+          "pcm_s": 1.4700723998248577
+        }
+      ]
+    },
+    {
+      "system": "water4",
+      "method": "gas",
+      "repeat": 1,
+      "warmup": false,
+      "external_wall_s": 0.6885506380349398,
+      "scf_wall_s": 0.2836623527109623,
+      "pcm_total_s": 0,
+      "energy_Ha": -304.02673399290273,
+      "cycles": 11,
+      "active_points": null,
+      "polarization_Ha": null,
+      "charge_e": null,
+      "ao_cache_bytes": null,
+      "pcm_calls": []
+    },
+    {
+      "system": "fluoride",
+      "method": "cholesky-ao",
+      "repeat": 1,
+      "warmup": false,
+      "external_wall_s": 0.4265993293374777,
+      "scf_wall_s": 0.02149101532995701,
+      "pcm_total_s": 0.007911557331681252,
+      "energy_Ha": -99.52483211524877,
+      "cycles": 7,
+      "active_points": 302,
+      "polarization_Ha": -0.17465312340310304,
+      "charge_e": 0.9787507797898221,
+      "ao_cache_bytes": 253680,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.006517859175801277
+        },
+        {
+          "pcm_s": 0.0001812465488910675
+        },
+        {
+          "pcm_s": 0.00017382390797138214
+        },
+        {
+          "pcm_s": 0.00017203576862812042
+        },
+        {
+          "pcm_s": 0.0001738034188747406
+        },
+        {
+          "pcm_s": 0.0001721493899822235
+        },
+        {
+          "pcm_s": 0.00017462670803070068
+        },
+        {
+          "pcm_s": 0.0001730695366859436
+        },
+        {
+          "pcm_s": 0.0001729428768157959
+        }
+      ]
+    },
+    {
+      "system": "fluoride",
+      "method": "sk-ao",
+      "repeat": 1,
+      "warmup": false,
+      "external_wall_s": 0.42288162000477314,
+      "scf_wall_s": 0.018800824880599976,
+      "pcm_total_s": 0.005225261673331261,
+      "energy_Ha": -99.52483211524886,
+      "cycles": 7,
+      "active_points": 302,
+      "polarization_Ha": -0.17465312340310374,
+      "charge_e": 0.9787507797898238,
+      "ao_cache_bytes": 253680,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.003823220729827881,
+          "cg_steps": 12,
+          "relative_residual": 2.844082568344523e-12
+        },
+        {
+          "pcm_s": 0.0004141610115766525,
+          "cg_steps": 12,
+          "relative_residual": 2.585748229348722e-12
+        },
+        {
+          "pcm_s": 0.0002533402293920517,
+          "cg_steps": 5,
+          "relative_residual": 8.434652886856935e-12
+        },
+        {
+          "pcm_s": 0.00012194924056529999,
+          "cg_steps": 0,
+          "relative_residual": 4.804173382034512e-12
+        },
+        {
+          "pcm_s": 0.00012304261326789856,
+          "cg_steps": 0,
+          "relative_residual": 4.761462591027552e-12
+        },
+        {
+          "pcm_s": 0.00012619048357009888,
+          "cg_steps": 0,
+          "relative_residual": 4.753782836822991e-12
+        },
+        {
+          "pcm_s": 0.00012116506695747375,
+          "cg_steps": 0,
+          "relative_residual": 4.754386297285736e-12
+        },
+        {
+          "pcm_s": 0.00012106634676456451,
+          "cg_steps": 0,
+          "relative_residual": 4.754397226929223e-12
+        },
+        {
+          "pcm_s": 0.0001211259514093399,
+          "cg_steps": 0,
+          "relative_residual": 4.754404963705766e-12
+        }
+      ]
+    },
+    {
+      "system": "fluoride",
+      "method": "native",
+      "repeat": 1,
+      "warmup": false,
+      "external_wall_s": 0.5005316529422998,
+      "scf_wall_s": 0.09278843365609646,
+      "pcm_total_s": 0.07898443937301636,
+      "energy_Ha": -99.52483211524874,
+      "cycles": 7,
+      "active_points": 302,
+      "polarization_Ha": -0.17465312340310374,
+      "charge_e": 0.9787507797898239,
+      "ao_cache_bytes": null,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.019077489152550697
+        },
+        {
+          "pcm_s": 0.0075045861303806305
+        },
+        {
+          "pcm_s": 0.0075019653886556625
+        },
+        {
+          "pcm_s": 0.007526259869337082
+        },
+        {
+          "pcm_s": 0.007483750581741333
+        },
+        {
+          "pcm_s": 0.00745982863008976
+        },
+        {
+          "pcm_s": 0.007461735978722572
+        },
+        {
+          "pcm_s": 0.007485354319214821
+        },
+        {
+          "pcm_s": 0.007483469322323799
+        }
+      ]
+    },
+    {
+      "system": "fluoride",
+      "method": "gas",
+      "repeat": 1,
+      "warmup": false,
+      "external_wall_s": 0.4163847994059324,
+      "scf_wall_s": 0.013278668746352196,
+      "pcm_total_s": 0,
+      "energy_Ha": -99.35018059763193,
+      "cycles": 7,
+      "active_points": null,
+      "polarization_Ha": null,
+      "charge_e": null,
+      "ao_cache_bytes": null,
+      "pcm_calls": []
+    },
+    {
+      "system": "formaldehyde",
+      "method": "cholesky-ao",
+      "repeat": 1,
+      "warmup": false,
+      "external_wall_s": 0.5268377270549536,
+      "scf_wall_s": 0.1200711578130722,
+      "pcm_total_s": 0.06350584886968136,
+      "energy_Ha": -113.87799752460991,
+      "cycles": 12,
+      "active_points": 736,
+      "polarization_Ha": -0.018646659731326426,
+      "charge_e": -0.022426498616803875,
+      "ao_cache_bytes": 3108864,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.04833171144127846
+        },
+        {
+          "pcm_s": 0.0012366939336061478
+        },
+        {
+          "pcm_s": 0.0012079570442438126
+        },
+        {
+          "pcm_s": 0.001181112602353096
+        },
+        {
+          "pcm_s": 0.0011695493012666702
+        },
+        {
+          "pcm_s": 0.0011560413986444473
+        },
+        {
+          "pcm_s": 0.0011501722037792206
+        },
+        {
+          "pcm_s": 0.0011374522000551224
+        },
+        {
+          "pcm_s": 0.0011666025966405869
+        },
+        {
+          "pcm_s": 0.001164223998785019
+        },
+        {
+          "pcm_s": 0.0011631697416305542
+        },
+        {
+          "pcm_s": 0.001151418313384056
+        },
+        {
+          "pcm_s": 0.0011664479970932007
+        },
+        {
+          "pcm_s": 0.001123296096920967
+        }
+      ]
+    },
+    {
+      "system": "formaldehyde",
+      "method": "sk-ao",
+      "repeat": 1,
+      "warmup": false,
+      "external_wall_s": 0.5505632013082504,
+      "scf_wall_s": 0.14387105032801628,
+      "pcm_total_s": 0.08764126151800156,
+      "energy_Ha": -113.87799752460988,
+      "cycles": 12,
+      "active_points": 736,
+      "polarization_Ha": -0.01864665973136101,
+      "charge_e": -0.022426498616735152,
+      "ao_cache_bytes": 3108864,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.03631489537656307,
+          "cg_steps": 31,
+          "relative_residual": 8.563848023998646e-12
+        },
+        {
+          "pcm_s": 0.004419706761837006,
+          "cg_steps": 31,
+          "relative_residual": 4.15372873310139e-12
+        },
+        {
+          "pcm_s": 0.004281841218471527,
+          "cg_steps": 30,
+          "relative_residual": 6.07492551433181e-12
+        },
+        {
+          "pcm_s": 0.004006426781415939,
+          "cg_steps": 28,
+          "relative_residual": 5.1891984620833935e-12
+        },
+        {
+          "pcm_s": 0.0037785395979881287,
+          "cg_steps": 26,
+          "relative_residual": 9.262458748433029e-12
+        },
+        {
+          "pcm_s": 0.003635196015238762,
+          "cg_steps": 25,
+          "relative_residual": 8.730464406985665e-12
+        },
+        {
+          "pcm_s": 0.0033958125859498978,
+          "cg_steps": 23,
+          "relative_residual": 5.472470329630727e-12
+        },
+        {
+          "pcm_s": 0.0043809786438941956,
+          "cg_steps": 31,
+          "relative_residual": 5.531215111102701e-12
+        },
+        {
+          "pcm_s": 0.004399001598358154,
+          "cg_steps": 31,
+          "relative_residual": 8.223305957576398e-12
+        },
+        {
+          "pcm_s": 0.004211191087961197,
+          "cg_steps": 30,
+          "relative_residual": 8.519371568430583e-12
+        },
+        {
+          "pcm_s": 0.003847971558570862,
+          "cg_steps": 27,
+          "relative_residual": 6.041672391920593e-12
+        },
+        {
+          "pcm_s": 0.003928354009985924,
+          "cg_steps": 28,
+          "relative_residual": 4.503647501183141e-12
+        },
+        {
+          "pcm_s": 0.0036114901304244995,
+          "cg_steps": 25,
+          "relative_residual": 8.461147942842456e-12
+        },
+        {
+          "pcm_s": 0.003429856151342392,
+          "cg_steps": 23,
+          "relative_residual": 8.306050882676319e-12
+        }
+      ]
+    },
+    {
+      "system": "formaldehyde",
+      "method": "native",
+      "repeat": 1,
+      "warmup": false,
+      "external_wall_s": 1.9206920061260462,
+      "scf_wall_s": 1.514317637309432,
+      "pcm_total_s": 1.4573300629854202,
+      "energy_Ha": -113.87799752460982,
+      "cycles": 12,
+      "active_points": 736,
+      "polarization_Ha": -0.018646659731326364,
+      "charge_e": -0.022426498616801127,
+      "ao_cache_bytes": null,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.1545160934329033
+        },
+        {
+          "pcm_s": 0.10045523941516876
+        },
+        {
+          "pcm_s": 0.09992417134344578
+        },
+        {
+          "pcm_s": 0.10009076818823814
+        },
+        {
+          "pcm_s": 0.0999066848307848
+        },
+        {
+          "pcm_s": 0.09998748824000359
+        },
+        {
+          "pcm_s": 0.10044843144714832
+        },
+        {
+          "pcm_s": 0.10022956691682339
+        },
+        {
+          "pcm_s": 0.10131494328379631
+        },
+        {
+          "pcm_s": 0.10035344213247299
+        },
+        {
+          "pcm_s": 0.10017624497413635
+        },
+        {
+          "pcm_s": 0.10014739073812962
+        },
+        {
+          "pcm_s": 0.0996180884540081
+        },
+        {
+          "pcm_s": 0.10016150958836079
+        }
+      ]
+    },
+    {
+      "system": "formaldehyde",
+      "method": "gas",
+      "repeat": 1,
+      "warmup": false,
+      "external_wall_s": 0.46125392243266106,
+      "scf_wall_s": 0.05491404980421066,
+      "pcm_total_s": 0,
+      "energy_Ha": -113.8639421959055,
+      "cycles": 12,
+      "active_points": null,
+      "polarization_Ha": null,
+      "charge_e": null,
+      "ao_cache_bytes": null,
+      "pcm_calls": []
+    },
+    {
+      "system": "water",
+      "method": "cholesky-ao",
+      "repeat": 1,
+      "warmup": false,
+      "external_wall_s": 0.4598428048193455,
+      "scf_wall_s": 0.055693626403808594,
+      "pcm_total_s": 0.03150862269103527,
+      "energy_Ha": -76.02626470876412,
+      "cycles": 10,
+      "active_points": 586,
+      "polarization_Ha": -0.01954179782611194,
+      "charge_e": -0.01306583874963621,
+      "ao_cache_bytes": 801648,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.02537107840180397
+        },
+        {
+          "pcm_s": 0.0005965400487184525
+        },
+        {
+          "pcm_s": 0.0005876310169696808
+        },
+        {
+          "pcm_s": 0.0005695968866348267
+        },
+        {
+          "pcm_s": 0.0005568265914916992
+        },
+        {
+          "pcm_s": 0.0005464721471071243
+        },
+        {
+          "pcm_s": 0.0005515888333320618
+        },
+        {
+          "pcm_s": 0.00054926797747612
+        },
+        {
+          "pcm_s": 0.0005491506308317184
+        },
+        {
+          "pcm_s": 0.0005429983139038086
+        },
+        {
+          "pcm_s": 0.0005477108061313629
+        },
+        {
+          "pcm_s": 0.0005397610366344452
+        }
+      ]
+    },
+    {
+      "system": "water",
+      "method": "sk-ao",
+      "repeat": 1,
+      "warmup": false,
+      "external_wall_s": 0.4705979824066162,
+      "scf_wall_s": 0.06406019069254398,
+      "pcm_total_s": 0.04001378454267979,
+      "energy_Ha": -76.0262647087641,
+      "cycles": 10,
+      "active_points": 586,
+      "polarization_Ha": -0.01954179782611504,
+      "charge_e": -0.013065838749612119,
+      "ao_cache_bytes": 801648,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.015024205669760704,
+          "cg_steps": 30,
+          "relative_residual": 3.3894912847233686e-12
+        },
+        {
+          "pcm_s": 0.0025914479047060013,
+          "cg_steps": 29,
+          "relative_residual": 3.5197002895961276e-12
+        },
+        {
+          "pcm_s": 0.0024927686899900436,
+          "cg_steps": 28,
+          "relative_residual": 3.655892287035155e-12
+        },
+        {
+          "pcm_s": 0.0021705590188503265,
+          "cg_steps": 24,
+          "relative_residual": 8.484073819964735e-12
+        },
+        {
+          "pcm_s": 0.0020953919738531113,
+          "cg_steps": 23,
+          "relative_residual": 8.20060013491219e-12
+        },
+        {
+          "pcm_s": 0.0018596947193145752,
+          "cg_steps": 20,
+          "relative_residual": 9.213767837610066e-12
+        },
+        {
+          "pcm_s": 0.0017870217561721802,
+          "cg_steps": 19,
+          "relative_residual": 6.8033067014853936e-12
+        },
+        {
+          "pcm_s": 0.00266086682677269,
+          "cg_steps": 30,
+          "relative_residual": 2.5856984720896604e-12
+        },
+        {
+          "pcm_s": 0.0025606416165828705,
+          "cg_steps": 29,
+          "relative_residual": 9.647576360523037e-12
+        },
+        {
+          "pcm_s": 0.0024890564382076263,
+          "cg_steps": 28,
+          "relative_residual": 5.578729685441502e-12
+        },
+        {
+          "pcm_s": 0.002103937789797783,
+          "cg_steps": 23,
+          "relative_residual": 3.693640780520149e-12
+        },
+        {
+          "pcm_s": 0.002178192138671875,
+          "cg_steps": 24,
+          "relative_residual": 7.925262560166348e-12
+        }
+      ]
+    },
+    {
+      "system": "water",
+      "method": "native",
+      "repeat": 1,
+      "warmup": false,
+      "external_wall_s": 0.8725315183401108,
+      "scf_wall_s": 0.46546316519379616,
+      "pcm_total_s": 0.44079271890223026,
+      "energy_Ha": -76.02626470876409,
+      "cycles": 10,
+      "active_points": 586,
+      "polarization_Ha": -0.019541797826111915,
+      "charge_e": -0.013065838749636682,
+      "ao_cache_bytes": null,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.07379835657775402
+        },
+        {
+          "pcm_s": 0.03349561244249344
+        },
+        {
+          "pcm_s": 0.03356722928583622
+        },
+        {
+          "pcm_s": 0.03352481313049793
+        },
+        {
+          "pcm_s": 0.03355690278112888
+        },
+        {
+          "pcm_s": 0.03319183364510536
+        },
+        {
+          "pcm_s": 0.033121271058917046
+        },
+        {
+          "pcm_s": 0.03310370817780495
+        },
+        {
+          "pcm_s": 0.03332243487238884
+        },
+        {
+          "pcm_s": 0.03347873128950596
+        },
+        {
+          "pcm_s": 0.033202094957232475
+        },
+        {
+          "pcm_s": 0.03342973068356514
+        }
+      ]
+    },
+    {
+      "system": "water",
+      "method": "sk-ao",
+      "repeat": 2,
+      "warmup": false,
+      "external_wall_s": 0.4695864114910364,
+      "scf_wall_s": 0.06415193527936935,
+      "pcm_total_s": 0.03994582034647465,
+      "energy_Ha": -76.0262647087641,
+      "cycles": 10,
+      "active_points": 586,
+      "polarization_Ha": -0.01954179782611504,
+      "charge_e": -0.013065838749612119,
+      "ao_cache_bytes": 801648,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.014982478693127632,
+          "cg_steps": 30,
+          "relative_residual": 3.3894912847233686e-12
+        },
+        {
+          "pcm_s": 0.0025737956166267395,
+          "cg_steps": 29,
+          "relative_residual": 3.5197002895961276e-12
+        },
+        {
+          "pcm_s": 0.002498287707567215,
+          "cg_steps": 28,
+          "relative_residual": 3.655892287035155e-12
+        },
+        {
+          "pcm_s": 0.002174103632569313,
+          "cg_steps": 24,
+          "relative_residual": 8.484073819964735e-12
+        },
+        {
+          "pcm_s": 0.0020966418087482452,
+          "cg_steps": 23,
+          "relative_residual": 8.20060013491219e-12
+        },
+        {
+          "pcm_s": 0.001868903636932373,
+          "cg_steps": 20,
+          "relative_residual": 9.213767837610066e-12
+        },
+        {
+          "pcm_s": 0.0017847679555416107,
+          "cg_steps": 19,
+          "relative_residual": 6.8033067014853936e-12
+        },
+        {
+          "pcm_s": 0.002641180530190468,
+          "cg_steps": 30,
+          "relative_residual": 2.5856984720896604e-12
+        },
+        {
+          "pcm_s": 0.002563741058111191,
+          "cg_steps": 29,
+          "relative_residual": 9.647576360523037e-12
+        },
+        {
+          "pcm_s": 0.002489319071173668,
+          "cg_steps": 28,
+          "relative_residual": 5.578729685441502e-12
+        },
+        {
+          "pcm_s": 0.002099372446537018,
+          "cg_steps": 23,
+          "relative_residual": 3.693640780520149e-12
+        },
+        {
+          "pcm_s": 0.0021732281893491745,
+          "cg_steps": 24,
+          "relative_residual": 7.925262560166348e-12
+        }
+      ]
+    },
+    {
+      "system": "water",
+      "method": "cholesky-ao",
+      "repeat": 2,
+      "warmup": false,
+      "external_wall_s": 0.4605353772640228,
+      "scf_wall_s": 0.055687861517071724,
+      "pcm_total_s": 0.03153096139431,
+      "energy_Ha": -76.02626470876412,
+      "cycles": 10,
+      "active_points": 586,
+      "polarization_Ha": -0.01954179782611194,
+      "charge_e": -0.01306583874963621,
+      "ao_cache_bytes": 801648,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.025318987667560577
+        },
+        {
+          "pcm_s": 0.0005954504013061523
+        },
+        {
+          "pcm_s": 0.0005911588668823242
+        },
+        {
+          "pcm_s": 0.0005839485675096512
+        },
+        {
+          "pcm_s": 0.000573672354221344
+        },
+        {
+          "pcm_s": 0.0005540084093809128
+        },
+        {
+          "pcm_s": 0.0005540754646062851
+        },
+        {
+          "pcm_s": 0.0005524549633264542
+        },
+        {
+          "pcm_s": 0.0005507785826921463
+        },
+        {
+          "pcm_s": 0.0005567595362663269
+        },
+        {
+          "pcm_s": 0.0005548261106014252
+        },
+        {
+          "pcm_s": 0.000544840469956398
+        }
+      ]
+    },
+    {
+      "system": "formaldehyde",
+      "method": "gas",
+      "repeat": 2,
+      "warmup": false,
+      "external_wall_s": 0.4596248287707567,
+      "scf_wall_s": 0.05484633706510067,
+      "pcm_total_s": 0,
+      "energy_Ha": -113.8639421959055,
+      "cycles": 12,
+      "active_points": null,
+      "polarization_Ha": null,
+      "charge_e": null,
+      "ao_cache_bytes": null,
+      "pcm_calls": []
+    },
+    {
+      "system": "formaldehyde",
+      "method": "native",
+      "repeat": 2,
+      "warmup": false,
+      "external_wall_s": 1.9243207685649395,
+      "scf_wall_s": 1.5186094995588064,
+      "pcm_total_s": 1.4614923689514399,
+      "energy_Ha": -113.87799752460982,
+      "cycles": 12,
+      "active_points": 736,
+      "polarization_Ha": -0.018646659731326364,
+      "charge_e": -0.022426498616801127,
+      "ao_cache_bytes": null,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.15510751120746136
+        },
+        {
+          "pcm_s": 0.10017257370054722
+        },
+        {
+          "pcm_s": 0.10051104240119457
+        },
+        {
+          "pcm_s": 0.09997849725186825
+        },
+        {
+          "pcm_s": 0.10029559955000877
+        },
+        {
+          "pcm_s": 0.10102858953177929
+        },
+        {
+          "pcm_s": 0.10029206424951553
+        },
+        {
+          "pcm_s": 0.0999546404927969
+        },
+        {
+          "pcm_s": 0.10078342631459236
+        },
+        {
+          "pcm_s": 0.10104664787650108
+        },
+        {
+          "pcm_s": 0.09990081563591957
+        },
+        {
+          "pcm_s": 0.10047941654920578
+        },
+        {
+          "pcm_s": 0.10120465606451035
+        },
+        {
+          "pcm_s": 0.10073688812553883
+        }
+      ]
+    },
+    {
+      "system": "formaldehyde",
+      "method": "sk-ao",
+      "repeat": 2,
+      "warmup": false,
+      "external_wall_s": 0.5494602527469397,
+      "scf_wall_s": 0.14349646121263504,
+      "pcm_total_s": 0.08749622292816639,
+      "energy_Ha": -113.87799752460988,
+      "cycles": 12,
+      "active_points": 736,
+      "polarization_Ha": -0.01864665973136101,
+      "charge_e": -0.022426498616735152,
+      "ao_cache_bytes": 3108864,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.03631605952978134,
+          "cg_steps": 31,
+          "relative_residual": 8.563848023998646e-12
+        },
+        {
+          "pcm_s": 0.004392854869365692,
+          "cg_steps": 31,
+          "relative_residual": 4.15372873310139e-12
+        },
+        {
+          "pcm_s": 0.004267361015081406,
+          "cg_steps": 30,
+          "relative_residual": 6.07492551433181e-12
+        },
+        {
+          "pcm_s": 0.0039922501891851425,
+          "cg_steps": 28,
+          "relative_residual": 5.1891984620833935e-12
+        },
+        {
+          "pcm_s": 0.00375291146337986,
+          "cg_steps": 26,
+          "relative_residual": 9.262458748433029e-12
+        },
+        {
+          "pcm_s": 0.003628592938184738,
+          "cg_steps": 25,
+          "relative_residual": 8.730464406985665e-12
+        },
+        {
+          "pcm_s": 0.0033772308379411697,
+          "cg_steps": 23,
+          "relative_residual": 5.472470329630727e-12
+        },
+        {
+          "pcm_s": 0.004350548610091209,
+          "cg_steps": 31,
+          "relative_residual": 5.531215111102701e-12
+        },
+        {
+          "pcm_s": 0.004347912967205048,
+          "cg_steps": 31,
+          "relative_residual": 8.223305957576398e-12
+        },
+        {
+          "pcm_s": 0.0042251721024513245,
+          "cg_steps": 30,
+          "relative_residual": 8.519371568430583e-12
+        },
+        {
+          "pcm_s": 0.0038687866181135178,
+          "cg_steps": 27,
+          "relative_residual": 6.041672391920593e-12
+        },
+        {
+          "pcm_s": 0.003984879702329636,
+          "cg_steps": 28,
+          "relative_residual": 4.503647501183141e-12
+        },
+        {
+          "pcm_s": 0.0036268457770347595,
+          "cg_steps": 25,
+          "relative_residual": 8.461147942842456e-12
+        },
+        {
+          "pcm_s": 0.0033648163080215454,
+          "cg_steps": 23,
+          "relative_residual": 8.306050882676319e-12
+        }
+      ]
+    },
+    {
+      "system": "formaldehyde",
+      "method": "cholesky-ao",
+      "repeat": 2,
+      "warmup": false,
+      "external_wall_s": 0.5268487129360437,
+      "scf_wall_s": 0.11947685107588768,
+      "pcm_total_s": 0.06267468631267548,
+      "energy_Ha": -113.87799752460991,
+      "cycles": 12,
+      "active_points": 736,
+      "polarization_Ha": -0.018646659731326426,
+      "charge_e": -0.022426498616803875,
+      "ao_cache_bytes": 3108864,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.04740244336426258
+        },
+        {
+          "pcm_s": 0.0012215916067361832
+        },
+        {
+          "pcm_s": 0.0012173280119895935
+        },
+        {
+          "pcm_s": 0.001171572133898735
+        },
+        {
+          "pcm_s": 0.0011683125048875809
+        },
+        {
+          "pcm_s": 0.001183200627565384
+        },
+        {
+          "pcm_s": 0.0011525098234415054
+        },
+        {
+          "pcm_s": 0.0011698193848133087
+        },
+        {
+          "pcm_s": 0.0011773593723773956
+        },
+        {
+          "pcm_s": 0.0011701006442308426
+        },
+        {
+          "pcm_s": 0.001165861263871193
+        },
+        {
+          "pcm_s": 0.0011635050177574158
+        },
+        {
+          "pcm_s": 0.0011557713150978088
+        },
+        {
+          "pcm_s": 0.0011553112417459488
+        }
+      ]
+    },
+    {
+      "system": "fluoride",
+      "method": "gas",
+      "repeat": 2,
+      "warmup": false,
+      "external_wall_s": 0.4165723528712988,
+      "scf_wall_s": 0.013293132185935974,
+      "pcm_total_s": 0,
+      "energy_Ha": -99.35018059763193,
+      "cycles": 7,
+      "active_points": null,
+      "polarization_Ha": null,
+      "charge_e": null,
+      "ao_cache_bytes": null,
+      "pcm_calls": []
+    },
+    {
+      "system": "fluoride",
+      "method": "native",
+      "repeat": 2,
+      "warmup": false,
+      "external_wall_s": 0.5005449187010527,
+      "scf_wall_s": 0.09286290034651756,
+      "pcm_total_s": 0.0790582038462162,
+      "energy_Ha": -99.52483211524874,
+      "cycles": 7,
+      "active_points": 302,
+      "polarization_Ha": -0.17465312340310374,
+      "charge_e": 0.9787507797898239,
+      "ao_cache_bytes": null,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.019114453345537186
+        },
+        {
+          "pcm_s": 0.007499082013964653
+        },
+        {
+          "pcm_s": 0.007478758692741394
+        },
+        {
+          "pcm_s": 0.007499370723962784
+        },
+        {
+          "pcm_s": 0.0074884723871946335
+        },
+        {
+          "pcm_s": 0.007509533315896988
+        },
+        {
+          "pcm_s": 0.007492680102586746
+        },
+        {
+          "pcm_s": 0.007482143118977547
+        },
+        {
+          "pcm_s": 0.007493710145354271
+        }
+      ]
+    },
+    {
+      "system": "fluoride",
+      "method": "sk-ao",
+      "repeat": 2,
+      "warmup": false,
+      "external_wall_s": 0.4227035567164421,
+      "scf_wall_s": 0.018744822591543198,
+      "pcm_total_s": 0.005213713273406029,
+      "energy_Ha": -99.52483211524886,
+      "cycles": 7,
+      "active_points": 302,
+      "polarization_Ha": -0.17465312340310374,
+      "charge_e": 0.9787507797898238,
+      "ao_cache_bytes": 253680,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.003826625645160675,
+          "cg_steps": 12,
+          "relative_residual": 2.844082568344523e-12
+        },
+        {
+          "pcm_s": 0.00040934421122074127,
+          "cg_steps": 12,
+          "relative_residual": 2.585748229348722e-12
+        },
+        {
+          "pcm_s": 0.00025189295411109924,
+          "cg_steps": 5,
+          "relative_residual": 8.434652886856935e-12
+        },
+        {
+          "pcm_s": 0.0001198016107082367,
+          "cg_steps": 0,
+          "relative_residual": 4.804173382034512e-12
+        },
+        {
+          "pcm_s": 0.0001255478709936142,
+          "cg_steps": 0,
+          "relative_residual": 4.761462591027552e-12
+        },
+        {
+          "pcm_s": 0.00012079812586307526,
+          "cg_steps": 0,
+          "relative_residual": 4.753782836822991e-12
+        },
+        {
+          "pcm_s": 0.00011897087097167969,
+          "cg_steps": 0,
+          "relative_residual": 4.754386297285736e-12
+        },
+        {
+          "pcm_s": 0.00012080185115337372,
+          "cg_steps": 0,
+          "relative_residual": 4.754397226929223e-12
+        },
+        {
+          "pcm_s": 0.00011993013322353363,
+          "cg_steps": 0,
+          "relative_residual": 4.754404963705766e-12
+        }
+      ]
+    },
+    {
+      "system": "fluoride",
+      "method": "cholesky-ao",
+      "repeat": 2,
+      "warmup": false,
+      "external_wall_s": 0.425511009991169,
+      "scf_wall_s": 0.021391043439507484,
+      "pcm_total_s": 0.007878422737121582,
+      "energy_Ha": -99.52483211524877,
+      "cycles": 7,
+      "active_points": 302,
+      "polarization_Ha": -0.17465312340310304,
+      "charge_e": 0.9787507797898221,
+      "ao_cache_bytes": 253680,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.006470128893852234
+        },
+        {
+          "pcm_s": 0.00018901564180850983
+        },
+        {
+          "pcm_s": 0.0001758374273777008
+        },
+        {
+          "pcm_s": 0.0001732856035232544
+        },
+        {
+          "pcm_s": 0.0001794174313545227
+        },
+        {
+          "pcm_s": 0.0001751631498336792
+        },
+        {
+          "pcm_s": 0.00017141178250312805
+        },
+        {
+          "pcm_s": 0.00017223134636878967
+        },
+        {
+          "pcm_s": 0.0001719314604997635
+        }
+      ]
+    },
+    {
+      "system": "water4",
+      "method": "gas",
+      "repeat": 2,
+      "warmup": false,
+      "external_wall_s": 0.7143480852246284,
+      "scf_wall_s": 0.29386418126523495,
+      "pcm_total_s": 0,
+      "energy_Ha": -304.02673399290273,
+      "cycles": 11,
+      "active_points": null,
+      "polarization_Ha": null,
+      "charge_e": null,
+      "ao_cache_bytes": null,
+      "pcm_calls": []
+    },
+    {
+      "system": "water4",
+      "method": "native",
+      "repeat": 2,
+      "warmup": false,
+      "external_wall_s": 20.257124545052648,
+      "scf_wall_s": 19.847316352650523,
+      "pcm_total_s": 19.55865809507668,
+      "energy_Ha": -304.1056594279276,
+      "cycles": 11,
+      "active_points": 2344,
+      "polarization_Ha": -0.09208494609226674,
+      "charge_e": -0.030327001970480494,
+      "ao_cache_bytes": null,
+      "pcm_calls": [
+        {
+          "pcm_s": 1.9091724082827568
+        },
+        {
+          "pcm_s": 1.4688535407185555
+        },
+        {
+          "pcm_s": 1.4684571605175734
+        },
+        {
+          "pcm_s": 1.4695155806839466
+        },
+        {
+          "pcm_s": 1.4694329239428043
+        },
+        {
+          "pcm_s": 1.4685414154082537
+        },
+        {
+          "pcm_s": 1.4696783553808928
+        },
+        {
+          "pcm_s": 1.4704555328935385
+        },
+        {
+          "pcm_s": 1.4821911286562681
+        },
+        {
+          "pcm_s": 1.4697793442755938
+        },
+        {
+          "pcm_s": 1.470405712723732
+        },
+        {
+          "pcm_s": 1.4706547427922487
+        },
+        {
+          "pcm_s": 1.4715202488005161
+        }
+      ]
+    },
+    {
+      "system": "water4",
+      "method": "sk-ao",
+      "repeat": 2,
+      "warmup": false,
+      "external_wall_s": 2.253121219575405,
+      "scf_wall_s": 1.8433063626289368,
+      "pcm_total_s": 1.5562340579926968,
+      "energy_Ha": -304.10565942792755,
+      "cycles": 11,
+      "active_points": 2344,
+      "polarization_Ha": -0.09208494609221696,
+      "charge_e": -0.03032700197074284,
+      "ao_cache_bytes": 49280256,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.4636920429766178,
+          "cg_steps": 43,
+          "relative_residual": 8.753574290589572e-12
+        },
+        {
+          "pcm_s": 0.10763784497976303,
+          "cg_steps": 43,
+          "relative_residual": 7.527390919601242e-12
+        },
+        {
+          "pcm_s": 0.1021714024245739,
+          "cg_steps": 41,
+          "relative_residual": 3.7814105307081024e-12
+        },
+        {
+          "pcm_s": 0.09143325872719288,
+          "cg_steps": 36,
+          "relative_residual": 6.382421783594575e-12
+        },
+        {
+          "pcm_s": 0.08637670613825321,
+          "cg_steps": 34,
+          "relative_residual": 8.999888040577773e-12
+        },
+        {
+          "pcm_s": 0.07691358774900436,
+          "cg_steps": 30,
+          "relative_residual": 7.651456755376611e-12
+        },
+        {
+          "pcm_s": 0.06778264977037907,
+          "cg_steps": 26,
+          "relative_residual": 9.776015631495784e-12
+        },
+        {
+          "pcm_s": 0.10437172465026379,
+          "cg_steps": 42,
+          "relative_residual": 8.137147068911785e-12
+        },
+        {
+          "pcm_s": 0.10520457290112972,
+          "cg_steps": 42,
+          "relative_residual": 8.937681120178644e-12
+        },
+        {
+          "pcm_s": 0.09693625010550022,
+          "cg_steps": 39,
+          "relative_residual": 8.236045678944234e-12
+        },
+        {
+          "pcm_s": 0.08656574226915836,
+          "cg_steps": 34,
+          "relative_residual": 8.742407117843115e-12
+        },
+        {
+          "pcm_s": 0.08866387791931629,
+          "cg_steps": 35,
+          "relative_residual": 9.160951227455007e-12
+        },
+        {
+          "pcm_s": 0.07848439738154411,
+          "cg_steps": 31,
+          "relative_residual": 8.543765373089055e-12
+        }
+      ]
+    },
+    {
+      "system": "water4",
+      "method": "cholesky-ao",
+      "repeat": 2,
+      "warmup": false,
+      "external_wall_s": 1.4439469669014215,
+      "scf_wall_s": 1.035184022039175,
+      "pcm_total_s": 0.7472980953752995,
+      "energy_Ha": -304.1056594279272,
+      "cycles": 11,
+      "active_points": 2344,
+      "polarization_Ha": -0.09208494609226613,
+      "charge_e": -0.030327001970482492,
+      "ao_cache_bytes": 49280256,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.5339896883815527
+        },
+        {
+          "pcm_s": 0.017827589064836502
+        },
+        {
+          "pcm_s": 0.01767224259674549
+        },
+        {
+          "pcm_s": 0.01766079291701317
+        },
+        {
+          "pcm_s": 0.01767413504421711
+        },
+        {
+          "pcm_s": 0.01791446842253208
+        },
+        {
+          "pcm_s": 0.018098775297403336
+        },
+        {
+          "pcm_s": 0.01794336549937725
+        },
+        {
+          "pcm_s": 0.017711708322167397
+        },
+        {
+          "pcm_s": 0.01768120564520359
+        },
+        {
+          "pcm_s": 0.017749687656760216
+        },
+        {
+          "pcm_s": 0.017695529386401176
+        },
+        {
+          "pcm_s": 0.01767890714108944
+        }
+      ]
+    },
+    {
+      "system": "water",
+      "method": "gas",
+      "repeat": 2,
+      "warmup": false,
+      "external_wall_s": 0.4291002470999956,
+      "scf_wall_s": 0.023782869800925255,
+      "pcm_total_s": 0,
+      "energy_Ha": -76.0091160574649,
+      "cycles": 10,
+      "active_points": null,
+      "polarization_Ha": null,
+      "charge_e": null,
+      "ao_cache_bytes": null,
+      "pcm_calls": []
+    },
+    {
+      "system": "water",
+      "method": "native",
+      "repeat": 2,
+      "warmup": false,
+      "external_wall_s": 0.8714939691126347,
+      "scf_wall_s": 0.4654244501143694,
+      "pcm_total_s": 0.4407319091260433,
+      "energy_Ha": -76.02626470876409,
+      "cycles": 10,
+      "active_points": 586,
+      "polarization_Ha": -0.019541797826111915,
+      "charge_e": -0.013065838749636682,
+      "ao_cache_bytes": null,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.07380390353500843
+        },
+        {
+          "pcm_s": 0.03380928561091423
+        },
+        {
+          "pcm_s": 0.03332212753593922
+        },
+        {
+          "pcm_s": 0.03327393904328346
+        },
+        {
+          "pcm_s": 0.03324800543487072
+        },
+        {
+          "pcm_s": 0.03332323953509331
+        },
+        {
+          "pcm_s": 0.03311370313167572
+        },
+        {
+          "pcm_s": 0.03317670524120331
+        },
+        {
+          "pcm_s": 0.03361288830637932
+        },
+        {
+          "pcm_s": 0.03328838013112545
+        },
+        {
+          "pcm_s": 0.033337971195578575
+        },
+        {
+          "pcm_s": 0.03342176042497158
+        }
+      ]
+    },
+    {
+      "system": "water",
+      "method": "sk-ao",
+      "repeat": 3,
+      "warmup": false,
+      "external_wall_s": 0.46931388415396214,
+      "scf_wall_s": 0.06407156772911549,
+      "pcm_total_s": 0.03999331779778004,
+      "energy_Ha": -76.0262647087641,
+      "cycles": 10,
+      "active_points": 586,
+      "polarization_Ha": -0.01954179782611504,
+      "charge_e": -0.013065838749612119,
+      "ao_cache_bytes": 801648,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.01500200666487217,
+          "cg_steps": 30,
+          "relative_residual": 3.3894912847233686e-12
+        },
+        {
+          "pcm_s": 0.002582145854830742,
+          "cg_steps": 29,
+          "relative_residual": 3.5197002895961276e-12
+        },
+        {
+          "pcm_s": 0.0024995077401399612,
+          "cg_steps": 28,
+          "relative_residual": 3.655892287035155e-12
+        },
+        {
+          "pcm_s": 0.002174295485019684,
+          "cg_steps": 24,
+          "relative_residual": 8.484073819964735e-12
+        },
+        {
+          "pcm_s": 0.0020973552018404007,
+          "cg_steps": 23,
+          "relative_residual": 8.20060013491219e-12
+        },
+        {
+          "pcm_s": 0.0018632300198078156,
+          "cg_steps": 20,
+          "relative_residual": 9.213767837610066e-12
+        },
+        {
+          "pcm_s": 0.0017874129116535187,
+          "cg_steps": 19,
+          "relative_residual": 6.8033067014853936e-12
+        },
+        {
+          "pcm_s": 0.002650253474712372,
+          "cg_steps": 30,
+          "relative_residual": 2.5856984720896604e-12
+        },
+        {
+          "pcm_s": 0.002564024180173874,
+          "cg_steps": 29,
+          "relative_residual": 9.647576360523037e-12
+        },
+        {
+          "pcm_s": 0.0024914760142564774,
+          "cg_steps": 28,
+          "relative_residual": 5.578729685441502e-12
+        },
+        {
+          "pcm_s": 0.0021021664142608643,
+          "cg_steps": 23,
+          "relative_residual": 3.693640780520149e-12
+        },
+        {
+          "pcm_s": 0.002179443836212158,
+          "cg_steps": 24,
+          "relative_residual": 7.925262560166348e-12
+        }
+      ]
+    },
+    {
+      "system": "water",
+      "method": "native",
+      "repeat": 3,
+      "warmup": false,
+      "external_wall_s": 0.8728797975927591,
+      "scf_wall_s": 0.4661579206585884,
+      "pcm_total_s": 0.4412987567484379,
+      "energy_Ha": -76.02626470876409,
+      "cycles": 10,
+      "active_points": 586,
+      "polarization_Ha": -0.019541797826111915,
+      "charge_e": -0.013065838749636682,
+      "ao_cache_bytes": null,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.07346208021044731
+        },
+        {
+          "pcm_s": 0.033558910712599754
+        },
+        {
+          "pcm_s": 0.03355640359222889
+        },
+        {
+          "pcm_s": 0.03364004008471966
+        },
+        {
+          "pcm_s": 0.03367929719388485
+        },
+        {
+          "pcm_s": 0.033110661432147026
+        },
+        {
+          "pcm_s": 0.03318921476602554
+        },
+        {
+          "pcm_s": 0.03344949893653393
+        },
+        {
+          "pcm_s": 0.03342435508966446
+        },
+        {
+          "pcm_s": 0.0333304014056921
+        },
+        {
+          "pcm_s": 0.03346838429570198
+        },
+        {
+          "pcm_s": 0.03342950902879238
+        }
+      ]
+    },
+    {
+      "system": "water",
+      "method": "gas",
+      "repeat": 3,
+      "warmup": false,
+      "external_wall_s": 0.42917535826563835,
+      "scf_wall_s": 0.02371819317340851,
+      "pcm_total_s": 0,
+      "energy_Ha": -76.0091160574649,
+      "cycles": 10,
+      "active_points": null,
+      "polarization_Ha": null,
+      "charge_e": null,
+      "ao_cache_bytes": null,
+      "pcm_calls": []
+    },
+    {
+      "system": "water4",
+      "method": "cholesky-ao",
+      "repeat": 3,
+      "warmup": false,
+      "external_wall_s": 1.4529110211879015,
+      "scf_wall_s": 1.0448972042649984,
+      "pcm_total_s": 0.7554882988333702,
+      "energy_Ha": -304.1056594279272,
+      "cycles": 11,
+      "active_points": 2344,
+      "polarization_Ha": -0.09208494609226613,
+      "charge_e": -0.030327001970482492,
+      "ao_cache_bytes": 49280256,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.5409919004887342
+        },
+        {
+          "pcm_s": 0.018105285242199898
+        },
+        {
+          "pcm_s": 0.018105804920196533
+        },
+        {
+          "pcm_s": 0.018082667142152786
+        },
+        {
+          "pcm_s": 0.017742013558745384
+        },
+        {
+          "pcm_s": 0.017694955691695213
+        },
+        {
+          "pcm_s": 0.0177251398563385
+        },
+        {
+          "pcm_s": 0.017881399020552635
+        },
+        {
+          "pcm_s": 0.017963526770472527
+        },
+        {
+          "pcm_s": 0.017830781638622284
+        },
+        {
+          "pcm_s": 0.017968015745282173
+        },
+        {
+          "pcm_s": 0.017697913572192192
+        },
+        {
+          "pcm_s": 0.017698895186185837
+        }
+      ]
+    },
+    {
+      "system": "water4",
+      "method": "sk-ao",
+      "repeat": 3,
+      "warmup": false,
+      "external_wall_s": 2.2583520002663136,
+      "scf_wall_s": 1.8479303270578384,
+      "pcm_total_s": 1.5602175407111645,
+      "energy_Ha": -304.10565942792755,
+      "cycles": 11,
+      "active_points": 2344,
+      "polarization_Ha": -0.09208494609221696,
+      "charge_e": -0.03032700197074284,
+      "ao_cache_bytes": 49280256,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.46467908658087254,
+          "cg_steps": 43,
+          "relative_residual": 8.753574290589572e-12
+        },
+        {
+          "pcm_s": 0.10753844678401947,
+          "cg_steps": 43,
+          "relative_residual": 7.527390919601242e-12
+        },
+        {
+          "pcm_s": 0.10331537388265133,
+          "cg_steps": 41,
+          "relative_residual": 3.7814105307081024e-12
+        },
+        {
+          "pcm_s": 0.09106956608593464,
+          "cg_steps": 36,
+          "relative_residual": 6.382421783594575e-12
+        },
+        {
+          "pcm_s": 0.08677743934094906,
+          "cg_steps": 34,
+          "relative_residual": 8.999888040577773e-12
+        },
+        {
+          "pcm_s": 0.07699198089540005,
+          "cg_steps": 30,
+          "relative_residual": 7.651456755376611e-12
+        },
+        {
+          "pcm_s": 0.06837108731269836,
+          "cg_steps": 26,
+          "relative_residual": 9.776015631495784e-12
+        },
+        {
+          "pcm_s": 0.10484506003558636,
+          "cg_steps": 42,
+          "relative_residual": 8.137147068911785e-12
+        },
+        {
+          "pcm_s": 0.10490445233881474,
+          "cg_steps": 42,
+          "relative_residual": 8.937681120178644e-12
+        },
+        {
+          "pcm_s": 0.09800205193459988,
+          "cg_steps": 39,
+          "relative_residual": 8.236045678944234e-12
+        },
+        {
+          "pcm_s": 0.08574665524065495,
+          "cg_steps": 34,
+          "relative_residual": 8.742407117843115e-12
+        },
+        {
+          "pcm_s": 0.08853296004235744,
+          "cg_steps": 35,
+          "relative_residual": 9.160951227455007e-12
+        },
+        {
+          "pcm_s": 0.07944338023662567,
+          "cg_steps": 31,
+          "relative_residual": 8.543765373089055e-12
+        }
+      ]
+    },
+    {
+      "system": "water4",
+      "method": "native",
+      "repeat": 3,
+      "warmup": false,
+      "external_wall_s": 20.367863917723298,
+      "scf_wall_s": 19.959161279723048,
+      "pcm_total_s": 19.67054500617087,
+      "energy_Ha": -304.1056594279276,
+      "cycles": 11,
+      "active_points": 2344,
+      "polarization_Ha": -0.09208494609226674,
+      "charge_e": -0.030327001970480494,
+      "ao_cache_bytes": null,
+      "pcm_calls": [
+        {
+          "pcm_s": 1.9213443137705326
+        },
+        {
+          "pcm_s": 1.4783180691301823
+        },
+        {
+          "pcm_s": 1.4751914236694574
+        },
+        {
+          "pcm_s": 1.4831003434956074
+        },
+        {
+          "pcm_s": 1.4796749595552683
+        },
+        {
+          "pcm_s": 1.4790244400501251
+        },
+        {
+          "pcm_s": 1.4751894231885672
+        },
+        {
+          "pcm_s": 1.477936988696456
+        },
+        {
+          "pcm_s": 1.477577805519104
+        },
+        {
+          "pcm_s": 1.4767577555030584
+        },
+        {
+          "pcm_s": 1.4766248986124992
+        },
+        {
+          "pcm_s": 1.4908625092357397
+        },
+        {
+          "pcm_s": 1.4789420757442713
+        }
+      ]
+    },
+    {
+      "system": "water4",
+      "method": "gas",
+      "repeat": 3,
+      "warmup": false,
+      "external_wall_s": 0.6886775195598602,
+      "scf_wall_s": 0.283007375895977,
+      "pcm_total_s": 0,
+      "energy_Ha": -304.02673399290273,
+      "cycles": 11,
+      "active_points": null,
+      "polarization_Ha": null,
+      "charge_e": null,
+      "ao_cache_bytes": null,
+      "pcm_calls": []
+    },
+    {
+      "system": "fluoride",
+      "method": "cholesky-ao",
+      "repeat": 3,
+      "warmup": false,
+      "external_wall_s": 0.42785657569766045,
+      "scf_wall_s": 0.021476706489920616,
+      "pcm_total_s": 0.007959622889757156,
+      "energy_Ha": -99.52483211524877,
+      "cycles": 7,
+      "active_points": 302,
+      "polarization_Ha": -0.17465312340310304,
+      "charge_e": 0.9787507797898221,
+      "ao_cache_bytes": 253680,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.006543625146150589
+        },
+        {
+          "pcm_s": 0.00019200332462787628
+        },
+        {
+          "pcm_s": 0.00017667002975940704
+        },
+        {
+          "pcm_s": 0.00017362646758556366
+        },
+        {
+          "pcm_s": 0.00017379969358444214
+        },
+        {
+          "pcm_s": 0.0001780819147825241
+        },
+        {
+          "pcm_s": 0.000171612948179245
+        },
+        {
+          "pcm_s": 0.00017219223082065582
+        },
+        {
+          "pcm_s": 0.00017801113426685333
+        }
+      ]
+    },
+    {
+      "system": "fluoride",
+      "method": "sk-ao",
+      "repeat": 3,
+      "warmup": false,
+      "external_wall_s": 0.42449186369776726,
+      "scf_wall_s": 0.01883646845817566,
+      "pcm_total_s": 0.005208658054471016,
+      "energy_Ha": -99.52483211524886,
+      "cycles": 7,
+      "active_points": 302,
+      "polarization_Ha": -0.17465312340310374,
+      "charge_e": 0.9787507797898238,
+      "ao_cache_bytes": 253680,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.00382099486887455,
+          "cg_steps": 12,
+          "relative_residual": 2.844082568344523e-12
+        },
+        {
+          "pcm_s": 0.00040834955871105194,
+          "cg_steps": 12,
+          "relative_residual": 2.585748229348722e-12
+        },
+        {
+          "pcm_s": 0.0002529118210077286,
+          "cg_steps": 5,
+          "relative_residual": 8.434652886856935e-12
+        },
+        {
+          "pcm_s": 0.00012156926095485687,
+          "cg_steps": 0,
+          "relative_residual": 4.804173382034512e-12
+        },
+        {
+          "pcm_s": 0.00012237951159477234,
+          "cg_steps": 0,
+          "relative_residual": 4.761462591027552e-12
+        },
+        {
+          "pcm_s": 0.00012097321450710297,
+          "cg_steps": 0,
+          "relative_residual": 4.753782836822991e-12
+        },
+        {
+          "pcm_s": 0.00012081116437911987,
+          "cg_steps": 0,
+          "relative_residual": 4.754386297285736e-12
+        },
+        {
+          "pcm_s": 0.00012020952999591827,
+          "cg_steps": 0,
+          "relative_residual": 4.754397226929223e-12
+        },
+        {
+          "pcm_s": 0.00012045912444591522,
+          "cg_steps": 0,
+          "relative_residual": 4.754404963705766e-12
+        }
+      ]
+    },
+    {
+      "system": "fluoride",
+      "method": "native",
+      "repeat": 3,
+      "warmup": false,
+      "external_wall_s": 0.49878137931227684,
+      "scf_wall_s": 0.09300814755260944,
+      "pcm_total_s": 0.07930252887308598,
+      "energy_Ha": -99.52483211524874,
+      "cycles": 7,
+      "active_points": 302,
+      "polarization_Ha": -0.17465312340310374,
+      "charge_e": 0.9787507797898239,
+      "ao_cache_bytes": null,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.019055867567658424
+        },
+        {
+          "pcm_s": 0.007541699334979057
+        },
+        {
+          "pcm_s": 0.007523011416196823
+        },
+        {
+          "pcm_s": 0.007539665326476097
+        },
+        {
+          "pcm_s": 0.007534980773925781
+        },
+        {
+          "pcm_s": 0.007489277049899101
+        },
+        {
+          "pcm_s": 0.007546830922365189
+        },
+        {
+          "pcm_s": 0.00752677209675312
+        },
+        {
+          "pcm_s": 0.007544424384832382
+        }
+      ]
+    },
+    {
+      "system": "fluoride",
+      "method": "gas",
+      "repeat": 3,
+      "warmup": false,
+      "external_wall_s": 0.41851906664669514,
+      "scf_wall_s": 0.013326147571206093,
+      "pcm_total_s": 0,
+      "energy_Ha": -99.35018059763193,
+      "cycles": 7,
+      "active_points": null,
+      "polarization_Ha": null,
+      "charge_e": null,
+      "ao_cache_bytes": null,
+      "pcm_calls": []
+    },
+    {
+      "system": "formaldehyde",
+      "method": "cholesky-ao",
+      "repeat": 3,
+      "warmup": false,
+      "external_wall_s": 0.5254341289401054,
+      "scf_wall_s": 0.1194289643317461,
+      "pcm_total_s": 0.06276505440473557,
+      "energy_Ha": -113.87799752460991,
+      "cycles": 12,
+      "active_points": 736,
+      "polarization_Ha": -0.018646659731326426,
+      "charge_e": -0.022426498616803875,
+      "ao_cache_bytes": 3108864,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.04754375293850899
+        },
+        {
+          "pcm_s": 0.0012317206710577011
+        },
+        {
+          "pcm_s": 0.0012363400310277939
+        },
+        {
+          "pcm_s": 0.0011691655963659286
+        },
+        {
+          "pcm_s": 0.0011588316410779953
+        },
+        {
+          "pcm_s": 0.0011562705039978027
+        },
+        {
+          "pcm_s": 0.0011419840157032013
+        },
+        {
+          "pcm_s": 0.0011456701904535294
+        },
+        {
+          "pcm_s": 0.0011658836156129837
+        },
+        {
+          "pcm_s": 0.0011847242712974548
+        },
+        {
+          "pcm_s": 0.0011625047773122787
+        },
+        {
+          "pcm_s": 0.0011535771191120148
+        },
+        {
+          "pcm_s": 0.001143740490078926
+        },
+        {
+          "pcm_s": 0.0011708885431289673
+        }
+      ]
+    },
+    {
+      "system": "formaldehyde",
+      "method": "sk-ao",
+      "repeat": 3,
+      "warmup": false,
+      "external_wall_s": 0.5520228855311871,
+      "scf_wall_s": 0.14374922029674053,
+      "pcm_total_s": 0.08748605288565159,
+      "energy_Ha": -113.87799752460988,
+      "cycles": 12,
+      "active_points": 736,
+      "polarization_Ha": -0.01864665973136101,
+      "charge_e": -0.022426498616735152,
+      "ao_cache_bytes": 3108864,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.03630720265209675,
+          "cg_steps": 31,
+          "relative_residual": 8.563848023998646e-12
+        },
+        {
+          "pcm_s": 0.004412880167365074,
+          "cg_steps": 31,
+          "relative_residual": 4.15372873310139e-12
+        },
+        {
+          "pcm_s": 0.004275728017091751,
+          "cg_steps": 30,
+          "relative_residual": 6.07492551433181e-12
+        },
+        {
+          "pcm_s": 0.0040008556097745895,
+          "cg_steps": 28,
+          "relative_residual": 5.1891984620833935e-12
+        },
+        {
+          "pcm_s": 0.0037530437111854553,
+          "cg_steps": 26,
+          "relative_residual": 9.262458748433029e-12
+        },
+        {
+          "pcm_s": 0.003619203343987465,
+          "cg_steps": 25,
+          "relative_residual": 8.730464406985665e-12
+        },
+        {
+          "pcm_s": 0.003388555720448494,
+          "cg_steps": 23,
+          "relative_residual": 5.472470329630727e-12
+        },
+        {
+          "pcm_s": 0.004360327497124672,
+          "cg_steps": 31,
+          "relative_residual": 5.531215111102701e-12
+        },
+        {
+          "pcm_s": 0.004345716908574104,
+          "cg_steps": 31,
+          "relative_residual": 8.223305957576398e-12
+        },
+        {
+          "pcm_s": 0.0042864419519901276,
+          "cg_steps": 30,
+          "relative_residual": 8.519371568430583e-12
+        },
+        {
+          "pcm_s": 0.003907591104507446,
+          "cg_steps": 27,
+          "relative_residual": 6.041672391920593e-12
+        },
+        {
+          "pcm_s": 0.003915902227163315,
+          "cg_steps": 28,
+          "relative_residual": 4.503647501183141e-12
+        },
+        {
+          "pcm_s": 0.0035434123128652573,
+          "cg_steps": 25,
+          "relative_residual": 8.461147942842456e-12
+        },
+        {
+          "pcm_s": 0.003369191661477089,
+          "cg_steps": 23,
+          "relative_residual": 8.306050882676319e-12
+        }
+      ]
+    },
+    {
+      "system": "formaldehyde",
+      "method": "native",
+      "repeat": 3,
+      "warmup": false,
+      "external_wall_s": 1.9256674870848656,
+      "scf_wall_s": 1.5188785679638386,
+      "pcm_total_s": 1.461576797068119,
+      "energy_Ha": -113.87799752460982,
+      "cycles": 12,
+      "active_points": 736,
+      "polarization_Ha": -0.018646659731326364,
+      "charge_e": -0.022426498616801127,
+      "ao_cache_bytes": null,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.15417205356061459
+        },
+        {
+          "pcm_s": 0.1001372542232275
+        },
+        {
+          "pcm_s": 0.10111258737742901
+        },
+        {
+          "pcm_s": 0.10127810388803482
+        },
+        {
+          "pcm_s": 0.1001528836786747
+        },
+        {
+          "pcm_s": 0.1001033578068018
+        },
+        {
+          "pcm_s": 0.0997171401977539
+        },
+        {
+          "pcm_s": 0.10106837190687656
+        },
+        {
+          "pcm_s": 0.10047467611730099
+        },
+        {
+          "pcm_s": 0.10069537535309792
+        },
+        {
+          "pcm_s": 0.10034174099564552
+        },
+        {
+          "pcm_s": 0.10077992081642151
+        },
+        {
+          "pcm_s": 0.10069491155445576
+        },
+        {
+          "pcm_s": 0.10084841959178448
+        }
+      ]
+    },
+    {
+      "system": "formaldehyde",
+      "method": "gas",
+      "repeat": 3,
+      "warmup": false,
+      "external_wall_s": 0.46025066263973713,
+      "scf_wall_s": 0.05501016043126583,
+      "pcm_total_s": 0,
+      "energy_Ha": -113.8639421959055,
+      "cycles": 12,
+      "active_points": null,
+      "polarization_Ha": null,
+      "charge_e": null,
+      "ao_cache_bytes": null,
+      "pcm_calls": []
+    },
+    {
+      "system": "water",
+      "method": "cholesky-ao",
+      "repeat": 3,
+      "warmup": false,
+      "external_wall_s": 0.46069009602069855,
+      "scf_wall_s": 0.05567249283194542,
+      "pcm_total_s": 0.031454047188162804,
+      "energy_Ha": -76.02626470876412,
+      "cycles": 10,
+      "active_points": 586,
+      "polarization_Ha": -0.01954179782611194,
+      "charge_e": -0.01306583874963621,
+      "ao_cache_bytes": 801648,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.025449300184845924
+        },
+        {
+          "pcm_s": 0.0005757864564657211
+        },
+        {
+          "pcm_s": 0.0005718320608139038
+        },
+        {
+          "pcm_s": 0.0005530808120965958
+        },
+        {
+          "pcm_s": 0.000543743371963501
+        },
+        {
+          "pcm_s": 0.0005232151597738266
+        },
+        {
+          "pcm_s": 0.0005453284829854965
+        },
+        {
+          "pcm_s": 0.0005347225815057755
+        },
+        {
+          "pcm_s": 0.0005478896200656891
+        },
+        {
+          "pcm_s": 0.0005428455770015717
+        },
+        {
+          "pcm_s": 0.0005344469100236893
+        },
+        {
+          "pcm_s": 0.000531855970621109
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+$molecule
+0 1
+C  0.00000000  0.00000000  0.00000000
+O  0.00000000  0.00000000  1.21000000
+H  0.93800000  0.00000000 -0.59200000
+H -0.93800000  0.00000000 -0.59200000
+$end
+
+$rem
+ JOBTYPE SP
+ METHOD HF
+ BASIS 6-31G(d)
+ PURECART 1111
+ SCF_CONVERGENCE 10
+ THRESH 14
+ SYMMETRY FALSE
+ SYM_IGNORE TRUE
+ SOLVENT_METHOD PCM
+$end
+
+$pcm
+ Theory CPCM
+ Method SWIG
+ Solver Inversion
+ HeavyPoints 302
+ HPoints 302
+ Radii Read
+ VdwScale 1.0
+ SASradius 0.0
+ SwitchThresh 16
+$end
+
+$solvent
+ Dielectric 78.3553
+$end
+
+$van_der_waals
+1
+1 1.200
+6 1.700
+8 1.520
+$end

@@ -1,0 +1,64 @@
+{
+  "pyscf": "2.14.0",
+  "dielectric": 78.3553,
+  "grid_points_per_atom": 302,
+  "units": "hartree",
+  "rows": [
+    {
+      "system": "water",
+      "probe": "gaussian",
+      "total_Eh": -76.02626470876406,
+      "E_sol_Eh": -0.019541799206090612,
+      "surface_points": 586
+    },
+    {
+      "system": "water",
+      "probe": "point",
+      "total_Eh": -76.02630654100031,
+      "E_sol_Eh": -0.01959340339661793,
+      "surface_points": 586
+    },
+    {
+      "system": "formaldehyde",
+      "probe": "gaussian",
+      "total_Eh": -113.87799752460982,
+      "E_sol_Eh": -0.018646660038215888,
+      "surface_points": 736
+    },
+    {
+      "system": "formaldehyde",
+      "probe": "point",
+      "total_Eh": -113.87801652855087,
+      "E_sol_Eh": -0.01868071120814117,
+      "surface_points": 736
+    },
+    {
+      "system": "fluoride",
+      "probe": "gaussian",
+      "total_Eh": -99.5248321152488,
+      "E_sol_Eh": -0.174653123403103,
+      "surface_points": 302
+    },
+    {
+      "system": "fluoride",
+      "probe": "point",
+      "total_Eh": -99.52496275649938,
+      "E_sol_Eh": -0.1747836346189612,
+      "surface_points": 302
+    },
+    {
+      "system": "water4",
+      "probe": "gaussian",
+      "total_Eh": -304.10565942792704,
+      "E_sol_Eh": -0.0920849496066668,
+      "surface_points": 2344
+    },
+    {
+      "system": "water4",
+      "probe": "point",
+      "total_Eh": -304.105828464331,
+      "E_sol_Eh": -0.09230080066295926,
+      "surface_points": 2344
+    }
+  ]
+}

@@ -212,6 +212,7 @@ if(NOT TARGET KokkosFFT::fft)
 endif()
 
 set(_LIBSOLVENT_SOURCES
+  src/surface_cpcm.cpp
   src/cosmo_charge_equilibrium.cpp
   src/cosmo_family_query.cpp
   src/cpu.cpp
@@ -291,7 +292,8 @@ if(LIBSOLVENT_BUILD_PYTHON)
                 GIT_TAG a2e59f0e7065404b44dfe92a28aca47ba1378dc4
                 OPTIONS "PYBIND11_TEST OFF")
   pybind11_add_module(_libsolvent MODULE python/libsolvent_bindings.cpp
-                                         python/hessian_work_bindings.cpp)
+                                         python/hessian_work_bindings.cpp
+                                         python/surface_cpcm_bindings.cpp)
   target_compile_definitions(_libsolvent PRIVATE SOLVENTKERNALS_VERSION="${PROJECT_VERSION}")
   target_link_libraries(_libsolvent PRIVATE libsolvent::libsolvent)
   target_compile_features(_libsolvent PRIVATE cxx_std_20)
@@ -301,7 +303,7 @@ if(LIBSOLVENT_BUILD_PYTHON)
   set_target_properties(_libsolvent PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY "${_LIBSOLVENT_PYTHON_BUILD_DIR}"
     RUNTIME_OUTPUT_DIRECTORY "${_LIBSOLVENT_PYTHON_BUILD_DIR}")
-  foreach(_module __init__.py pyscf_pcm.py)
+  foreach(_module __init__.py pyscf_pcm.py pyscf_surface.py)
     configure_file("python/solventkernals/${_module}"
                    "${CMAKE_CURRENT_BINARY_DIR}/python/solventkernals/${_module}" COPYONLY)
   endforeach()
@@ -318,7 +320,7 @@ if(LIBSOLVENT_BUILD_TESTS AND BUILD_TESTING)
     add_test(NAME SolventKernals.${contract} COMMAND SolventKernals_${contract})
   endforeach()
   if(NOT LIBSOLVENT_CUDA_RISM_ONLY)
-    foreach(contract IN ITEMS swig_operator oz_real_fft swig_reciprocal oz_stencil_transport swig_cosmo_energy_bound cosmo_response_family cosmo_charge_equilibrium oz_linear_response)
+    foreach(contract IN ITEMS swig_operator oz_real_fft swig_reciprocal oz_stencil_transport swig_cosmo_energy_bound surface_cpcm cosmo_response_family cosmo_charge_equilibrium oz_linear_response)
       add_executable(SolventKernals_${contract} tests/${contract}.cpp)
       target_link_libraries(SolventKernals_${contract} PRIVATE SolventKernals::SolventKernals)
       add_test(NAME SolventKernals.${contract} COMMAND SolventKernals_${contract})
@@ -333,6 +335,10 @@ if(LIBSOLVENT_BUILD_TESTS AND BUILD_TESTING)
         COMMAND "${CMAKE_COMMAND}" -E env "PYTHONPATH=${CMAKE_CURRENT_BINARY_DIR}/python"
                 "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/${contract}.py")
     endforeach()
+    add_test(NAME SolventKernals.python.pyscf_surface
+      COMMAND "${CMAKE_COMMAND}" -E env "PYTHONPATH=${CMAKE_CURRENT_BINARY_DIR}/python"
+              "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/pyscf_surface.py")
+    set_tests_properties(SolventKernals.python.pyscf_surface PROPERTIES SKIP_RETURN_CODE 77)
   endif()
   add_executable(SolventKernals_contract tests/kernel_contract.cpp)
   target_link_libraries(SolventKernals_contract PRIVATE SolventKernals::SolventKernals)
@@ -365,6 +371,7 @@ endif()
 
 if(LIBSOLVENT_BUILD_PYTHON)
   install(FILES python/solventkernals/__init__.py python/solventkernals/pyscf_pcm.py
+                python/solventkernals/pyscf_surface.py
           DESTINATION "${CMAKE_INSTALL_LIBDIR}/python/solventkernals")
   install(TARGETS _libsolvent
           LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}/python/libsolvent"

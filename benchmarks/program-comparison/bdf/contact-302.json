@@ -1,0 +1,44 @@
+{
+  "pyscf": "2.14.0",
+  "dielectric": 78.3553,
+  "grid_points_per_atom": 302,
+  "units": "hartree",
+  "rows": [
+    {
+      "system": "water",
+      "probe": "contact",
+      "total_Eh": -76.0262649955807,
+      "E_sol_Eh": -0.019542145442284976,
+      "surface_points": 586,
+      "max_abs_nuclear_probe_difference_Eh_per_e": 1.7763568394002505e-15,
+      "max_abs_electronic_probe_difference_at_this_density_Eh_per_e": 2.3209863955209187e-06
+    },
+    {
+      "system": "formaldehyde",
+      "probe": "contact",
+      "total_Eh": -113.87799765324014,
+      "E_sol_Eh": -0.01864688218889163,
+      "surface_points": 736,
+      "max_abs_nuclear_probe_difference_Eh_per_e": 2.6645352591003757e-15,
+      "max_abs_electronic_probe_difference_at_this_density_Eh_per_e": 4.046522716016909e-06
+    },
+    {
+      "system": "fluoride",
+      "probe": "contact",
+      "total_Eh": -99.52483375173725,
+      "E_sol_Eh": -0.17465475841304245,
+      "surface_points": 302,
+      "max_abs_nuclear_probe_difference_Eh_per_e": 1.3322676295501878e-15,
+      "max_abs_electronic_probe_difference_at_this_density_Eh_per_e": 1.9205116412734924e-06
+    },
+    {
+      "system": "water4",
+      "probe": "contact",
+      "total_Eh": -304.10566059175267,
+      "E_sol_Eh": -0.092086396323486,
+      "surface_points": 2344,
+      "max_abs_nuclear_probe_difference_Eh_per_e": 4.440892098500626e-15,
+      "max_abs_electronic_probe_difference_at_this_density_Eh_per_e": 2.323166120810072e-06
+    }
+  ]
+}

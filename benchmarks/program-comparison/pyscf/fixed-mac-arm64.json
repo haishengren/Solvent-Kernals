@@ -1,0 +1,809 @@
+{
+  "scope": "single-worker CPU, matched fixed surface, real SCF potential trajectory",
+  "cases": [
+    {
+      "case": "water",
+      "nodes": 586,
+      "scf_rhs": 12,
+      "traces": {
+        "native": [
+          {
+            "setup_s": 0.012431584007572383,
+            "trajectory_s": 0.03444904100615531,
+            "total_s": 0.046880625013727695,
+            "charge_error_final_e": 0.0,
+            "cg_steps": []
+          },
+          {
+            "setup_s": 0.012299667054321617,
+            "trajectory_s": 0.03422404098091647,
+            "total_s": 0.04652370803523809,
+            "charge_error_final_e": 0.0,
+            "cg_steps": []
+          },
+          {
+            "setup_s": 0.013315082993358374,
+            "trajectory_s": 0.03414858301403001,
+            "total_s": 0.04746366600738838,
+            "charge_error_final_e": 0.0,
+            "cg_steps": []
+          }
+        ],
+        "sk": [
+          {
+            "setup_s": 0.0009145829826593399,
+            "trajectory_s": 0.0315620829933323,
+            "total_s": 0.032476665975991637,
+            "charge_error_final_e": 4.657535208202335e-13,
+            "cg_steps": [
+              30,
+              29,
+              28,
+              25,
+              23,
+              20,
+              19,
+              30,
+              29,
+              27,
+              23,
+              23
+            ]
+          },
+          {
+            "setup_s": 0.0009412079816684127,
+            "trajectory_s": 0.03242725000018254,
+            "total_s": 0.03336845798185095,
+            "charge_error_final_e": 4.657535208202335e-13,
+            "cg_steps": [
+              30,
+              29,
+              28,
+              25,
+              23,
+              20,
+              19,
+              30,
+              29,
+              27,
+              23,
+              23
+            ]
+          },
+          {
+            "setup_s": 0.0009662079974077642,
+            "trajectory_s": 0.031166542030405253,
+            "total_s": 0.03213275002781302,
+            "charge_error_final_e": 4.657535208202335e-13,
+            "cg_steps": [
+              30,
+              29,
+              28,
+              25,
+              23,
+              20,
+              19,
+              30,
+              29,
+              27,
+              23,
+              23
+            ]
+          }
+        ],
+        "cholesky": [
+          {
+            "setup_s": 0.004233292012941092,
+            "trajectory_s": 0.00266941700829193,
+            "total_s": 0.006902709021233022,
+            "charge_error_final_e": 3.5561831257524545e-17,
+            "cg_steps": []
+          },
+          {
+            "setup_s": 0.004224874952342361,
+            "trajectory_s": 0.003898459021002054,
+            "total_s": 0.008123333973344415,
+            "charge_error_final_e": 3.5561831257524545e-17,
+            "cg_steps": []
+          },
+          {
+            "setup_s": 0.004174333007540554,
+            "trajectory_s": 0.002621792024001479,
+            "total_s": 0.006796125031542033,
+            "charge_error_final_e": 3.5561831257524545e-17,
+            "cg_steps": []
+          }
+        ],
+        "sk-no-history": [
+          {
+            "setup_s": 0.0009765000431798398,
+            "trajectory_s": 0.035400957975070924,
+            "total_s": 0.03637745801825076,
+            "charge_error_final_e": 2.0654886221521673e-13,
+            "cg_steps": [
+              30,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29
+            ]
+          },
+          {
+            "setup_s": 0.0010323749738745391,
+            "trajectory_s": 0.036977750016376376,
+            "total_s": 0.038010124990250915,
+            "charge_error_final_e": 2.0654886221521673e-13,
+            "cg_steps": [
+              30,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29
+            ]
+          },
+          {
+            "setup_s": 0.000979208038188517,
+            "trajectory_s": 0.03506199998082593,
+            "total_s": 0.03604120801901445,
+            "charge_error_final_e": 2.0654886221521673e-13,
+            "cg_steps": [
+              30,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29,
+              29
+            ]
+          }
+        ]
+      },
+      "solvent_charge_fixed_density_Linf_e": 3.394167000410342e-13,
+      "charge_vs_direct_fixed_vB_Linf_e": 3.3941501952766684e-13,
+      "converged_comparisons": {
+        "sk": {
+          "q": 4.696488423855394e-13,
+          "ao_reaction": 2.2565282975506307e-14,
+          "dm": 5.809218319391367e-14,
+          "v": 3.419486915845482e-14
+        },
+        "cholesky": {
+          "q": 3.430415673744136e-16,
+          "ao_reaction": 4.3368086899420177e-16,
+          "dm": 1.4876988529977098e-14,
+          "v": 2.220446049250313e-15
+        }
+      },
+      "density_pair": "A=gas RHF; B=equilibrium native solvated RHF; fixed common SWIG surface",
+      "electron_number_difference": -2.914335439641036e-16,
+      "rms_dV_Ha_e": 0.007852625670002202,
+      "max_dV_Ha_e": 0.014996371752233006,
+      "A_frozen_at_B_relaxation_Ha": 0.00032878519068241935,
+      "B_frozen_at_A_relaxation_Ha": 0.0003287851906102826,
+      "independent_quadratic_Ha": 0.0003287851906463505,
+      "directional_gap_Ha": 7.213674102501955e-14
+    },
+    {
+      "case": "formaldehyde",
+      "nodes": 736,
+      "scf_rhs": 14,
+      "traces": {
+        "native": [
+          {
+            "setup_s": 0.02002829097909853,
+            "trajectory_s": 0.05132420902373269,
+            "total_s": 0.07135250000283122,
+            "charge_error_final_e": 0.0,
+            "cg_steps": []
+          },
+          {
+            "setup_s": 0.018845416023395956,
+            "trajectory_s": 0.04949754197150469,
+            "total_s": 0.06834295799490064,
+            "charge_error_final_e": 0.0,
+            "cg_steps": []
+          },
+          {
+            "setup_s": 0.01877587498165667,
+            "trajectory_s": 0.05123079102486372,
+            "total_s": 0.07000666600652039,
+            "charge_error_final_e": 0.0,
+            "cg_steps": []
+          }
+        ],
+        "sk": [
+          {
+            "setup_s": 0.0014729590038768947,
+            "trajectory_s": 0.06403545802459121,
+            "total_s": 0.0655084170284681,
+            "charge_error_final_e": 2.8293144736790676e-13,
+            "cg_steps": [
+              31,
+              31,
+              31,
+              27,
+              27,
+              25,
+              23,
+              31,
+              32,
+              30,
+              28,
+              28,
+              26,
+              23
+            ]
+          },
+          {
+            "setup_s": 0.0013855000142939389,
+            "trajectory_s": 0.06344720802735537,
+            "total_s": 0.06483270804164931,
+            "charge_error_final_e": 2.8293144736790676e-13,
+            "cg_steps": [
+              31,
+              31,
+              31,
+              27,
+              27,
+              25,
+              23,
+              31,
+              32,
+              30,
+              28,
+              28,
+              26,
+              23
+            ]
+          },
+          {
+            "setup_s": 0.0013402909971773624,
+            "trajectory_s": 0.06441225000889972,
+            "total_s": 0.06575254100607708,
+            "charge_error_final_e": 2.8293144736790676e-13,
+            "cg_steps": [
+              31,
+              31,
+              31,
+              27,
+              27,
+              25,
+              23,
+              31,
+              32,
+              30,
+              28,
+              28,
+              26,
+              23
+            ]
+          }
+        ],
+        "cholesky": [
+          {
+            "setup_s": 0.005901916010770947,
+            "trajectory_s": 0.007016209012363106,
+            "total_s": 0.012918125023134053,
+            "charge_error_final_e": 2.42861286636753e-17,
+            "cg_steps": []
+          },
+          {
+            "setup_s": 0.005850750021636486,
+            "trajectory_s": 0.00697395799215883,
+            "total_s": 0.012824708013795316,
+            "charge_error_final_e": 2.42861286636753e-17,
+            "cg_steps": []
+          },
+          {
+            "setup_s": 0.005933291045948863,
+            "trajectory_s": 0.007080916955601424,
+            "total_s": 0.013014208001550287,
+            "charge_error_final_e": 2.42861286636753e-17,
+            "cg_steps": []
+          }
+        ],
+        "sk-no-history": [
+          {
+            "setup_s": 0.0014180829748511314,
+            "trajectory_s": 0.06947858398780227,
+            "total_s": 0.0708966669626534,
+            "charge_error_final_e": 1.3138795607048337e-13,
+            "cg_steps": [
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31
+            ]
+          },
+          {
+            "setup_s": 0.0014070000033825636,
+            "trajectory_s": 0.06992220797110349,
+            "total_s": 0.07132920797448605,
+            "charge_error_final_e": 1.3138795607048337e-13,
+            "cg_steps": [
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31
+            ]
+          },
+          {
+            "setup_s": 0.001446415961254388,
+            "trajectory_s": 0.07034433400258422,
+            "total_s": 0.07179074996383861,
+            "charge_error_final_e": 1.3138795607048337e-13,
+            "cg_steps": [
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31
+            ]
+          }
+        ]
+      },
+      "solvent_charge_fixed_density_Linf_e": 3.1491497777536015e-13,
+      "charge_vs_direct_fixed_vB_Linf_e": 3.149130262114497e-13,
+      "converged_comparisons": {
+        "sk": {
+          "q": 2.870065296534108e-13,
+          "ao_reaction": 1.3238058649904686e-13,
+          "dm": 3.198552533945076e-13,
+          "v": 6.750155989720952e-14
+        },
+        "cholesky": {
+          "q": 6.303551430830723e-16,
+          "ao_reaction": 5.967448757360216e-16,
+          "dm": 1.1868284133242923e-13,
+          "v": 4.440892098500626e-15
+        }
+      },
+      "density_pair": "A=gas RHF; B=equilibrium native solvated RHF; fixed common SWIG surface",
+      "electron_number_difference": 1.4016565685892601e-15,
+      "rms_dV_Ha_e": 0.014325905938803837,
+      "max_dV_Ha_e": 0.02469169305800456,
+      "A_frozen_at_B_relaxation_Ha": 0.0011793890032352587,
+      "B_frozen_at_A_relaxation_Ha": 0.0011793890032271975,
+      "independent_quadratic_Ha": 0.0011793890032312279,
+      "directional_gap_Ha": 8.061259992864223e-15
+    },
+    {
+      "case": "fluoride",
+      "nodes": 302,
+      "scf_rhs": 9,
+      "traces": {
+        "native": [
+          {
+            "setup_s": 0.003409917000681162,
+            "trajectory_s": 0.005855750001501292,
+            "total_s": 0.009265667002182454,
+            "charge_error_final_e": 0.0,
+            "cg_steps": []
+          },
+          {
+            "setup_s": 0.003230125003028661,
+            "trajectory_s": 0.00580275000538677,
+            "total_s": 0.00903287500841543,
+            "charge_error_final_e": 0.0,
+            "cg_steps": []
+          },
+          {
+            "setup_s": 0.0032493750331923366,
+            "trajectory_s": 0.005844666971825063,
+            "total_s": 0.0090940420050174,
+            "charge_error_final_e": 0.0,
+            "cg_steps": []
+          }
+        ],
+        "sk": [
+          {
+            "setup_s": 0.00032866705441847444,
+            "trajectory_s": 0.0011208749492652714,
+            "total_s": 0.0014495420036837459,
+            "charge_error_final_e": 6.643049825505454e-13,
+            "cg_steps": [
+              12,
+              12,
+              5,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "setup_s": 0.0003040839801542461,
+            "trajectory_s": 0.001194374985061586,
+            "total_s": 0.001498458965215832,
+            "charge_error_final_e": 6.643049825505454e-13,
+            "cg_steps": [
+              12,
+              12,
+              5,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "setup_s": 0.0003001669538207352,
+            "trajectory_s": 0.0011385830002836883,
+            "total_s": 0.0014387499541044235,
+            "charge_error_final_e": 6.643049825505454e-13,
+            "cg_steps": [
+              12,
+              12,
+              5,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "cholesky": [
+          {
+            "setup_s": 0.0011067080195061862,
+            "trajectory_s": 0.0006173339788801968,
+            "total_s": 0.001724041998386383,
+            "charge_error_final_e": 3.957337929572091e-17,
+            "cg_steps": []
+          },
+          {
+            "setup_s": 0.001038749993313104,
+            "trajectory_s": 0.0005822910461574793,
+            "total_s": 0.0016210410394705832,
+            "charge_error_final_e": 3.957337929572091e-17,
+            "cg_steps": []
+          },
+          {
+            "setup_s": 0.0011252499534748495,
+            "trajectory_s": 0.000612083007581532,
+            "total_s": 0.0017373329610563815,
+            "charge_error_final_e": 3.957337929572091e-17,
+            "cg_steps": []
+          }
+        ],
+        "sk-no-history": [
+          {
+            "setup_s": 0.0003121249610558152,
+            "trajectory_s": 0.0032808330142870545,
+            "total_s": 0.0035929579753428698,
+            "charge_error_final_e": 2.0050627824730327e-13,
+            "cg_steps": [
+              12,
+              12,
+              12,
+              12,
+              12,
+              12,
+              12,
+              12,
+              12
+            ]
+          },
+          {
+            "setup_s": 0.00030220800545066595,
+            "trajectory_s": 0.003281624987721443,
+            "total_s": 0.003583832993172109,
+            "charge_error_final_e": 2.0050627824730327e-13,
+            "cg_steps": [
+              12,
+              12,
+              12,
+              12,
+              12,
+              12,
+              12,
+              12,
+              12
+            ]
+          },
+          {
+            "setup_s": 0.00032708299113437533,
+            "trajectory_s": 0.0033185419742949307,
+            "total_s": 0.003645624965429306,
+            "charge_error_final_e": 2.0050627824730327e-13,
+            "cg_steps": [
+              12,
+              12,
+              12,
+              12,
+              12,
+              12,
+              12,
+              12,
+              12
+            ]
+          }
+        ]
+      },
+      "solvent_charge_fixed_density_Linf_e": 5.565435265419971e-13,
+      "charge_vs_direct_fixed_vB_Linf_e": 5.565266129881064e-13,
+      "converged_comparisons": {
+        "sk": {
+          "q": 6.684657168076757e-13,
+          "ao_reaction": 6.327641984162766e-13,
+          "dm": 4.1286489681483687e-13,
+          "v": 2.078337502098293e-13
+        },
+        "cholesky": {
+          "q": 2.714842239903703e-16,
+          "ao_reaction": 2.220446049250313e-15,
+          "dm": 2.1094237467877974e-15,
+          "v": 2.6645352591003757e-15
+        }
+      },
+      "density_pair": "A=gas RHF; B=equilibrium native solvated RHF; fixed common SWIG surface",
+      "electron_number_difference": 4.201608679033075e-15,
+      "rms_dV_Ha_e": 3.278998328391743e-06,
+      "max_dV_Ha_e": 3.2927627264811576e-06,
+      "A_frozen_at_B_relaxation_Ha": 1.4773876566565036e-11,
+      "B_frozen_at_A_relaxation_Ha": 1.4773432477355186e-11,
+      "independent_quadratic_Ha": 1.477364440834804e-11,
+      "directional_gap_Ha": 4.440892098500626e-16
+    },
+    {
+      "case": "water4",
+      "nodes": 2344,
+      "scf_rhs": 13,
+      "traces": {
+        "native": [
+          {
+            "setup_s": 0.20689200004562736,
+            "trajectory_s": 1.0893945829593576,
+            "total_s": 1.296286583004985,
+            "charge_error_final_e": 0.0,
+            "cg_steps": []
+          },
+          {
+            "setup_s": 0.22331233299337327,
+            "trajectory_s": 1.092265999992378,
+            "total_s": 1.3155783329857513,
+            "charge_error_final_e": 0.0,
+            "cg_steps": []
+          },
+          {
+            "setup_s": 0.17027233296539634,
+            "trajectory_s": 1.084688125003595,
+            "total_s": 1.2549604579689912,
+            "charge_error_final_e": 0.0,
+            "cg_steps": []
+          }
+        ],
+        "sk": [
+          {
+            "setup_s": 0.012061999994330108,
+            "trajectory_s": 0.765313417010475,
+            "total_s": 0.7773754170048051,
+            "charge_error_final_e": 3.256526992512221e-13,
+            "cg_steps": [
+              43,
+              42,
+              41,
+              35,
+              35,
+              31,
+              27,
+              42,
+              42,
+              39,
+              35,
+              35,
+              31
+            ]
+          },
+          {
+            "setup_s": 0.011821499967481941,
+            "trajectory_s": 0.7631133340182714,
+            "total_s": 0.7749348339857534,
+            "charge_error_final_e": 3.256526992512221e-13,
+            "cg_steps": [
+              43,
+              42,
+              41,
+              35,
+              35,
+              31,
+              27,
+              42,
+              42,
+              39,
+              35,
+              35,
+              31
+            ]
+          },
+          {
+            "setup_s": 0.011662625009194016,
+            "trajectory_s": 0.7593952500028536,
+            "total_s": 0.7710578750120476,
+            "charge_error_final_e": 3.256526992512221e-13,
+            "cg_steps": [
+              43,
+              42,
+              41,
+              35,
+              35,
+              31,
+              27,
+              42,
+              42,
+              39,
+              35,
+              35,
+              31
+            ]
+          }
+        ],
+        "cholesky": [
+          {
+            "setup_s": 0.06934920896310359,
+            "trajectory_s": 0.15415916603524238,
+            "total_s": 0.22350837499834597,
+            "charge_error_final_e": 6.982261990806649e-17,
+            "cg_steps": []
+          },
+          {
+            "setup_s": 0.07346304203383625,
+            "trajectory_s": 0.09777041600318626,
+            "total_s": 0.1712334580370225,
+            "charge_error_final_e": 6.982261990806649e-17,
+            "cg_steps": []
+          },
+          {
+            "setup_s": 0.06748808402335271,
+            "trajectory_s": 0.11720304097980261,
+            "total_s": 0.18469112500315532,
+            "charge_error_final_e": 6.982261990806649e-17,
+            "cg_steps": []
+          }
+        ],
+        "sk-no-history": [
+          {
+            "setup_s": 0.011837875004857779,
+            "trajectory_s": 0.8784980840282515,
+            "total_s": 0.8903359590331092,
+            "charge_error_final_e": 1.2367992914541492e-13,
+            "cg_steps": [
+              43,
+              42,
+              42,
+              43,
+              43,
+              43,
+              43,
+              43,
+              43,
+              43,
+              43,
+              43,
+              43
+            ]
+          },
+          {
+            "setup_s": 0.01177462498890236,
+            "trajectory_s": 0.8775355410180055,
+            "total_s": 0.8893101660069078,
+            "charge_error_final_e": 1.2367992914541492e-13,
+            "cg_steps": [
+              43,
+              42,
+              42,
+              43,
+              43,
+              43,
+              43,
+              43,
+              43,
+              43,
+              43,
+              43,
+              43
+            ]
+          },
+          {
+            "setup_s": 0.011839625018183142,
+            "trajectory_s": 0.8760497079929337,
+            "total_s": 0.8878893330111168,
+            "charge_error_final_e": 1.2367992914541492e-13,
+            "cg_steps": [
+              43,
+              42,
+              42,
+              43,
+              43,
+              43,
+              43,
+              43,
+              43,
+              43,
+              43,
+              43,
+              43
+            ]
+          }
+        ]
+      },
+      "solvent_charge_fixed_density_Linf_e": 3.3746014880056685e-13,
+      "charge_vs_direct_fixed_vB_Linf_e": 3.374589019680685e-13,
+      "converged_comparisons": {
+        "sk": {
+          "q": 3.2381383815657805e-13,
+          "ao_reaction": 3.268253723209824e-13,
+          "dm": 1.8074430840897548e-13,
+          "v": 8.704148513061227e-14
+        },
+        "cholesky": {
+          "q": 1.0989473220313073e-15,
+          "ao_reaction": 3.316791286067655e-15,
+          "dm": 4.474198789239381e-14,
+          "v": 8.881784197001252e-15
+        }
+      },
+      "density_pair": "A=gas RHF; B=equilibrium native solvated RHF; fixed common SWIG surface",
+      "electron_number_difference": -4.3576253716537394e-15,
+      "rms_dV_Ha_e": 0.01106709516271387,
+      "max_dV_Ha_e": 0.019464112701670366,
+      "A_frozen_at_B_relaxation_Ha": 0.002103207438705096,
+      "B_frozen_at_A_relaxation_Ha": 0.0021032074386590355,
+      "independent_quadratic_Ha": 0.0021032074386820644,
+      "directional_gap_Ha": 4.606037773413618e-14
+    }
+  ]
+}

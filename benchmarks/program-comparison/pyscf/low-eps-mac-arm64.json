@@ -1,0 +1,983 @@
+{
+  "os": "Darwin",
+  "os_release": "27.2.0",
+  "machine": "arm64",
+  "python": "3.12.13",
+  "pyscf": "2.14.0",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "threads": 1,
+  "threadpools": [],
+  "basis": "6-31G(d), spherical d",
+  "scf": "RHF, no symmetry",
+  "eps": 1.776,
+  "dielectric_offset": 0,
+  "radii_A": {
+    "H": 1.2,
+    "C": 1.7,
+    "O": 1.52,
+    "F": 1.47
+  },
+  "xyz_A": {
+    "water": [
+      [
+        [
+          "O",
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "H",
+          [
+            0.75716,
+            0.0,
+            0.58626
+          ]
+        ],
+        [
+          "H",
+          [
+            -0.75716,
+            0.0,
+            0.58626
+          ]
+        ]
+      ],
+      0
+    ],
+    "formaldehyde": [
+      [
+        [
+          "C",
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        [
+          "O",
+          [
+            0,
+            0,
+            1.21
+          ]
+        ],
+        [
+          "H",
+          [
+            0.938,
+            0,
+            -0.592
+          ]
+        ],
+        [
+          "H",
+          [
+            -0.938,
+            0,
+            -0.592
+          ]
+        ]
+      ],
+      0
+    ],
+    "fluoride": [
+      [
+        [
+          "F",
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      ],
+      -1
+    ],
+    "water4": [
+      [
+        [
+          "O",
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "H",
+          [
+            0.75716,
+            0.0,
+            0.58626
+          ]
+        ],
+        [
+          "H",
+          [
+            -0.75716,
+            0.0,
+            0.58626
+          ]
+        ],
+        [
+          "O",
+          [
+            4.0,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "H",
+          [
+            4.75716,
+            0.0,
+            0.58626
+          ]
+        ],
+        [
+          "H",
+          [
+            3.24284,
+            0.0,
+            0.58626
+          ]
+        ],
+        [
+          "O",
+          [
+            8.0,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "H",
+          [
+            8.75716,
+            0.0,
+            0.58626
+          ]
+        ],
+        [
+          "H",
+          [
+            7.24284,
+            0.0,
+            0.58626
+          ]
+        ],
+        [
+          "O",
+          [
+            12.0,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "H",
+          [
+            12.75716,
+            0.0,
+            0.58626
+          ]
+        ],
+        [
+          "H",
+          [
+            11.24284,
+            0.0,
+            0.58626
+          ]
+        ]
+      ],
+      0
+    ]
+  },
+  "ng": 302,
+  "switch": "SWIG",
+  "history_size": 6,
+  "timing": "In-process: initialized Python; fresh SCF, including solvent setup, each repetition",
+  "rows": [
+    {
+      "system": "water",
+      "method": "gas",
+      "repetition": 1,
+      "nao": 18,
+      "cycles": 10,
+      "energy_Ha": -76.00911605746495,
+      "wall_s": 0.022088499972596765,
+      "converged": true,
+      "pcm_total_s": 0,
+      "pcm_calls": []
+    },
+    {
+      "system": "water",
+      "method": "native",
+      "repetition": 1,
+      "nao": 18,
+      "cycles": 10,
+      "energy_Ha": -76.01615605119508,
+      "wall_s": 0.25511554203694686,
+      "converged": true,
+      "pcm_total_s": 0.23779579013353214,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.0367246670066379
+        },
+        {
+          "pcm_s": 0.018269708030857146
+        },
+        {
+          "pcm_s": 0.018194166012108326
+        },
+        {
+          "pcm_s": 0.018238582997582853
+        },
+        {
+          "pcm_s": 0.018375834042672068
+        },
+        {
+          "pcm_s": 0.018300833005923778
+        },
+        {
+          "pcm_s": 0.01821958302753046
+        },
+        {
+          "pcm_s": 0.018386875046417117
+        },
+        {
+          "pcm_s": 0.018357541994191706
+        },
+        {
+          "pcm_s": 0.01827087497804314
+        },
+        {
+          "pcm_s": 0.018200958031229675
+        },
+        {
+          "pcm_s": 0.018256165960337967
+        }
+      ],
+      "active_points": 586,
+      "polarization_Ha": -0.0074462111961415564,
+      "charge_e": -0.005936843260915939
+    },
+    {
+      "system": "water",
+      "method": "sk-ao",
+      "repetition": 1,
+      "nao": 18,
+      "cycles": 10,
+      "energy_Ha": -76.016156051195,
+      "wall_s": 0.05603541695745662,
+      "converged": true,
+      "pcm_total_s": 0.038893539109267294,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.009454416984226555,
+          "cg_steps": 30,
+          "relative_residual": 3.384961721892081e-12
+        },
+        {
+          "pcm_s": 0.0030394999776035547,
+          "cg_steps": 29,
+          "relative_residual": 3.578928326659083e-12
+        },
+        {
+          "pcm_s": 0.002948958019260317,
+          "cg_steps": 28,
+          "relative_residual": 6.580026907432174e-12
+        },
+        {
+          "pcm_s": 0.0026630409993231297,
+          "cg_steps": 25,
+          "relative_residual": 4.0937748902717665e-12
+        },
+        {
+          "pcm_s": 0.0024880419950932264,
+          "cg_steps": 23,
+          "relative_residual": 6.934252155334197e-12
+        },
+        {
+          "pcm_s": 0.0021841670386493206,
+          "cg_steps": 20,
+          "relative_residual": 8.532472869736563e-12
+        },
+        {
+          "pcm_s": 0.002083833038341254,
+          "cg_steps": 19,
+          "relative_residual": 7.794696671564611e-12
+        },
+        {
+          "pcm_s": 0.0030250410200096667,
+          "cg_steps": 29,
+          "relative_residual": 6.903796281117259e-12
+        },
+        {
+          "pcm_s": 0.0030360830132849514,
+          "cg_steps": 29,
+          "relative_residual": 8.599509968494348e-12
+        },
+        {
+          "pcm_s": 0.0029387910035438836,
+          "cg_steps": 28,
+          "relative_residual": 8.949728926351102e-12
+        },
+        {
+          "pcm_s": 0.0024594159913249314,
+          "cg_steps": 23,
+          "relative_residual": 6.91848402782212e-12
+        },
+        {
+          "pcm_s": 0.002572250028606504,
+          "cg_steps": 24,
+          "relative_residual": 7.012100065963281e-12
+        }
+      ],
+      "active_points": 586,
+      "polarization_Ha": -0.00744621119614295,
+      "charge_e": -0.005936843260903657,
+      "ao_cache_bytes": 801648
+    },
+    {
+      "system": "water",
+      "method": "native",
+      "repetition": 2,
+      "nao": 18,
+      "cycles": 10,
+      "energy_Ha": -76.01615605119508,
+      "wall_s": 0.2559010000550188,
+      "converged": true,
+      "pcm_total_s": 0.23883541504619643,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.03260325000155717
+        },
+        {
+          "pcm_s": 0.018803999992087483
+        },
+        {
+          "pcm_s": 0.018757249985355884
+        },
+        {
+          "pcm_s": 0.01869191601872444
+        },
+        {
+          "pcm_s": 0.018700750020798296
+        },
+        {
+          "pcm_s": 0.018675916944630444
+        },
+        {
+          "pcm_s": 0.01918325002770871
+        },
+        {
+          "pcm_s": 0.018686374998651445
+        },
+        {
+          "pcm_s": 0.01862395805073902
+        },
+        {
+          "pcm_s": 0.018698583007790148
+        },
+        {
+          "pcm_s": 0.01870349998353049
+        },
+        {
+          "pcm_s": 0.018706666014622897
+        }
+      ],
+      "active_points": 586,
+      "polarization_Ha": -0.0074462111961415564,
+      "charge_e": -0.005936843260915939
+    },
+    {
+      "system": "water",
+      "method": "sk-ao",
+      "repetition": 2,
+      "nao": 18,
+      "cycles": 10,
+      "energy_Ha": -76.016156051195,
+      "wall_s": 0.05545487499330193,
+      "converged": true,
+      "pcm_total_s": 0.03855550196021795,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.009218875027727336,
+          "cg_steps": 30,
+          "relative_residual": 3.384961721892081e-12
+        },
+        {
+          "pcm_s": 0.003021708980668336,
+          "cg_steps": 29,
+          "relative_residual": 3.578928326659083e-12
+        },
+        {
+          "pcm_s": 0.002937000012025237,
+          "cg_steps": 28,
+          "relative_residual": 6.580026907432174e-12
+        },
+        {
+          "pcm_s": 0.0026501669781282544,
+          "cg_steps": 25,
+          "relative_residual": 4.0937748902717665e-12
+        },
+        {
+          "pcm_s": 0.0024553340044803917,
+          "cg_steps": 23,
+          "relative_residual": 6.934252155334197e-12
+        },
+        {
+          "pcm_s": 0.0021777499932795763,
+          "cg_steps": 20,
+          "relative_residual": 8.532472869736563e-12
+        },
+        {
+          "pcm_s": 0.0020825419924221933,
+          "cg_steps": 19,
+          "relative_residual": 7.794696671564611e-12
+        },
+        {
+          "pcm_s": 0.0030294169555418193,
+          "cg_steps": 29,
+          "relative_residual": 6.903796281117259e-12
+        },
+        {
+          "pcm_s": 0.003031875006854534,
+          "cg_steps": 29,
+          "relative_residual": 8.599509968494348e-12
+        },
+        {
+          "pcm_s": 0.002927957975771278,
+          "cg_steps": 28,
+          "relative_residual": 8.949728926351102e-12
+        },
+        {
+          "pcm_s": 0.0024699170025996864,
+          "cg_steps": 23,
+          "relative_residual": 6.91848402782212e-12
+        },
+        {
+          "pcm_s": 0.00255295803071931,
+          "cg_steps": 24,
+          "relative_residual": 7.012100065963281e-12
+        }
+      ],
+      "active_points": 586,
+      "polarization_Ha": -0.00744621119614295,
+      "charge_e": -0.005936843260903657,
+      "ao_cache_bytes": 801648
+    },
+    {
+      "system": "water",
+      "method": "gas",
+      "repetition": 2,
+      "nao": 18,
+      "cycles": 10,
+      "energy_Ha": -76.00911605746495,
+      "wall_s": 0.016583125048782676,
+      "converged": true,
+      "pcm_total_s": 0,
+      "pcm_calls": []
+    },
+    {
+      "system": "water",
+      "method": "sk-ao",
+      "repetition": 3,
+      "nao": 18,
+      "cycles": 10,
+      "energy_Ha": -76.016156051195,
+      "wall_s": 0.05546070798300207,
+      "converged": true,
+      "pcm_total_s": 0.03874670888762921,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.009224042005371302,
+          "cg_steps": 30,
+          "relative_residual": 3.384961721892081e-12
+        },
+        {
+          "pcm_s": 0.003039292001631111,
+          "cg_steps": 29,
+          "relative_residual": 3.578928326659083e-12
+        },
+        {
+          "pcm_s": 0.002945917018223554,
+          "cg_steps": 28,
+          "relative_residual": 6.580026907432174e-12
+        },
+        {
+          "pcm_s": 0.002650083974003792,
+          "cg_steps": 25,
+          "relative_residual": 4.0937748902717665e-12
+        },
+        {
+          "pcm_s": 0.002532874990720302,
+          "cg_steps": 23,
+          "relative_residual": 6.934252155334197e-12
+        },
+        {
+          "pcm_s": 0.0022242909763008356,
+          "cg_steps": 20,
+          "relative_residual": 8.532472869736563e-12
+        },
+        {
+          "pcm_s": 0.0020764999790117145,
+          "cg_steps": 19,
+          "relative_residual": 7.794696671564611e-12
+        },
+        {
+          "pcm_s": 0.0030443749856203794,
+          "cg_steps": 29,
+          "relative_residual": 6.903796281117259e-12
+        },
+        {
+          "pcm_s": 0.00301929097622633,
+          "cg_steps": 29,
+          "relative_residual": 8.599509968494348e-12
+        },
+        {
+          "pcm_s": 0.00296287500532344,
+          "cg_steps": 28,
+          "relative_residual": 8.949728926351102e-12
+        },
+        {
+          "pcm_s": 0.002463167009409517,
+          "cg_steps": 23,
+          "relative_residual": 6.91848402782212e-12
+        },
+        {
+          "pcm_s": 0.002563999965786934,
+          "cg_steps": 24,
+          "relative_residual": 7.012100065963281e-12
+        }
+      ],
+      "active_points": 586,
+      "polarization_Ha": -0.00744621119614295,
+      "charge_e": -0.005936843260903657,
+      "ao_cache_bytes": 801648
+    },
+    {
+      "system": "water",
+      "method": "gas",
+      "repetition": 3,
+      "nao": 18,
+      "cycles": 10,
+      "energy_Ha": -76.00911605746495,
+      "wall_s": 0.017090167035348713,
+      "converged": true,
+      "pcm_total_s": 0,
+      "pcm_calls": []
+    },
+    {
+      "system": "water",
+      "method": "native",
+      "repetition": 3,
+      "nao": 18,
+      "cycles": 10,
+      "energy_Ha": -76.01615605119508,
+      "wall_s": 0.25280025001848117,
+      "converged": true,
+      "pcm_total_s": 0.2350761239649728,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.031527957995422184
+        },
+        {
+          "pcm_s": 0.018626750039402395
+        },
+        {
+          "pcm_s": 0.018392207974102348
+        },
+        {
+          "pcm_s": 0.01837437500944361
+        },
+        {
+          "pcm_s": 0.018350541999097914
+        },
+        {
+          "pcm_s": 0.018314249988179654
+        },
+        {
+          "pcm_s": 0.018518249969929457
+        },
+        {
+          "pcm_s": 0.018464084016159177
+        },
+        {
+          "pcm_s": 0.018759749946184456
+        },
+        {
+          "pcm_s": 0.018871999986004084
+        },
+        {
+          "pcm_s": 0.018438416009303182
+        },
+        {
+          "pcm_s": 0.01843754103174433
+        }
+      ],
+      "active_points": 586,
+      "polarization_Ha": -0.0074462111961415564,
+      "charge_e": -0.005936843260915939
+    },
+    {
+      "system": "fluoride",
+      "method": "gas",
+      "repetition": 1,
+      "nao": 14,
+      "cycles": 7,
+      "energy_Ha": -99.3501805976319,
+      "wall_s": 0.008570041973143816,
+      "converged": true,
+      "pcm_total_s": 0,
+      "pcm_calls": []
+    },
+    {
+      "system": "fluoride",
+      "method": "native",
+      "repetition": 1,
+      "nao": 14,
+      "cycles": 7,
+      "energy_Ha": -99.42747840952448,
+      "wall_s": 0.05372399999760091,
+      "converged": true,
+      "pcm_total_s": 0.0449472080799751,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.00847941596293822
+        },
+        {
+          "pcm_s": 0.004472958040423691
+        },
+        {
+          "pcm_s": 0.004467500024475157
+        },
+        {
+          "pcm_s": 0.004447333049029112
+        },
+        {
+          "pcm_s": 0.004492374951951206
+        },
+        {
+          "pcm_s": 0.004664209031034261
+        },
+        {
+          "pcm_s": 0.004837542015593499
+        },
+        {
+          "pcm_s": 0.004509332997258753
+        },
+        {
+          "pcm_s": 0.0045765420072712
+        }
+      ],
+      "active_points": 302,
+      "polarization_Ha": -0.07729812657366743,
+      "charge_e": 0.43317856500295027
+    },
+    {
+      "system": "fluoride",
+      "method": "sk-ao",
+      "repetition": 1,
+      "nao": 14,
+      "cycles": 7,
+      "energy_Ha": -99.42747840952454,
+      "wall_s": 0.011984959011897445,
+      "converged": true,
+      "pcm_total_s": 0.0032099999953061342,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.0021228750119917095,
+          "cg_steps": 11,
+          "relative_residual": 9.894086039265172e-12
+        },
+        {
+          "pcm_s": 0.00040616700425744057,
+          "cg_steps": 12,
+          "relative_residual": 2.6116913441154203e-12
+        },
+        {
+          "pcm_s": 0.00024941598530858755,
+          "cg_steps": 6,
+          "relative_residual": 5.4313191773296426e-12
+        },
+        {
+          "pcm_s": 7.300003198906779e-05,
+          "cg_steps": 0,
+          "relative_residual": 3.3438215735160855e-12
+        },
+        {
+          "pcm_s": 7.18749943189323e-05,
+          "cg_steps": 0,
+          "relative_residual": 3.339792762896026e-12
+        },
+        {
+          "pcm_s": 7.199996616691351e-05,
+          "cg_steps": 0,
+          "relative_residual": 3.3414983643887988e-12
+        },
+        {
+          "pcm_s": 7.149996235966682e-05,
+          "cg_steps": 0,
+          "relative_residual": 3.341700271585416e-12
+        },
+        {
+          "pcm_s": 7.191702025011182e-05,
+          "cg_steps": 0,
+          "relative_residual": 3.341799952631573e-12
+        },
+        {
+          "pcm_s": 7.12500186637044e-05,
+          "cg_steps": 0,
+          "relative_residual": 3.3418029060122333e-12
+        }
+      ],
+      "active_points": 302,
+      "polarization_Ha": -0.07729812657366787,
+      "charge_e": 0.4331785650029515,
+      "ao_cache_bytes": 253680
+    },
+    {
+      "system": "fluoride",
+      "method": "native",
+      "repetition": 2,
+      "nao": 14,
+      "cycles": 7,
+      "energy_Ha": -99.42747840952448,
+      "wall_s": 0.052883208030834794,
+      "converged": true,
+      "pcm_total_s": 0.0441654569003731,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.008346582995727658
+        },
+        {
+          "pcm_s": 0.004561874957289547
+        },
+        {
+          "pcm_s": 0.00440362497465685
+        },
+        {
+          "pcm_s": 0.004463416989892721
+        },
+        {
+          "pcm_s": 0.004495500004850328
+        },
+        {
+          "pcm_s": 0.004448707972187549
+        },
+        {
+          "pcm_s": 0.004467124992515892
+        },
+        {
+          "pcm_s": 0.004518457979429513
+        },
+        {
+          "pcm_s": 0.004460166033823043
+        }
+      ],
+      "active_points": 302,
+      "polarization_Ha": -0.07729812657366743,
+      "charge_e": 0.43317856500295027
+    },
+    {
+      "system": "fluoride",
+      "method": "sk-ao",
+      "repetition": 2,
+      "nao": 14,
+      "cycles": 7,
+      "energy_Ha": -99.42747840952454,
+      "wall_s": 0.012288792000617832,
+      "converged": true,
+      "pcm_total_s": 0.0033341230591759086,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.0022018749732524157,
+          "cg_steps": 11,
+          "relative_residual": 9.894086039265172e-12
+        },
+        {
+          "pcm_s": 0.0004040829953737557,
+          "cg_steps": 12,
+          "relative_residual": 2.6116913441154203e-12
+        },
+        {
+          "pcm_s": 0.0002521660062484443,
+          "cg_steps": 6,
+          "relative_residual": 5.4313191773296426e-12
+        },
+        {
+          "pcm_s": 8.283299393951893e-05,
+          "cg_steps": 0,
+          "relative_residual": 3.3438215735160855e-12
+        },
+        {
+          "pcm_s": 8.65840120241046e-05,
+          "cg_steps": 0,
+          "relative_residual": 3.339792762896026e-12
+        },
+        {
+          "pcm_s": 7.437501335516572e-05,
+          "cg_steps": 0,
+          "relative_residual": 3.3414983643887988e-12
+        },
+        {
+          "pcm_s": 7.258303230628371e-05,
+          "cg_steps": 0,
+          "relative_residual": 3.341700271585416e-12
+        },
+        {
+          "pcm_s": 7.816602010279894e-05,
+          "cg_steps": 0,
+          "relative_residual": 3.341799952631573e-12
+        },
+        {
+          "pcm_s": 8.1458012573421e-05,
+          "cg_steps": 0,
+          "relative_residual": 3.3418029060122333e-12
+        }
+      ],
+      "active_points": 302,
+      "polarization_Ha": -0.07729812657366787,
+      "charge_e": 0.4331785650029515,
+      "ao_cache_bytes": 253680
+    },
+    {
+      "system": "fluoride",
+      "method": "gas",
+      "repetition": 2,
+      "nao": 14,
+      "cycles": 7,
+      "energy_Ha": -99.3501805976319,
+      "wall_s": 0.00835062499390915,
+      "converged": true,
+      "pcm_total_s": 0,
+      "pcm_calls": []
+    },
+    {
+      "system": "fluoride",
+      "method": "sk-ao",
+      "repetition": 3,
+      "nao": 14,
+      "cycles": 7,
+      "energy_Ha": -99.42747840952454,
+      "wall_s": 0.012253833003342152,
+      "converged": true,
+      "pcm_total_s": 0.0033217910677194595,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.002232083003036678,
+          "cg_steps": 11,
+          "relative_residual": 9.894086039265172e-12
+        },
+        {
+          "pcm_s": 0.000399957993067801,
+          "cg_steps": 12,
+          "relative_residual": 2.6116913441154203e-12
+        },
+        {
+          "pcm_s": 0.0002506670425646007,
+          "cg_steps": 6,
+          "relative_residual": 5.4313191773296426e-12
+        },
+        {
+          "pcm_s": 7.529195863753557e-05,
+          "cg_steps": 0,
+          "relative_residual": 3.3438215735160855e-12
+        },
+        {
+          "pcm_s": 7.3166040237993e-05,
+          "cg_steps": 0,
+          "relative_residual": 3.339792762896026e-12
+        },
+        {
+          "pcm_s": 7.212499622255564e-05,
+          "cg_steps": 0,
+          "relative_residual": 3.3414983643887988e-12
+        },
+        {
+          "pcm_s": 7.429200923070312e-05,
+          "cg_steps": 0,
+          "relative_residual": 3.341700271585416e-12
+        },
+        {
+          "pcm_s": 7.225002627819777e-05,
+          "cg_steps": 0,
+          "relative_residual": 3.341799952631573e-12
+        },
+        {
+          "pcm_s": 7.19579984433949e-05,
+          "cg_steps": 0,
+          "relative_residual": 3.3418029060122333e-12
+        }
+      ],
+      "active_points": 302,
+      "polarization_Ha": -0.07729812657366787,
+      "charge_e": 0.4331785650029515,
+      "ao_cache_bytes": 253680
+    },
+    {
+      "system": "fluoride",
+      "method": "gas",
+      "repetition": 3,
+      "nao": 14,
+      "cycles": 7,
+      "energy_Ha": -99.3501805976319,
+      "wall_s": 0.00848729198332876,
+      "converged": true,
+      "pcm_total_s": 0,
+      "pcm_calls": []
+    },
+    {
+      "system": "fluoride",
+      "method": "native",
+      "repetition": 3,
+      "nao": 14,
+      "cycles": 7,
+      "energy_Ha": -99.42747840952448,
+      "wall_s": 0.052717957994900644,
+      "converged": true,
+      "pcm_total_s": 0.04418775107478723,
+      "pcm_calls": [
+        {
+          "pcm_s": 0.008218334056437016
+        },
+        {
+          "pcm_s": 0.0044716669945046306
+        },
+        {
+          "pcm_s": 0.004474667017348111
+        },
+        {
+          "pcm_s": 0.004467666964046657
+        },
+        {
+          "pcm_s": 0.004648250003810972
+        },
+        {
+          "pcm_s": 0.0045234159915708005
+        },
+        {
+          "pcm_s": 0.004456208029296249
+        },
+        {
+          "pcm_s": 0.0044668749906122684
+        },
+        {
+          "pcm_s": 0.004460667027160525
+        }
+      ],
+      "active_points": 302,
+      "polarization_Ha": -0.07729812657366743,
+      "charge_e": 0.43317856500295027
+    }
+  ]
+}

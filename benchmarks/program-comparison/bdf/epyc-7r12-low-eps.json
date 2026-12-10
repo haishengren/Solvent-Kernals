@@ -1,0 +1,95 @@
+{
+  "environment": {
+    "bdf_version": "84957bc31d33a27ee8021cb99e3ac3b2e1e953ca",
+    "dielectric": 1.776,
+    "cpu": "AMD EPYC 7R12 48-Core Processor",
+    "logical_cpu": 127,
+    "smt_siblings": "31,127",
+    "load_average_before": [
+      97.39,
+      97.11,
+      96.94
+    ],
+    "nice": 5,
+    "thread_environment": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "BLIS_NUM_THREADS": "1"
+    },
+    "load_average_after": [
+      97.39,
+      97.11,
+      96.94
+    ]
+  },
+  "runs": [
+    {
+      "scf_total_Eh": -76.0161723584,
+      "spherical_aos": 18,
+      "scf_cycles": 11,
+      "scf_iteration_wall_s": 0.34,
+      "scf_module_wall_s": 0.69,
+      "tesserae": 586,
+      "E_sol_Eh": -0.00746412,
+      "E_sol_kcal_mol": -4.68380933,
+      "pcm_init_wall_s": 0.06,
+      "tesserae_by_measured_radius_A": {
+        "1.52": 216,
+        "1.2": 370
+      },
+      "system": "water",
+      "phase": "solution",
+      "repeat": 0,
+      "driver_wall_s": 1.079179
+    },
+    {
+      "scf_total_Eh": -99.4275362776,
+      "spherical_aos": 14,
+      "scf_cycles": 9,
+      "scf_iteration_wall_s": 0.14,
+      "scf_module_wall_s": 0.34,
+      "tesserae": 302,
+      "E_sol_Eh": -0.07735597,
+      "E_sol_kcal_mol": -48.54164283,
+      "pcm_init_wall_s": 0.01,
+      "tesserae_by_measured_radius_A": {
+        "1.47": 302
+      },
+      "system": "fluoride",
+      "phase": "solution",
+      "repeat": 0,
+      "driver_wall_s": 0.680045
+    },
+    {
+      "scf_total_Eh": -76.0161723584,
+      "spherical_aos": 18,
+      "scf_cycles": 11,
+      "scf_iteration_wall_s": 0.39,
+      "scf_module_wall_s": 0.72,
+      "tesserae": 586,
+      "E_sol_Eh": -0.00746412,
+      "E_sol_kcal_mol": -4.68380933,
+      "pcm_init_wall_s": 0.05,
+      "system": "water",
+      "phase": "solution",
+      "repeat": 1,
+      "driver_wall_s": 1.064118
+    },
+    {
+      "scf_total_Eh": -99.4275362776,
+      "spherical_aos": 14,
+      "scf_cycles": 9,
+      "scf_iteration_wall_s": 0.13,
+      "scf_module_wall_s": 0.34,
+      "tesserae": 302,
+      "E_sol_Eh": -0.07735597,
+      "E_sol_kcal_mol": -48.54164283,
+      "pcm_init_wall_s": 0.01,
+      "system": "fluoride",
+      "phase": "solution",
+      "repeat": 1,
+      "driver_wall_s": 0.666251
+    }
+  ]
+}

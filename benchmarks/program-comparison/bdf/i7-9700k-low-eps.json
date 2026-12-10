@@ -1,0 +1,89 @@
+{
+  "environment": {
+    "bdf_version": "0ab6d841671097ec9140452a7e428dd5ca1d96e5",
+    "dielectric": 1.776,
+    "radius_print_requested": false,
+    "cpu": "Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz",
+    "logical_cpu": 2,
+    "smt_siblings": "2",
+    "load_average_before": [
+      0.67919921875,
+      0.28466796875,
+      0.11181640625
+    ],
+    "nice": 0,
+    "thread_environment": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "BLIS_NUM_THREADS": "1"
+    },
+    "load_average_after": [
+      0.67919921875,
+      0.28466796875,
+      0.11181640625
+    ]
+  },
+  "runs": [
+    {
+      "scf_total_Eh": -76.0161723589,
+      "spherical_aos": 18,
+      "scf_cycles": 11,
+      "scf_iteration_wall_s": 0.09,
+      "scf_module_wall_s": 0.23,
+      "tesserae": 586,
+      "E_sol_Eh": -0.00746412,
+      "E_sol_kcal_mol": -4.68380955,
+      "pcm_init_wall_s": 0.01,
+      "system": "water",
+      "phase": "solution",
+      "repeat": 0,
+      "driver_wall_s": 0.41748
+    },
+    {
+      "scf_total_Eh": -99.4275362704,
+      "spherical_aos": 14,
+      "scf_cycles": 9,
+      "scf_iteration_wall_s": 0.03,
+      "scf_module_wall_s": 0.12,
+      "tesserae": 302,
+      "E_sol_Eh": -0.07735596,
+      "E_sol_kcal_mol": -48.54163833,
+      "pcm_init_wall_s": 0.0,
+      "system": "fluoride",
+      "phase": "solution",
+      "repeat": 0,
+      "driver_wall_s": 0.304875
+    },
+    {
+      "scf_total_Eh": -76.0161723589,
+      "spherical_aos": 18,
+      "scf_cycles": 11,
+      "scf_iteration_wall_s": 0.1,
+      "scf_module_wall_s": 0.24,
+      "tesserae": 586,
+      "E_sol_Eh": -0.00746412,
+      "E_sol_kcal_mol": -4.68380955,
+      "pcm_init_wall_s": 0.0,
+      "system": "water",
+      "phase": "solution",
+      "repeat": 1,
+      "driver_wall_s": 0.417716
+    },
+    {
+      "scf_total_Eh": -99.4275362704,
+      "spherical_aos": 14,
+      "scf_cycles": 9,
+      "scf_iteration_wall_s": 0.03,
+      "scf_module_wall_s": 0.12,
+      "tesserae": 302,
+      "E_sol_Eh": -0.07735596,
+      "E_sol_kcal_mol": -48.54163833,
+      "pcm_init_wall_s": 0.0,
+      "system": "fluoride",
+      "phase": "solution",
+      "repeat": 1,
+      "driver_wall_s": 0.30431
+    }
+  ]
+}

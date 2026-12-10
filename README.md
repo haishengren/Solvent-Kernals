@@ -63,6 +63,8 @@ result = sk.solvate_cpu([[0, 0, 0], [3, 0, 0]], [1, -1], radii=[1.5, 1.5])
 print(result.energy)  # eV
 ```
 
+For a self-consistent PySCF calculation, [attach `SurfaceCPCM(mol)`](benchmarks/program-comparison/pyscf/README.md) to an RHF calculation. This adapter uses the electronic density and returns the reaction field to the Fock matrix; it does not replace the density with atomic charges.
+
 ## Embed in a parallel host
 
 - **One OpenMP or accelerator process:** the host initializes Kokkos once and calls `evaluate(request)` in that execution space. The [standalone CMake host](integration/host-pcm/) compares a nuclear-source IEFPCM energy and gradient with PySCF.
@@ -73,6 +75,8 @@ On one machine, a serial CPU worker and a Kokkos OpenMP worker reproduced the fu
 ## Single-node CPU benchmarks
 
 On four cores of an Intel Xeon Platinum 8375C, a two-water SWIG-IEFPCM gradient and reaction-potential calculation fell from **2.380 s to 0.582 s** (4.09×). A two-site TIP3P 3D-RISM calculation on a 32³ grid fell from **0.206 s to 0.087 s** (2.36×) with the same 199 iterations. Both versions used the same Kokkos stack, thread count and convergence criteria. The [benchmark report](docs/cpu-performance.md) gives the inputs, numerical checks, individual timings and reproduction commands.
+
+For an end-to-end comparison, see [BDF, Q-Chem, PySCF and SolventKernals on the same CPU core](docs/single-node-program-comparison.md). It reports gas-to-solution energy shifts, explains a point-versus-Gaussian discrepancy, and separates the benefit of caching AO integrals from the cost of solving the boundary equations.
 
 ## Choosing an experimental solver
 
