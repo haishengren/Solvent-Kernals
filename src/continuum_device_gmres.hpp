@@ -4,9 +4,6 @@
 #include <functional>
 
 #ifdef LIBSOLVENT_HAS_KOKKOS
-#ifdef LIBSOLVENT_HAS_KOKKOS_KERNELS
-#include <KokkosBlas1_dot.hpp>
-#endif
 
 namespace libsolvent::detail {
 
@@ -60,7 +57,7 @@ class DeviceBoundaryKrylovOperations {
   Apply apply_; Prepare prepare_; Finish finish_;
   std::size_t n_{0};
   BoundaryDeviceVector rhs_, diagonal_, x_, residual_, work_, coefficients_;
-  Kokkos::View<double**, Kokkos::LayoutLeft> basis_;
+  Kokkos::View<float**, Kokkos::LayoutLeft> basis_;
   decltype(Kokkos::create_mirror_view(coefficients_)) coefficient_mirror_;
 
 public:
@@ -78,7 +75,7 @@ public:
     x_ = BoundaryDeviceVector("pcm_gmres_solution", n);
     residual_ = BoundaryDeviceVector("pcm_gmres_residual", n);
     work_ = BoundaryDeviceVector("pcm_gmres_work", n);
-    basis_ = Kokkos::View<double**, Kokkos::LayoutLeft>("pcm_gmres_basis", n, m + 1);
+    basis_ = Kokkos::View<float**, Kokkos::LayoutLeft>("pcm_gmres_basis", n, m ? m - 1 : 0);
     coefficients_ = BoundaryDeviceVector("pcm_gmres_coefficients", m);
     coefficient_mirror_ = Kokkos::create_mirror_view(coefficients_);
     Kokkos::deep_copy(x_, 0.0);
@@ -121,15 +118,12 @@ public:
   }
   void first_basis(double beta) const {
     const auto residual = residual_;
-    const auto basis = basis_;
     Kokkos::parallel_for("pcm_gmres_first_basis", BoundaryDevicePolicy(0, n_),
-        KOKKOS_LAMBDA(std::size_t i) { basis(i, 0) = residual(i)/beta; });
+        KOKKOS_LAMBDA(std::size_t i) { residual(i) /= beta; });
     Kokkos::fence("pcm GMRES first basis complete");
   }
-  void apply_basis(std::size_t j) {
-    BoundaryDeviceVector current = Kokkos::subview(basis_, Kokkos::ALL(), j);
-    apply_(current, work_);
-  }
+  // Reuse the live FP64 column, not a converted subview of the basis.
+  void apply_basis(std::size_t) { apply_(residual_, work_); }
   void precondition_work() const {
     const auto work = work_, diagonal = diagonal_;
     Kokkos::parallel_for("pcm_gmres_precondition_work", BoundaryDevicePolicy(0, n_),
@@ -139,12 +133,8 @@ public:
   void project(std::size_t j, std::vector<double>& projections, bool) const {
     const auto projection_device = Kokkos::subview(
         coefficients_, std::make_pair(std::size_t{0}, j + 1));
-#ifdef LIBSOLVENT_HAS_KOKKOS_KERNELS
-    const auto basis_active = Kokkos::subview(
-        basis_, Kokkos::ALL(), std::make_pair(std::size_t{0}, j + 1));
-    KokkosBlas::dot(projection_device, basis_active, work_);
-#else
     const auto basis = basis_;
+    const auto current = residual_;
     const auto work = work_, coefficients = coefficients_;
     const std::size_t n = n_;
     using Teams = Kokkos::TeamPolicy<Kokkos::DefaultExecutionSpace>;
@@ -153,10 +143,9 @@ public:
           const std::size_t k = team.league_rank();
           double projection = 0.0;
           Kokkos::parallel_reduce(Kokkos::TeamThreadRange(team, n),
-              [&](std::size_t i, double& sum) { sum += basis(i, k)*work(i); }, projection);
+              [&](std::size_t i, double& sum) { sum += (k == j ? current(i) : basis(i, k))*work(i); }, projection);
           Kokkos::single(Kokkos::PerTeam(team), [&] { coefficients(k) = projection; });
         });
-#endif
     const auto projection_host = Kokkos::subview(
         coefficient_mirror_, std::make_pair(std::size_t{0}, j + 1));
     Kokkos::deep_copy(projection_host, projection_device);
@@ -170,19 +159,24 @@ public:
         Kokkos::subview(coefficient_mirror_, std::make_pair(std::size_t{0}, j + 1)));
     const auto coefficients = coefficients_, work = work_;
     const auto basis = basis_;
+    const auto current = residual_;
     Kokkos::parallel_for("pcm_gmres_orthogonalize", BoundaryDevicePolicy(0, n_),
         KOKKOS_LAMBDA(std::size_t i) {
           double correction = 0.0;
-          for (std::size_t k = 0; k <= j; ++k) correction += coefficients(k)*basis(i, k);
+          for (std::size_t k = 0; k < j; ++k) correction += coefficients(k)*basis(i, k);
+          correction += coefficients(j)*current(i);
           work(i) -= correction;
         });
     Kokkos::fence("pcm GMRES Arnoldi correction complete");
   }
   void next_basis(std::size_t j, double norm) const {
     const auto basis = basis_;
-    const auto work = work_;
+    const auto work = work_, residual = residual_;
     Kokkos::parallel_for("pcm_gmres_next_basis", BoundaryDevicePolicy(0, n_),
-        KOKKOS_LAMBDA(std::size_t i) { basis(i, j + 1) = work(i)/norm; });
+        KOKKOS_LAMBDA(std::size_t i) {
+          basis(i, j) = static_cast<float>(residual(i));
+          residual(i) = work(i)/norm;
+        });
     Kokkos::fence("pcm GMRES next basis complete");
   }
   void update_solution(std::size_t active, const std::vector<double>& y) const {
@@ -192,10 +186,12 @@ public:
         Kokkos::subview(coefficient_mirror_, std::make_pair(std::size_t{0}, active)));
     const auto x = x_, coefficients = coefficients_;
     const auto basis = basis_;
+    const auto current = residual_;
     Kokkos::parallel_for("pcm_gmres_solution_update", BoundaryDevicePolicy(0, n_),
         KOKKOS_LAMBDA(std::size_t i) {
           double update = 0.0;
-          for (std::size_t j = 0; j < active; ++j) update += basis(i, j)*coefficients(j);
+          for (std::size_t j = 0; j + 1 < active; ++j) update += basis(i, j)*coefficients(j);
+          update += current(i)*coefficients(active - 1);
           x(i) += update;
         });
     Kokkos::fence("pcm GMRES solution update complete");

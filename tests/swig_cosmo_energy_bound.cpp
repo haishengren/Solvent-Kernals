@@ -1,9 +1,8 @@
 #include <SolventKernals/CosmoEnergyBound.hpp>
 #include "libsolvent/libsolvent.hpp"
-#include "../examples/continuum_example_molecule.hpp"
+#include "continuum_example_molecule.hpp"
 #include <Kokkos_Core.hpp>
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <iomanip>
 #include <iostream>
@@ -79,38 +78,9 @@ void check() {
   const auto zero=cosmo_energy_bound(q);
   demand(zero.status==CosmoBoundStatus::TargetReached && zero.window->width_eV==0,"neutral zero source");
 }
-void bench(int argc,char** argv) {
-  auto q=water(std::stoull(argv[2]));q.parallel.backend=ParallelBackend::Kokkos;
-  const std::string which=argc==6?argv[5]:"both";
-  if(which!="both" && which!="bound" && which!="residual")throw std::invalid_argument("mode: both, bound or residual");
-  CosmoBoundOptions opt;opt.target_width_eV=std::stod(argv[4]);
-  for(auto method:{"bound","residual"}) {
-    if(which!="both" && which!=method)continue;
-    auto run=[&](bool timed){
-      SolvationResult s;CosmoBoundResult r;q.swig.reciprocal_cg=true;
-      const auto start=std::chrono::steady_clock::now();
-      const bool energy=std::string(method)=="bound";
-      if(energy)r=cosmo_energy_bound(q,opt);else s=solve(q);
-      Kokkos::fence();const auto sec=std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count();
-      if(!timed)return;
-      if(energy && (!r.window || r.status!=CosmoBoundStatus::TargetReached))throw std::runtime_error("energy target not met");
-      std::cout<<std::setprecision(17)<<"{\"method\":\""<<method<<"\",\"copies\":"<<q.molecule.atoms.size()/3
-        <<",\"space\":\""<<Kokkos::DefaultExecutionSpace::name()<<"\",\"concurrency\":"<<parallel_capabilities().host_thread_count
-        <<",\"seconds\":"<<sec<<",\"target_width_eV\":"<<opt.target_width_eV<<",\"iterations\":"<<(energy?r.iterations:s.iterations)
-        <<",\"residual\":"<<(energy?r.normalized_residual:s.residual);
-      if(energy)std::cout<<",\"floor\":"<<r.spectral_floor<<",\"low_eV\":"<<r.window->lower_eV<<",\"high_eV\":"<<r.window->upper_eV<<",\"width_eV\":"<<r.window->width_eV<<",\"actions\":"<<r.gaussian_actions;
-      else std::cout<<",\"energy_eV\":"<<s.energy;
-      std::cout<<"}\n";
-    };run(false);run(true);
-  }
 }
-}
-int main(int argc,char** argv)try{
- if(argc==1){
+int main() try {
    const auto serial=cosmo_energy_bound(water(1));
    demand(serial.status==CosmoBoundStatus::TargetReached && !Kokkos::is_initialized(),"standalone COSMO budget requires a runtime");
    Kokkos::ScopeGuard guard;check();return 0;
- }
- if((argc!=5&&argc!=6)||std::string(argv[1])!="--bench")throw std::invalid_argument("--bench WATER_COPIES THREADS WIDTH_EV [bound|residual|both]");
- Kokkos::InitializationSettings settings;settings.set_num_threads(std::stoi(argv[3]));Kokkos::ScopeGuard guard(settings);bench(argc,argv);return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

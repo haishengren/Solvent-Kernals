@@ -79,49 +79,7 @@ set(CPM_INCLUDE_ALL_IN_PACKAGE_LOCK ON CACHE BOOL
     "Keep every libsolvent CPM declaration in the generated package lock" FORCE)
 CPMUsePackageLock("${CMAKE_CURRENT_SOURCE_DIR}/cmake/cpm-package-lock.cmake")
 
-# Keep the generated Minnesota descriptor table auditable without making the
-# downloaded reference text a runtime dependency of installed consumers.
 find_package(Python3 COMPONENTS Interpreter QUIET)
-set(_LIBSOLVENT_SMD_SOURCE
-    "${CMAKE_CURRENT_SOURCE_DIR}/下载的参考文献/smd/mnsddb.txt")
-set(_LIBSOLVENT_SMD_VERIFY
-    "${CMAKE_CURRENT_SOURCE_DIR}/tools/verify_smd_database.py")
-if(Python3_Interpreter_FOUND AND EXISTS "${_LIBSOLVENT_SMD_SOURCE}" AND
-   EXISTS "${_LIBSOLVENT_SMD_VERIFY}")
-  add_custom_target(libsolvent_verify_smd_database
-    COMMAND "${Python3_EXECUTABLE}" "${_LIBSOLVENT_SMD_VERIFY}"
-            "${_LIBSOLVENT_SMD_SOURCE}"
-            "${CMAKE_CURRENT_SOURCE_DIR}/src/smd_database.hpp"
-    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-    COMMENT "Verifying generated Minnesota SMD descriptor table"
-    VERBATIM)
-endif()
-set(_LIBSOLVENT_XVV_SOURCE
-    "${CMAKE_CURRENT_SOURCE_DIR}/下载的参考文献/rism/tip3p.xvv")
-set(_LIBSOLVENT_XVV_VERIFY
-    "${CMAKE_CURRENT_SOURCE_DIR}/tools/verify_rism_reference.py")
-if(Python3_Interpreter_FOUND AND EXISTS "${_LIBSOLVENT_XVV_SOURCE}" AND
-   EXISTS "${_LIBSOLVENT_XVV_VERIFY}")
-  add_custom_target(libsolvent_verify_rism_reference_data
-    COMMAND "${Python3_EXECUTABLE}" "${_LIBSOLVENT_XVV_VERIFY}"
-            "${_LIBSOLVENT_XVV_SOURCE}"
-    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-    COMMENT "Verifying pinned Amber TIP3P XVV reference data"
-    VERBATIM)
-endif()
-set(_LIBSOLVENT_SPC_XVV_SOURCE
-    "${CMAKE_CURRENT_SOURCE_DIR}/下载的参考文献/rism/spc.xvv")
-if(Python3_Interpreter_FOUND AND EXISTS "${_LIBSOLVENT_SPC_XVV_SOURCE}" AND
-   EXISTS "${_LIBSOLVENT_XVV_VERIFY}")
-  add_custom_target(libsolvent_verify_spc_rism_reference_data
-    COMMAND "${Python3_EXECUTABLE}" "${_LIBSOLVENT_XVV_VERIFY}"
-            "${_LIBSOLVENT_SPC_XVV_SOURCE}"
-            --sha256
-            bff3d0e9138d842c9e8659c939da89ec244fa7862ed233460c38af97930a7285
-    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-    COMMENT "Verifying pinned Amber SPC XVV reference data"
-    VERBATIM)
-endif()
 
 # Installed consumers should locate the version used for this build. Read
 # local-source overrides from the actual dependency directory; CPM knows the
@@ -212,6 +170,7 @@ if(NOT TARGET KokkosFFT::fft)
 endif()
 
 set(_LIBSOLVENT_SOURCES
+  src/dielectric_sweep.cpp
   src/surface_cpcm.cpp
   src/cosmo_charge_equilibrium.cpp
   src/cosmo_family_query.cpp
@@ -228,6 +187,9 @@ set(_LIBSOLVENT_SOURCES
   src/partition.cpp
   src/rism.cpp
   src/rism_grid.cpp
+  src/rism_oz_tail.cpp
+  src/rism_oz_fragments.cpp
+  src/rism_oz_pair.cpp
   src/rism_long_range.cpp
   src/rism_phases.cpp
   src/rism_reference_phases.cpp
@@ -294,7 +256,8 @@ if(LIBSOLVENT_BUILD_PYTHON)
                 OPTIONS "PYBIND11_TEST OFF")
   pybind11_add_module(_libsolvent MODULE python/libsolvent_bindings.cpp
                                          python/hessian_work_bindings.cpp
-                                         python/surface_cpcm_bindings.cpp)
+                                         python/surface_cpcm_bindings.cpp
+                                         python/dielectric_bindings.cpp)
   target_compile_definitions(_libsolvent PRIVATE SOLVENTKERNALS_VERSION="${PROJECT_VERSION}")
   target_link_libraries(_libsolvent PRIVATE libsolvent::libsolvent)
   target_compile_features(_libsolvent PRIVATE cxx_std_20)
@@ -304,7 +267,7 @@ if(LIBSOLVENT_BUILD_PYTHON)
   set_target_properties(_libsolvent PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY "${_LIBSOLVENT_PYTHON_BUILD_DIR}"
     RUNTIME_OUTPUT_DIRECTORY "${_LIBSOLVENT_PYTHON_BUILD_DIR}")
-  foreach(_module __init__.py pyscf_pcm.py pyscf_surface.py)
+  foreach(_module __init__.py pyscf_pcm.py pyscf_surface.py pyscf_embedding.py pcm_exterior.py dielectric.py ensemble.py _pcm_lengths.py)
     configure_file("python/solventkernals/${_module}"
                    "${CMAKE_CURRENT_BINARY_DIR}/python/solventkernals/${_module}" COPYONLY)
   endforeach()
@@ -315,13 +278,13 @@ if(LIBSOLVENT_BUILD_PYTHON)
 endif()
 
 if(LIBSOLVENT_BUILD_TESTS AND BUILD_TESTING)
-  foreach(contract IN ITEMS cpu_api hessian_work)
+  foreach(contract IN ITEMS cpu_api hessian_work dielectric_sweep)
     add_executable(SolventKernals_${contract} tests/${contract}.cpp)
     target_link_libraries(SolventKernals_${contract} PRIVATE SolventKernals::SolventKernals)
     add_test(NAME SolventKernals.${contract} COMMAND SolventKernals_${contract})
   endforeach()
   if(NOT LIBSOLVENT_CUDA_RISM_ONLY)
-    foreach(contract IN ITEMS swig_operator oz_real_fft swig_reciprocal oz_stencil_transport swig_cosmo_energy_bound surface_cpcm cosmo_response_family cosmo_charge_equilibrium oz_linear_response kh_charging_path)
+    foreach(contract IN ITEMS swig_operator oz_real_fft swig_reciprocal oz_stencil_transport swig_cosmo_energy_bound surface_cpcm cosmo_response_family cosmo_charge_equilibrium oz_linear_response oz_two_grid oz_periodic kh_charging_path)
       add_executable(SolventKernals_${contract} tests/${contract}.cpp)
       target_link_libraries(SolventKernals_${contract} PRIVATE SolventKernals::SolventKernals)
       add_test(NAME SolventKernals.${contract} COMMAND SolventKernals_${contract})
@@ -332,15 +295,14 @@ if(LIBSOLVENT_BUILD_TESTS AND BUILD_TESTING)
     target_include_directories(SolventKernals_swig_operator PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
   endif()
   if(LIBSOLVENT_BUILD_PYTHON)
-    foreach(contract IN ITEMS cpu_api hessian_work)
+    foreach(contract IN ITEMS cpu_api hessian_work pyscf_surface pyscf_embedding)
       add_test(NAME SolventKernals.python.${contract}
-        COMMAND "${CMAKE_COMMAND}" -E env "PYTHONPATH=${CMAKE_CURRENT_BINARY_DIR}/python"
-                "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/${contract}.py")
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/${contract}.py")
+      # Prefer this build without hiding optional host libraries on PYTHONPATH.
+      set_tests_properties(SolventKernals.python.${contract} PROPERTIES
+        SKIP_RETURN_CODE 77
+        ENVIRONMENT_MODIFICATION "PYTHONPATH=path_list_prepend:${CMAKE_CURRENT_BINARY_DIR}/python")
     endforeach()
-    add_test(NAME SolventKernals.python.pyscf_surface
-      COMMAND "${CMAKE_COMMAND}" -E env "PYTHONPATH=${CMAKE_CURRENT_BINARY_DIR}/python"
-              "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/pyscf_surface.py")
-    set_tests_properties(SolventKernals.python.pyscf_surface PROPERTIES SKIP_RETURN_CODE 77)
   endif()
   add_executable(SolventKernals_contract tests/kernel_contract.cpp)
   target_link_libraries(SolventKernals_contract PRIVATE SolventKernals::SolventKernals)
@@ -373,7 +335,9 @@ endif()
 
 if(LIBSOLVENT_BUILD_PYTHON)
   install(FILES python/solventkernals/__init__.py python/solventkernals/pyscf_pcm.py
-                python/solventkernals/pyscf_surface.py
+                python/solventkernals/pyscf_surface.py python/solventkernals/pyscf_embedding.py
+                python/solventkernals/pcm_exterior.py python/solventkernals/dielectric.py
+                python/solventkernals/_pcm_lengths.py python/solventkernals/ensemble.py
           DESTINATION "${CMAKE_INSTALL_LIBDIR}/python/solventkernals")
   install(TARGETS _libsolvent
           LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}/python/libsolvent"
@@ -385,30 +349,18 @@ if(LIBSOLVENT_BUILD_PYTHON)
 endif()
 
 if(LIBSOLVENT_BUILD_EXAMPLES)
-  if(NOT LIBSOLVENT_CUDA_RISM_ONLY)
-    add_executable(SolventKernals_charge_stability examples/cosmo_charge_stability.cpp)
-    target_link_libraries(SolventKernals_charge_stability PRIVATE SolventKernals::SolventKernals)
-  endif()
   add_executable(SolventKernals_example examples/kernel.cpp)
   target_link_libraries(SolventKernals_example PRIVATE SolventKernals::SolventKernals)
   add_executable(libsolvent_demo examples/demo.cpp)
   target_link_libraries(libsolvent_demo PRIVATE libsolvent::libsolvent)
   add_executable(libsolvent_electrostatic_source_demo examples/electrostatic_source_demo.cpp)
   target_link_libraries(libsolvent_electrostatic_source_demo PRIVATE libsolvent::libsolvent)
-  add_executable(libsolvent_performance_demo examples/performance_demo.cpp)
-  target_link_libraries(libsolvent_performance_demo PRIVATE libsolvent::libsolvent)
-  add_executable(libsolvent_continuum_performance_demo examples/continuum_performance_demo.cpp)
-  target_link_libraries(libsolvent_continuum_performance_demo PRIVATE libsolvent::libsolvent)
   add_executable(libsolvent_validation_demo examples/validation_demo.cpp)
   target_link_libraries(libsolvent_validation_demo PRIVATE libsolvent::libsolvent)
   add_executable(libsolvent_sasa_validation_demo examples/sasa_validation_demo.cpp)
   target_link_libraries(libsolvent_sasa_validation_demo PRIVATE libsolvent::libsolvent)
   add_executable(libsolvent_standard_validation_demo examples/standard_validation_demo.cpp)
   target_link_libraries(libsolvent_standard_validation_demo PRIVATE libsolvent::libsolvent)
-  add_executable(libsolvent_smd_crosscheck examples/smd_crosscheck.cpp)
-  target_link_libraries(libsolvent_smd_crosscheck PRIVATE libsolvent::libsolvent)
-  add_executable(libsolvent_pcm_crosscheck examples/pcm_crosscheck.cpp)
-  target_link_libraries(libsolvent_pcm_crosscheck PRIVATE libsolvent::libsolvent)
   add_executable(libsolvent_multisite_rism_demo examples/multisite_rism_demo.cpp)
   target_link_libraries(libsolvent_multisite_rism_demo PRIVATE libsolvent::libsolvent)
   add_executable(libsolvent_rism_oz_demo examples/rism_oz_demo.cpp)

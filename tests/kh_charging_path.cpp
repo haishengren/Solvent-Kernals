@@ -2,7 +2,6 @@
 #include <Kokkos_Core.hpp>
 #include <SolventKernals/KhChargingPath.hpp>
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <iomanip>
 #include <iostream>
@@ -15,10 +14,6 @@ using namespace libsolvent;
 using namespace SolventKernals::research;
 namespace {
 using V = std::vector<double>;
-using Clock = std::chrono::steady_clock;
-double elapsed(Clock::time_point t) {
-  return std::chrono::duration<double>(Clock::now() - t).count();
-}
 void check(bool ok, const char *m) {
   if (!ok)
     throw std::runtime_error(m);
@@ -149,112 +144,16 @@ void regress(ParallelBackend backend) {
   }
   check(bad, "indefinite susceptibility");
 }
-void curve(const std::string &water, const std::string &xvv, std::size_t n,
-           double amp, double target, double spacing = 1.,
-           bool endpoints_only = false) {
-  auto q = model();
-  q.parallel.backend = ParallelBackend::Kokkos;
-  q.grid_points = n;
-  q.grid_spacing = spacing;
-  q.rism_grid_center = {.04, -.03, .07};
-  q.solvent = rism_solvent_parameters(water);
-  apply_amber_xvv(q.solvent, load_amber_xvv(xvv));
-  q.molecule.atoms = {{6, 0., 1.7, {-1.24, .18, -.17}, 3.4, .004},
-                      {8, 0., 1.5, {1.08, -.26, .31}, 2.6, .003}};
-  q.rism_minimum_distance = 1.0;
-  q.rism_mixing = 1.;
-  q.max_iterations = 4000;
-  q.convergence_threshold = 1e-11;
-  V dq{amp, -amp};
-  constexpr int count = 17;
-  const auto start = Clock::now();
-  KhChargingPath path(q, dq);
-  if (endpoints_only) {
-    const auto r = path.relaxation();
-    std::cout << std::setprecision(13) << n << "," << spacing << "," << amp
-              << "," << r.forward_eV << "," << r.reverse_eV << ","
-              << r.asymmetry_by_site_eV[0] << "," << r.asymmetry_by_site_eV[1]
-              << "\n";
-    return;
-  }
-  for (;;) {
-    double worst = target, location = -1;
-    for (int i = 0; i < count; ++i) {
-      auto w = path.window(i / 16.);
-      double gap = w.upper_eV - w.lower_eV;
-      if (gap > worst) {
-        worst = gap;
-        location = i / 16.;
-      }
-    }
-    if (location < 0)
-      break;
-    auto old = path.anchor_count();
-    path.add_anchor(location);
-    check(path.anchor_count() > old, "requested width below anchor accuracy");
-  }
-  // Time includes every adaptive query, all anchors and common setup.
-  const double pt = elapsed(start);
-  auto rt = Clock::now();
-  V truth(count);
-  for (int i = 0; i < count; ++i)
-    truth[i] = solve(at(q, dq, i / 16.)).energy;
-  double dt = elapsed(rt);
-  rt = Clock::now();
-  SolvationResult previous;
-  auto w = detail::prepare_oz_linear_response(q, previous);
-  double warm_error = std::abs(previous.energy - truth[0]);
-  for (int i = 1; i < count; ++i) {
-    previous = detail::continue_oz_charges(*w, at(q, dq, i / 16.),
-                                           previous.rism_direct_correlation);
-    warm_error = std::max(warm_error, std::abs(previous.energy - truth[i]));
-  }
-  double wt = elapsed(rt);
-  check(warm_error < 2e-10, "warm/cold reference mismatch");
-  auto rel = path.relaxation();
-  std::cout << std::setprecision(13) << "case," << water << "," << n << ","
-            << amp << "," << target << "," << path.anchor_count() << "," << pt
-            << "," << dt << "," << rel.forward_eV << "," << rel.reverse_eV;
-  for (auto x : rel.asymmetry_by_site_eV)
-    std::cout << "," << x;
-  std::cout << "," << wt << "," << warm_error << "\n";
-  for (int i = 0; i < count; ++i) {
-    auto w = path.window(i / 16.);
-    std::cout << "point," << i / 16. << "," << w.lower_eV << "," << truth[i]
-              << "," << w.upper_eV << "\n";
-    check(w.lower_eV <= truth[i] + 2e-10 && w.upper_eV >= truth[i] - 2e-10 &&
-              w.upper_eV - w.lower_eV <= target,
-          "bulk curve enclosure");
-  }
-  check(std::abs(rel.forward_eV - rel.reverse_eV -
-                 std::accumulate(rel.asymmetry_by_site_eV.begin(),
-                                 rel.asymmetry_by_site_eV.end(), 0.)) < 2e-9,
-        "bulk asymmetry provenance");
-}
 } // namespace
 int main(int argc, char **argv) try {
-  if (argc == 1)
-    regress(ParallelBackend::Serial);
-  std::unique_ptr<KhChargingPath> auto_path;
-  if (argc == 1) {
-    auto q = model();
-    q.parallel.backend = ParallelBackend::Auto;
-    auto_path = std::make_unique<KhChargingPath>(q, V{.06, -.06});
-  }
+  regress(ParallelBackend::Serial);
+  auto q = model();
+  q.parallel.backend = ParallelBackend::Auto;
+  auto auto_path = std::make_unique<KhChargingPath>(q, V{.06, -.06});
   Kokkos::ScopeGuard guard(argc, argv);
-  if (argc == 1) {
-    auto_path->add_anchor(.5);
-    auto_path.reset();
-    regress(ParallelBackend::Kokkos);
-  } else if (argc == 7 && std::string(argv[1]) == "--endpoints")
-    curve(argv[2], argv[3], std::stoul(argv[4]), std::stod(argv[5]), 0.,
-          std::stod(argv[6]), true);
-  else if (argc == 6)
-    curve(argv[1], argv[2], std::stoul(argv[3]), std::stod(argv[4]),
-          std::stod(argv[5]));
-  else
-    throw std::invalid_argument(
-        "water-model XVV grid charge-increment-e width-eV");
+  auto_path->add_anchor(.5);
+  auto_path.reset();
+  regress(ParallelBackend::Kokkos);
   return 0;
 } catch (const std::exception &e) {
   std::cerr << e.what() << "\n";

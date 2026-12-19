@@ -5,7 +5,6 @@
 #include <Kokkos_Core.hpp>
 #include <algorithm>
 #include <array>
-#include <chrono>
 #include <cmath>
 #include <iomanip>
 #include <iostream>
@@ -144,74 +143,8 @@ void edge_cases() {
   check(bad,"unsupported long-range split accepted");
 }
 
-using Clock=std::chrono::steady_clock;
-double elapsed(Clock::time_point start){return std::chrono::duration<double>(Clock::now()-start).count();}
-void bench(const char* path,std::string closure,std::size_t grid,std::string mode) {
-  if(closure!="KH" && closure!="HNC")throw std::invalid_argument("closure must be KH or HNC");
-  const bool kh=closure=="KH";
-  auto q=fixture(kh?RismClosure::KH:RismClosure::HNC,ParallelBackend::Kokkos);
-  q.grid_points=grid;q.grid_spacing=1.;q.rism_grid_center={.04,-.03,.07};
-  q.molecule.atoms={{6,.008,1.7,{-1.24,.18,-.17},kh?3.4:1.2,kh?.004:.0005},
-                    {8,-.008,1.5,{1.08,-.26,.31},kh?2.6:1.3,kh?.003:.0004}};
-  q.solvent=rism_solvent_parameters(kh?"tip3p":"spc");
-  apply_amber_xvv(q.solvent,load_amber_xvv(path));
-  q.convergence_threshold=1e-11;q.rism_mixing=1.;q.rism_iteration.history=8;
-  q.max_iterations=8000;
-  const bool action=mode=="tangent-hvp" || mode=="direct-diis-hvp" || mode=="displaced-hvp";
-  const bool single_fd=mode=="displaced-hvp";
-  const bool implicit=mode=="tangent" || mode=="direct-diis" || (action && !single_fd);
-  if(!implicit && !single_fd && mode!="projected" && mode!="reflect" && mode!="closure")
-    throw std::invalid_argument("unknown OZ benchmark mode");
-  for(bool timed:{false,true}) {
-    std::size_t base_steps=0,nonlinear=0,linear=0,applications=0,active=0;
-    double defect=0.,base_s=0.,first_s=0.,e=0.;std::vector<double> H(action?6:36);
-    const auto start=Clock::now();
-    if(implicit) {
-      OzLinearResponse plan(q);base_s=elapsed(start);e=plan.base().energy;
-      base_steps=plan.base().iterations;active=plan.responsive_cells();
-      for(std::size_t j=0;j<(action?1u:6u);++j){
-        V ep(2);Vec3 col{};if(j%3==0)col.x=1.;else if(j%3==1)col.y=1.;else col.z=1.;
-        ep[j/3]=col;const auto t=Clock::now();auto y=plan.apply(action?v:ep,{1e-10,1500,(mode=="tangent"||mode=="tangent-hvp")?OzTangentSolver::SignedMINRES:OzTangentSolver::DirectDIIS});
-        if(j==0)first_s=elapsed(t);
-        linear+=y.iterations;applications+=y.response_applications;
-        defect=std::max(defect,y.relative_residual);
-        for(std::size_t i=0;i<6;++i) H[action?i:i*6+j]=at(y.hessian_vector[i/3],i%3);
-      }
-    } else if(single_fd) {
-      const auto f=fd(q,v,2e-4,nonlinear,&defect);first_s=elapsed(start);
-      for(std::size_t i=0;i<6;++i)H[i]=at(f[i/3],i%3);
-    } else {
-      q.derivatives=DerivativeLevel::Hessian;
-      q.rism_iteration.hessian_seed=mode=="reflect"?RismHessianSeed::ReflectDirect:
-          mode=="closure"?RismHessianSeed::ClosureTransport:RismHessianSeed::ProjectedClosure;
-      auto r=solve(q);H=r.hessian;base_steps=r.iterations;e=r.energy;
-      nonlinear=r.rism_hessian_plus_iterations+r.rism_hessian_minus_iterations;
-      defect=r.rism_hessian_max_residual;
-    }
-    const double dt=elapsed(start);
-    if(!timed)continue;
-    auto caps=parallel_capabilities();
-    std::cout<<std::setprecision(17)<<"{\"mode\":\""<<mode<<"\",\"closure\":\""<<closure
-      <<"\",\"space\":\""<<caps.execution_space<<"\",\"threads\":"<<caps.host_thread_count
-      <<",\"grid\":"<<grid<<",\"seconds\":"<<dt<<",\"base_seconds\":"<<base_s
-      <<",\"first_action_seconds\":"<<first_s<<",\"base_steps\":"<<base_steps
-      <<",\"displaced_steps\":"<<nonlinear<<",\"linear_steps\":"<<linear
-      <<",\"chi_applications\":"<<applications<<",\"active_cells\":"<<active
-      <<",\"defect\":"<<defect<<",\"energy_eV\":";
-    if(single_fd)std::cout<<"null";else std::cout<<e;
-    std::cout<<(action?",\"hessian_vector_eV_A2\":[":",\"hessian_eV_A2\":[");
-    for(std::size_t i=0;i<H.size();++i)std::cout<<(i?",":"")<<H[i];
-    std::cout<<"]}\n";
-  }
 }
-}
-int main(int argc,char**argv)try{
-  if(argc==7 && std::string(argv[1])=="--bench") {
-    Kokkos::InitializationSettings settings;settings.set_num_threads(std::stoi(argv[6]));
-    Kokkos::ScopeGuard guard(settings);
-    bench(argv[2],argv[3],std::stoul(argv[4]),argv[5]);return 0;
-  }
-  if(argc!=1)throw std::invalid_argument("--bench XVV KH|HNC GRID MODE THREADS (tangent, direct-diis, projected, reflect, closure, tangent-hvp, direct-diis-hvp, displaced-hvp)");
+int main(int argc, char** argv) try {
   edge_cases(); // standalone serial solve, no Kokkos initialization
   cutoff_edge(ParallelBackend::Serial);
   Kokkos::ScopeGuard guard(argc,argv);

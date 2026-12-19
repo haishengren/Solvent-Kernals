@@ -265,7 +265,7 @@ std::vector<std::string> available_solvents() {
 SolventParameters rism_solvent_parameters(const std::string& name) {
   const auto key = normalize(name);
   // The constants below are the converted site records in the pinned Amber
-  // XVV fixtures under 下载的参考文献/rism.  Densities are site number
+  // TIP3P and SPC XVV files.  Densities are site number
   // densities in A^-3; sigma is in A and epsilon in eV.  The corresponding
   // radial susceptibility is deliberately not guessed here: callers must
   // load the XVV file generated for the same model and thermodynamic state.

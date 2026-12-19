@@ -1,4 +1,7 @@
+#include <SolventKernals/OzField.hpp>
+#include <SolventKernals/OzPressure.hpp>
 #include <SolventKernals/KhChargingPath.hpp>
+#include <SolventKernals/OzTwoGrid.hpp>
 #include <SolventKernals/CosmoEnergyBound.hpp>
 #include <SolventKernals/CosmoResponseFamily.hpp>
 #include <SolventKernals/OzLinearResponse.hpp>
@@ -114,3 +117,56 @@ CosmoBoundResult cosmo_energy_bound(const libsolvent::SolvationRequest&, CosmoBo
   throw std::runtime_error("the SWIG COSMO energy bound is unavailable in a RISM-only build");
 }
 } // namespace SolventKernals::research
+
+libsolvent::OzTwoGridEstimate libsolvent::oz_two_grid_energy(
+    const SolvationRequest &, std::size_t) {
+  throw std::logic_error("Two-grid OZ requires the full FFT build");
+}
+
+libsolvent::OzTwoGridEstimate libsolvent::oz_field_two_grid_energy(
+    const SolvationRequest &, const std::vector<double> &, const std::vector<double> &,
+    std::size_t, const std::vector<std::size_t> &) {
+  throw std::logic_error("External KH fields require the full FFT build");
+}
+
+libsolvent::OzTwoGridEstimate libsolvent::oz_periodic_two_grid_energy(
+    const SolvationRequest &, std::size_t, const std::vector<std::size_t> &) {
+  throw std::logic_error("Periodic KH requires the full FFT build");
+}
+
+libsolvent::SolvationResult libsolvent::oz_periodic_kh(
+    const SolvationRequest &, const std::vector<std::size_t> &) {
+  throw std::logic_error("Periodic KH requires the full FFT build");
+}
+
+libsolvent::OzPeriodicWork libsolvent::oz_periodic_work(
+    const SolvationRequest &, const std::vector<std::size_t> &, double, bool) {
+  throw std::logic_error("Periodic work requires the full FFT build");
+}
+
+libsolvent::OzPackingCycle libsolvent::oz_packing_cycle(
+    const SolvationRequest &, const std::vector<std::size_t> &, double, bool) {
+  throw std::logic_error("Packing cycle requires the full FFT build");
+}
+
+libsolvent::SolvationResult libsolvent::oz_periodic_pse2(
+    const SolvationRequest &, const std::vector<std::size_t> &,
+    const std::vector<double> &) {
+  throw std::logic_error("Periodic PSE-2 requires the full FFT build");
+}
+
+libsolvent::SolvationResult libsolvent::oz_wca_cavity(const SolvationRequest &) {
+  throw std::logic_error("WCA cavity requires the full FFT build");
+}
+
+libsolvent::OzFieldResult libsolvent::oz_pse2_field(
+    const SolvationRequest &, const std::vector<double> &, const OzFieldResult *, bool,
+    const std::vector<std::size_t> &, bool) {
+  throw std::logic_error("External PSE-2 fields require the full FFT build");
+}
+
+libsolvent::OzFieldResult libsolvent::oz_kh_field(
+    const SolvationRequest &, const std::vector<double> &, const OzFieldResult *, bool,
+    const std::vector<std::size_t> &, bool) {
+  throw std::logic_error("External KH fields require the full FFT build");
+}

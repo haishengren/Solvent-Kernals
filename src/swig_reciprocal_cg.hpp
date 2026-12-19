@@ -1,4 +1,4 @@
-// Internal single-worker SWIG solver. See docs/reciprocal-swig.md.
+// Internal single-worker SWIG solver.
 #pragma once
 
 #include "swig_matrix_free.hpp"

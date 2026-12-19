@@ -32,7 +32,3 @@ mpiexec -n 1 --host cpu-node /opt/host-cpu/host_hessian --worker kokkos-cpu --ch
 ```
 
 Every worker needs the same physical request, atom ordering, and displacement. The example assigns columns round-robin, but the application can hand `HessianPlan::evaluate_column(id)` to any available worker. The receiver calls `HessianAssembly::add(id, values)` in arrival order and `finish()` after all columns arrive. Use a distinct job identifier or communication context per molecule if requests overlap. This decomposition distributes gradient evaluations, not a single PCM linear solve or 3D FFT.
-
-## Accuracy on one machine
-
-On Apple Silicon with Open MPI 5.0.9, three CPU processes each calculated two columns; all entries matched the single-process result. With one serial CPU worker and one Kokkos Serial worker, the maximum absolute difference was 3.47 × 10⁻¹⁴ eV/Å². With one serial CPU worker and one OpenMP worker (`OMP_NUM_THREADS=2`), each computed three columns and the maximum difference was 5.20 × 10⁻¹⁴ eV/Å². These tests cover cross-process assembly and mixed CPU execution paths, not physical GPU operation or cross-node scaling.

@@ -3,6 +3,7 @@
 #include "reaction_potential.hpp"
 #include "rism_long_range.hpp"
 #include "rism_oz_device_physics.hpp"
+#include "rism_oz_energy.hpp"
 #include "rism_oz_internal.hpp"
 #include "solvation_operation.hpp"
 #include <array>
@@ -20,6 +21,11 @@
 #include <stdexcept>
 #ifdef LIBSOLVENT_HAS_KOKKOS_FFT
 #include <KokkosFFT.hpp>
+#include "rism_oz_two_grid.hpp"
+#include "rism_oz_periodic.hpp"
+#include <SolventKernals/OzField.hpp>
+#include <SolventKernals/OzPair.hpp>
+#include <SolventKernals/OzPressure.hpp>
 #endif
 
 namespace libsolvent {
@@ -316,7 +322,8 @@ class FftOzWorkspace final : public detail::OzCorrelationWorkspace {
   Exec execution_;
   std::size_t n_, cells_, sites_, size_;
   Kernels kernel_hat_;
-  RadialKernels radial_hat_;
+  RadialKernels radial_hat_, resolvent_;
+  double shift_{};
   bool radial_response_{false};
   std::size_t response_bytes_{0};
   Fields field_hat_, product_;
@@ -346,8 +353,296 @@ class FftOzWorkspace final : public detail::OzCorrelationWorkspace {
   std::unique_ptr<detail::OzDevicePhysics> physics_;
   detail::OzDeviceMixing mixer_;
 
+  bool periodic_coulomb_{false}, wca_cavity_{false}, pse2_{false};
+  RealField external_;
+
+  void construct_potential(const SolvationRequest &request) {
+    if (wca_cavity_) {
+      physics_->construct_potential<true>();
+      return;
+    }
+    if (!periodic_coulomb_) {
+      physics_->construct_potential({}, external_);
+      return;
+    }
+    // Before initialization c and h are free scratch for the scalar Poisson solve.
+    physics_->construct_potential(c_, external_);
+    detail::periodic::correct(execution_, request, *physics_, c_, h_, fft_grid(h_),
+                              fft_grid(convolution_), field_hat_, *forward_, *backward_, external_);
+  }
+
+  // In the bulk-density inner product chi is self-adjoint. For closure
+  // slope A and D=1-A solve [I+D(chi-I)] z = D 1. Then the adjoint
+  // weight on -beta du is A(1+z-chi z). No dense Jacobian or AO loop.
+  void moment_adjoint(const SolvationRequest &q, const OzFieldResult *previous,
+                      OzFieldResult &out) {
+    const auto &liquid = q.solvent.rism_sites;
+    if (std::none_of(liquid.begin(), liquid.end(), [](const auto &s) { return s.charge != 0.; })) {
+      out.moment_gradient.assign(out.charge.size(), 0.);
+      return;
+    }
+    // h is no longer needed. finish() left rho*g in the potential buffer.
+    const auto z = h_, cz = convolution_, delta = update_, density = physics_->potential();
+    const auto sites = physics_->sites();
+    const auto cells = cells_, count = sites_;
+    const bool pse2 = pse2_;
+    if (previous && previous->adjoint_seed.size() == size_) {
+      auto host = Kokkos::create_mirror_view(z);
+      std::copy(previous->adjoint_seed.begin(), previous->adjoint_seed.end(), host.data());
+      Kokkos::deep_copy(z, host);
+    } else {
+      Kokkos::deep_copy(execution_, z, 0.);
+    }
+    mixer_.reset();
+    constexpr double invalid = std::numeric_limits<double>::infinity();
+    for (;;) {
+      apply_chi(z.data(), cz.data());
+      ++out.adjoint_iterations;
+      Kokkos::parallel_reduce("oz_moment_defect", Policy(execution_, 0, size_),
+          KOKKOS_LAMBDA(std::size_t i, double &maximum) {
+            const double g = density(i) / sites(i / cells).density;
+            // On PSE-2's enhanced branch g = 1+x+x^2/2,
+            // so dg/dx = 1+x = sqrt(2g-1), not the KH unit slope.
+            const double a = g < 1. ? g : (pse2 ? Kokkos::sqrt(2.*g - 1.) : 1.);
+            const double defect = (1. - a) * (1. - cz(i)) - a * z(i);
+            delta(i) = a > 1. ? defect / a : defect;
+            const double value = Kokkos::isfinite(defect) ? Kokkos::fabs(defect) : invalid;
+            if (value > maximum) maximum = value;
+          }, Kokkos::Max<double>(out.adjoint_residual));
+      if (out.adjoint_residual <= q.convergence_threshold) break;
+      if (!std::isfinite(out.adjoint_residual) || out.adjoint_iterations >= q.max_iterations) {
+        std::ostringstream msg;
+        msg << (pse2 ? "PSE-2" : "KH") << " moment adjoint did not converge, defect " << out.adjoint_residual
+            << " (limit " << q.convergence_threshold << ")";
+        throw std::runtime_error(msg.str());
+      }
+      mixer_.step(z, delta, out.adjoint_residual);
+    }
+    auto seed = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), z);
+    out.adjoint_seed.assign(seed.data(), seed.data() + size_);
+    const double scale = -std::pow(q.grid_spacing, 3) / (boltzmann_ev * q.solvent.temperature);
+    RealField gradient("oz_moment_gradient", cells);
+    Kokkos::parallel_for("oz_moment_pullback", Policy(execution_, 0, cells),
+        KOKKOS_LAMBDA(std::size_t k) {
+          double total = 0.;
+          for (std::size_t s = 0; s < count; ++s) {
+            const auto i = s * cells + k;
+            const double rho = sites(s).density;
+            const double slope = density(i) < rho ? density(i) :
+                (pse2 ? rho * Kokkos::sqrt(2.*density(i)/rho - 1.) : rho);
+            total += sites(s).charge * slope * (1. + z(i) - cz(i));
+          }
+          gradient(k) = scale * total;
+        });
+    if (periodic_coulomb_)
+      gradient = detail::periodic::adjoint(execution_, n_, gradient, h_, fft_grid(h_),
+                                           fft_grid(convolution_), field_hat_, *forward_, *backward_);
+    auto host = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), gradient);
+    if (!std::all_of(host.data(), host.data() + gradient.size(),
+                     [](double x) { return std::isfinite(x); }))
+      throw std::runtime_error("Nonfinite OZ moment gradient");
+    out.moment_gradient.assign(host.data(), host.data() + gradient.size());
+  }
+
 public:
-  explicit FftOzWorkspace(const SolvationRequest &request)
+  void set_external_potential(const std::vector<double> &phi) {
+    if (phi.size() != cells_ + (periodic_coulomb_ ? 18*n_*n_ : 0) ||
+        !std::all_of(phi.begin(), phi.end(), [](double x) { return std::isfinite(x); }))
+      throw std::invalid_argument("Expected one finite potential per grid cell");
+    external_ = RealField("oz_qm_potential", phi.size());
+    auto host = Kokkos::create_mirror_view(external_);
+    std::copy(phi.begin(), phi.end(), host.data());
+    Kokkos::deep_copy(external_, host);
+  }
+
+  OzFieldResult solve_field(const SolvationRequest &q,
+                            const std::vector<double> &phi,
+                            const OzFieldResult *previous, bool differentiate_moment) {
+    set_external_potential(phi);
+    auto fields = solve(q, false, previous ? &previous->direct : nullptr);
+    if (!(fields.residual <= q.convergence_threshold)) {
+      std::ostringstream msg;
+      msg << "External-field " << (pse2_ ? "PSE-2" : "KH") << " did not converge, defect " << fields.residual
+          << " (limit " << q.convergence_threshold << ")";
+      throw std::runtime_error(msg.str());
+    }
+    // The periodic adjoint below overwrites h_ as FFT scratch.
+    const double cubic = detail::oz_depletion_volume(
+        execution_, h_, physics_->sites(), cells_, std::pow(q.grid_spacing, 3));
+    // finish() replaces the potential by the closure density in place.
+    auto charge = physics_->cell_charges(false);
+    if (periodic_coulomb_)
+      charge = detail::periodic::adjoint(execution_, n_, charge, h_, fft_grid(h_),
+                                         fft_grid(convolution_), field_hat_, *forward_, *backward_);
+    auto rho = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), charge);
+    auto c = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), c_);
+    const auto sites = physics_->sites();
+    const auto direct = c_;
+    const auto cells = cells_;
+    double moment = 0.;
+    Kokkos::parallel_reduce("oz_field_moment", Policy(execution_, 0, size_),
+        KOKKOS_LAMBDA(std::size_t i, double &sum) {
+          sum += sites(i / cells).density * direct(i);
+        }, moment);
+    moment *= std::pow(q.grid_spacing, 3);
+    OzFieldResult result{fields.local_energy, moment, fields.residual, fields.iterations,
+            {rho.data(), rho.data() + charge.size()}, {c.data(), c.data() + size_}, cubic};
+    if (differentiate_moment)
+      moment_adjoint(q, previous, result);
+    return result;
+  }
+
+  void set_wca_sites(const std::vector<std::size_t> &indices) {
+    physics_->set_wca_sites(indices);
+  }
+
+  // Invert each small shifted site block once. The sweep is in-place;
+  // a reciprocal positive susceptibility has positive shifted pivots.
+  void set_shift(double shift) {
+    if (shift == 0.)
+      return;
+    if (!(shift > 0. && shift <= 1.))
+      throw std::invalid_argument("OZ shift must be in [0,1]");
+    shift_ = shift;
+    const auto n = n_, nx = n / 2 + 1, s = sites_;
+    resolvent_ = RadialKernels("oz_shifted_inverse", s, s, n, n, nx);
+    const auto a = resolvent_;
+    Kokkos::deep_copy(execution_, a, radial_hat_);
+    int bad = 0;
+    Kokkos::parallel_reduce(
+        "oz_site_sweep", Policy(execution_, 0, n * n * nx),
+        KOKKOS_LAMBDA(std::size_t p, int &failed) {
+          if (failed < 0)
+            failed = 0; // Max<int> starts at INT_MIN.
+          const auto x = p % nx, y = p / nx % n, z = p / nx / n;
+          for (std::size_t i = 0; i < s; ++i)
+            a(i, i, z, y, x) += shift;
+          for (std::size_t k = 0; k < s; ++k) {
+            const double d = a(k, k, z, y, x);
+            if (!(d > 0.) || !Kokkos::isfinite(d)) {
+              failed = 1;
+              return;
+            }
+            for (std::size_t i = 0; i < s; ++i)
+              if (i != k) {
+                const double f = a(i, k, z, y, x) / d;
+                for (std::size_t j = 0; j < s; ++j)
+                  if (j != k)
+                    a(i, j, z, y, x) -= f * a(k, j, z, y, x);
+                a(i, k, z, y, x) = -f;
+              }
+            for (std::size_t j = 0; j < s; ++j)
+              if (j != k)
+                a(k, j, z, y, x) /= d;
+            a(k, k, z, y, x) = 1. / d;
+          }
+        },
+        Kokkos::Max<int>(bad));
+    if (bad)
+      throw std::invalid_argument(
+          "OZ shifted susceptibility has invalid pivot");
+  }
+
+  Correlations solve_shifted(const SolvationRequest &q) {
+    prepare(q);
+    // Iterate z = (chi + shift I)c. Recover h = z - shift c locally.
+    // convolution_ is available as storage for z until the final true solve.
+    const auto z = convolution_, c = c_, delta = update_;
+    const auto potential = physics_->potential();
+    const bool pse2 = pse2_;
+    const double shift = shift_, thermal = boltzmann_ev * q.solvent.temperature;
+    Kokkos::parallel_for(
+        "oz_shift_seed", Policy(execution_, 0, size_),
+        KOKKOS_LAMBDA(std::size_t i) { z(i) = shift * c(i); });
+    const double inf = std::numeric_limits<double>::infinity();
+    for (std::size_t it = 0;; ++it) {
+      KokkosFFT::execute(*forward_, fft_grid(z), field_hat_);
+      detail::apply_oz_response_spectrum(resolvent_, field_hat_, product_, n_,
+                                         sites_, execution_);
+      KokkosFFT::execute(*backward_, product_, fft_grid(c));
+      if (it == q.max_iterations)
+        break;
+      double residual = 0.;
+      Kokkos::parallel_reduce(
+          "oz_shift_closure", Policy(execution_, 0, size_),
+          KOKKOS_LAMBDA(std::size_t i, double &maximum) {
+            const double h = z(i) - shift * c(i);
+            const double arg = -potential(i) / thermal + (h - c(i));
+            const double value = arg < 0. ? Kokkos::expm1(arg) : arg;
+            const double enhanced = pse2 && arg > 0. ? arg : 0.;
+            const double slope = arg < 0. ? 1. + value : 1. + enhanced;
+            const double defect = (value - h) + .5 * enhanced * enhanced;
+            // The core (slope zero) updates h; the KH enhanced branch
+            // (unit slope) updates shift*c. Interpolate inverse step sizes.
+            delta(i) = defect * shift / (slope + shift * (1. - slope));
+            const double err =
+                Kokkos::isfinite(defect) ? Kokkos::fabs(defect) : inf;
+            if (err > maximum)
+              maximum = err;
+          },
+          Kokkos::Max<double>(residual));
+      if (!std::isfinite(residual))
+        throw std::runtime_error("Shifted OZ iteration diverged");
+      result_.iterations = it + 1;
+      if (residual <= q.convergence_threshold)
+        break;
+      mixer_.step(z, delta, residual, true);
+    }
+    // Never accept a transformed residual. Check the original OZ and closure.
+    response(q);
+    closure(q);
+    return finalize(q, false);
+  }
+
+  OzPeriodicWork periodic_work(const SolvationRequest &q,
+                               const OzTailCorrection &tail) {
+    const auto fields = shift_ ? solve_shifted(q) : solve(q, false);
+    if (!(fields.residual <= q.convergence_threshold)) {
+      std::ostringstream msg;
+      msg << (pse2_ ? "PSE-2" : "KH") << " work failed after " << fields.iterations
+          << " iterations; unmixed closure defect=" << fields.residual;
+      throw std::runtime_error(msg.str());
+    }
+    const auto sites = physics_->sites();
+    const auto h = h_, c = c_;
+    const auto cells = cells_, count = sites_;
+    double moment = 0., cube = 0., entropy = 0.;
+    Kokkos::parallel_reduce("oz_work_moments", Policy(execution_, 0, cells),
+        KOKKOS_LAMBDA(std::size_t k, double &m, double &v, double &e) {
+          double rho = 0., deficit = 0.;
+          for (std::size_t s = 0; s < count; ++s) {
+            const auto i = s*cells + k;
+            const double w = sites(s).density;
+            m += w*c(i);
+            deficit -= w*h(i);
+            rho += w;
+          }
+          deficit /= rho;
+          v += deficit*deficit*deficit;
+          e += detail::entropy_deficit(deficit);
+        }, Kokkos::Sum<double>(moment), Kokkos::Sum<double>(cube),
+           Kokkos::Sum<double>(entropy));
+    const double dv = std::pow(q.grid_spacing, 3);
+    return {fields.local_energy + tail.energy, dv*moment + tail.direct_moment,
+            dv*cube, dv*entropy, fields.iterations, fields.residual};
+  }
+
+  void enable_pse2() { pse2_ = true; }
+
+  void enable_wca_cavity() { wca_cavity_ = true; }
+
+  void enable_periodic_coulomb(const SolvationRequest &request, bool external = false) {
+    detail::periodic::validate(request, external);
+    periodic_coulomb_ = true;
+  }
+
+  detail::two_grid::Level level(const SolvationRequest *fine = nullptr) {
+    if (fine)
+      construct_potential(*fine);
+    return {*this, c_, h_, physics_->potential(), update_, convolution_, mixer_};
+  }
+
+  explicit FftOzWorkspace(const SolvationRequest &request, bool fp32_history)
       : n_(std::max<std::size_t>(request.grid_points, 4)), cells_(n_ * n_ * n_),
         sites_(request.solvent.rism_sites.size()), size_(sites_ * cells_) {
     const std::size_t n = n_, cells = cells_, sites = sites_, size = size_;
@@ -446,7 +741,7 @@ public:
         std::make_unique<detail::OzDevicePhysics>(request, 0, n, execution);
     h_ = RealField("oz_h", size);
     update_ = RealField("oz_update", size);
-    mixer_.initialize(request, size, false, execution_);
+    mixer_.initialize(request, size, false, execution_, fp32_history);
   }
 
   void apply_chi(double* c, double* h) override {
@@ -535,7 +830,7 @@ public:
     mixer_.reset();
     const auto c = c_;
     physics_->update_geometry(request);
-    physics_->construct_potential();
+    construct_potential(request);
     update_long_range(request);
     const auto long_range_direct = long_range_direct_;
     const bool has_long_range = long_range_;
@@ -642,6 +937,7 @@ public:
     const bool has_long_range = long_range_;
     const bool has_ionic_long_range = long_range_ionic_;
     const bool has_long_range_real_space = long_range_real_space_;
+    const bool pse2 = pse2_;
     double residual = 0.0;
     const double invalid = std::numeric_limits<double>::infinity();
     Kokkos::parallel_reduce(
@@ -658,9 +954,17 @@ public:
           const double argument = -potential(i) / thermal + indirect;
           const double excess =
               hnc || argument < 0.0 ? Kokkos::expm1(argument) : argument;
-          update(i) = excess - h(i);
+          // Invert the local enhanced-branch slope for mixing only. The
+          // stopping criterion remains the actual unmixed density defect.
+          double defect = excess - h(i);
+          if (pse2 && argument > 0.0) {
+            defect += 0.5 * argument * argument;
+            update(i) = defect / (1.0 + argument);
+          } else {
+            update(i) = defect;
+          }
           const double value =
-              Kokkos::isfinite(update(i)) ? Kokkos::fabs(update(i)) : invalid;
+              Kokkos::isfinite(defect) ? Kokkos::fabs(defect) : invalid;
           if (value > maximum)
             maximum = value;
         },
@@ -698,7 +1002,7 @@ public:
       Kokkos::parallel_for("oz_retain_stencil_seed", Policy(execution_, 0, size),
           KOKKOS_LAMBDA(std::size_t i) { seed(i) = indirect ? h(i) - c(i) : c(i); });
     }
-    physics_->finish(c, h, xvv_k0_, result_, export_fields);
+    physics_->finish(c, h, xvv_k0_, result_, export_fields, pse2_);
     execution_.fence("OZ thermodynamics and force phase complete");
     if (export_fields)
       result_.reaction_potential = physics_->reaction_potential(request, false);
@@ -893,13 +1197,10 @@ SolvationResult evaluate_oz_request(const SolvationRequest &request,
           valid_density = false;
           continue;
         }
-        const double quadratic =
-            request.rism_closure == RismClosure::HNC || h < 0.0 ? 0.5 * h * h
-                                                                : 0.0;
-        result.energy +=
-            thermal * bulk * volume *
-            (quadratic - c - 0.5 * h * c -
-             (xvv_k0.empty() ? 0.0 : 0.5 * xvv_k0[site] * c));
+        result.energy += thermal * bulk * volume *
+            detail::oz_energy_integrand(h, c, xvv_k0.empty() ? 0.0 : xvv_k0[site],
+                                        argument, g, request.rism_closure == RismClosure::HNC,
+                                        request.rism_iteration.stationary_energy);
         if (!k0_charge_derivative.empty() && k0_charge_derivative[site] != 0.0)
           local_k0_reaction_shift -=
               thermal * bulk * volume * c * k0_charge_derivative[site];
@@ -1092,7 +1393,7 @@ bool oz_distributed(const SolvationRequest &request) {
           mpi_runtime_initialized());
 }
 std::unique_ptr<detail::OzCorrelationWorkspace>
-make_oz_workspace(const SolvationRequest &request) {
+make_oz_workspace(const SolvationRequest &request, [[maybe_unused]] bool fp32_history = true) {
   const bool distributed = oz_distributed(request);
   if (distributed && mpi_runtime_initialized() && !detail::oz_request_agreed)
     detail::agree_oz_request_before_validation(request);
@@ -1122,7 +1423,7 @@ make_oz_workspace(const SolvationRequest &request) {
 #ifdef LIBSOLVENT_HAS_KOKKOS_FFT
     if (!request.parallel.distributed_fft)
       throw std::invalid_argument("OZ Kokkos solver requires FFT enabled");
-    workspace = std::make_unique<FftOzWorkspace>(request);
+    workspace = std::make_unique<FftOzWorkspace>(request, fp32_history);
 #else
     throw std::invalid_argument(
         "OZ Kokkos solver requires LIBSOLVENT_ENABLE_KOKKOS_FFT=ON");
@@ -1376,6 +1677,199 @@ std::unique_ptr<detail::OzCorrelationWorkspace> detail::prepare_oz_linear_respon
   base = evaluate_oz_request(request,*workspace,true);
   return workspace;
 }
+
+#ifdef LIBSOLVENT_HAS_KOKKOS_FFT
+namespace {
+void check_kh_energy_request(const SolvationRequest &q) {
+  if (q.model != ModelKind::RISM3D || q.derivatives != DerivativeLevel::Energy ||
+      q.parallel.backend != ParallelBackend::Kokkos ||
+      q.rism_equation != RismEquation::OrnsteinZernike ||
+      q.rism_closure != RismClosure::KH || !detail::has_radial_response(q.solvent) ||
+      q.rism_long_range_treatment != RismLongRangeTreatment::Disabled ||
+      q.rism_apply_xvv_k0_correction || !q.reaction_potential_points.empty())
+    throw std::invalid_argument(
+        "Expected Kokkos, radial unsplit KH energy without k0 or feedback");
+}
+
+OzTwoGridEstimate two_grid_energy(const SolvationRequest &q, std::size_t limit,
+                                   bool periodic, const std::vector<std::size_t> &wca_sites = {},
+                                   const std::vector<double> *coarse_phi = nullptr,
+                                   const std::vector<double> *fine_phi = nullptr) {
+  check_kh_energy_request(q);
+  if (q.grid_points < 4 || q.grid_points > std::numeric_limits<std::size_t>::max()/2)
+    throw std::invalid_argument("Invalid two-grid OZ size");
+  auto fine = q;
+  fine.grid_points *= 2;
+  fine.grid_spacing /= 2;
+  fine.rism_iteration.acceleration = RismAcceleration::LinearMixing;
+  auto low = make_oz_workspace(q);
+  auto high = make_oz_workspace(fine);
+  auto &coarse_fft = dynamic_cast<FftOzWorkspace &>(*low);
+  auto &fine_fft = dynamic_cast<FftOzWorkspace &>(*high);
+  coarse_fft.set_wca_sites(wca_sites);
+  fine_fft.set_wca_sites(wca_sites);
+  if (periodic) {
+    coarse_fft.enable_periodic_coulomb(q, coarse_phi != nullptr);
+    fine_fft.enable_periodic_coulomb(fine, fine_phi != nullptr);
+    if (coarse_phi) coarse_fft.set_external_potential(*coarse_phi);
+    if (fine_phi) fine_fft.set_external_potential(*fine_phi);
+  }
+  low->iterate(q);
+  if (!(low->current().residual <= q.convergence_threshold))
+    throw std::runtime_error("Two-grid KH coarse solve failed to converge");
+  return detail::two_grid::cycle(coarse_fft.level(), fine_fft.level(&fine), q, limit);
+}
+} // namespace
+
+namespace {
+void check_external_kh_request(const SolvationRequest &q) {
+  check_kh_energy_request(q);
+  if (!q.electrostatic_sources.empty() || !q.electron_density.empty() ||
+      q.solvent.rism_inverse_debye_length != 0 || q.grid_points < 4)
+    throw std::invalid_argument("External OZ field requires an unscreened grid without other sources");
+}
+} // namespace
+
+SolvationResult oz_pair_fields(const SolvationRequest &q,
+                               const std::vector<double> &potential,
+                               const std::vector<std::size_t> &wca_sites) {
+  check_external_kh_request(q);
+  auto workspace = make_oz_workspace(q);
+  auto &fft = dynamic_cast<FftOzWorkspace &>(*workspace);
+  fft.set_wca_sites(wca_sites);
+  fft.enable_periodic_coulomb(q, true);
+  fft.set_external_potential(potential);
+  return evaluate_oz_request(q, *workspace, true);
+}
+
+namespace {
+OzFieldResult solve_external_field(const SolvationRequest &q,
+                                   const std::vector<double> &potential,
+                                   const OzFieldResult *previous, bool periodic,
+                                   const std::vector<std::size_t> &wca_sites,
+                                   bool differentiate_moment, bool pse2) {
+  check_external_kh_request(q);
+  auto workspace = make_oz_workspace(q);
+  auto &fft = dynamic_cast<FftOzWorkspace &>(*workspace);
+  fft.set_wca_sites(wca_sites);
+  if (periodic) fft.enable_periodic_coulomb(q, true);
+  if (pse2) fft.enable_pse2();
+  return fft.solve_field(q, potential, previous, differentiate_moment);
+}
+} // namespace
+
+OzFieldResult oz_pse2_field(const SolvationRequest &q,
+                            const std::vector<double> &potential,
+                            const OzFieldResult *previous, bool periodic,
+                            const std::vector<std::size_t> &wca_sites,
+                            bool differentiate_moment) {
+  return solve_external_field(q, potential, previous, periodic, wca_sites,
+                              differentiate_moment, true);
+}
+
+OzFieldResult oz_kh_field(const SolvationRequest &q,
+                          const std::vector<double> &potential,
+                          const OzFieldResult *previous, bool periodic,
+                          const std::vector<std::size_t> &wca_sites,
+                          bool differentiate_moment) {
+  return solve_external_field(q, potential, previous, periodic, wca_sites,
+                              differentiate_moment, false);
+}
+
+OzTwoGridEstimate oz_two_grid_energy(const SolvationRequest &q, std::size_t limit) {
+  return two_grid_energy(q, limit, false);
+}
+
+OzTwoGridEstimate oz_field_two_grid_energy(
+    const SolvationRequest &q, const std::vector<double> &coarse_phi,
+    const std::vector<double> &fine_phi, std::size_t limit,
+    const std::vector<std::size_t> &wca_sites) {
+  check_external_kh_request(q);
+  return two_grid_energy(q, limit, true, wca_sites, &coarse_phi, &fine_phi);
+}
+
+OzTwoGridEstimate oz_periodic_two_grid_energy(
+    const SolvationRequest &q, std::size_t limit, const std::vector<std::size_t> &wca_sites) {
+  return two_grid_energy(q, limit, true, wca_sites);
+}
+
+SolvationResult oz_wca_cavity(const SolvationRequest &q) {
+  check_kh_energy_request(q);
+  if (!q.electrostatic_sources.empty() || !q.electron_density.empty() ||
+      q.solvent.rism_inverse_debye_length != 0 || q.grid_points < 4)
+    throw std::invalid_argument("WCA cavity needs an unscreened grid without extra sources");
+  auto workspace = make_oz_workspace(q);
+  dynamic_cast<FftOzWorkspace &>(*workspace).enable_wca_cavity();
+  return evaluate_oz_request(q, *workspace, true);
+}
+
+OzPeriodicWork oz_periodic_work(const SolvationRequest &q,
+                                const std::vector<std::size_t> &wca_sites,
+                                double shift, bool fp32_history) {
+  check_kh_energy_request(q);
+  const auto tail = oz_lj_tail(q, wca_sites);
+  auto workspace = make_oz_workspace(q, fp32_history);
+  auto &fft = dynamic_cast<FftOzWorkspace &>(*workspace);
+  fft.set_wca_sites(wca_sites);
+  fft.set_shift(shift);
+  fft.enable_periodic_coulomb(q);
+  return fft.periodic_work(q, tail);
+}
+
+OzPackingCycle oz_packing_cycle(const SolvationRequest &q,
+                                const std::vector<std::size_t> &wca_sites,
+                                double shift, bool fp32_history) {
+  check_external_kh_request(q);
+  const auto tail = oz_lj_tail(q, wca_sites);
+  auto workspace = make_oz_workspace(q, fp32_history);
+  auto &fft = dynamic_cast<FftOzWorkspace &>(*workspace);
+  fft.set_wca_sites(wca_sites);
+  fft.set_shift(shift);
+  fft.enable_periodic_coulomb(q);
+  // Only atom charges change. Reuse the radial spectrum, mixer storage,
+  // FFT plans and device buffers, resetting iteration history on each solve.
+  auto off = q;
+  bool charged = false;
+  for (auto &a : off.molecule.atoms) {
+    charged |= a.charge != 0.;
+    a.charge = 0.;
+  }
+  const auto &sites = q.solvent.rism_sites;
+  const bool coupled = std::any_of(sites.begin(), sites.end(),
+      [](const auto &s) { return s.charge != 0.; });
+  const auto l = fft.periodic_work(off, tail);
+  const auto full = charged && coupled ? fft.periodic_work(q, tail) : l;
+  fft.enable_pse2();
+  return {l, fft.periodic_work(off, tail), full};
+}
+
+SolvationResult oz_periodic_pse2(const SolvationRequest &q,
+                                  const std::vector<std::size_t> &wca_sites,
+                                  const std::vector<double> &seed) {
+  check_kh_energy_request(q);
+  auto workspace = make_oz_workspace(q);
+  auto &fft = dynamic_cast<FftOzWorkspace &>(*workspace);
+  fft.set_wca_sites(wca_sites);
+  fft.enable_periodic_coulomb(q);
+  fft.enable_pse2();
+  if (!seed.empty()) {
+    if (!std::all_of(seed.begin(), seed.end(), [](double x) { return std::isfinite(x); }))
+      throw std::invalid_argument("PSE-2 requires a finite direct seed");
+    return detail::continue_oz_charges(fft, q, seed);
+  }
+  return evaluate_oz_request(q, *workspace, true);
+}
+
+SolvationResult oz_periodic_kh(const SolvationRequest &q,
+                                const std::vector<std::size_t> &wca_sites) {
+  check_kh_energy_request(q);
+  auto workspace = make_oz_workspace(q);
+  auto &fft = dynamic_cast<FftOzWorkspace &>(*workspace);
+  fft.set_wca_sites(wca_sites);
+  fft.enable_periodic_coulomb(q);
+  return evaluate_oz_request(q, *workspace, true);
+}
+#endif
 
 SolvationResult solve_rism3d_oz(const SolvationRequest &request) {
   const bool distributed = oz_distributed(request);

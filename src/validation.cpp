@@ -68,6 +68,8 @@ void validate_rism_grid_options(const SolvationRequest &request) {
 
 void validate_rism_iteration_options(const SolvationRequest &request) {
   const auto &iteration = request.rism_iteration;
+  if (iteration.stationary_energy && request.rism_equation != RismEquation::OrnsteinZernike)
+    throw std::invalid_argument("stationary energy requires the OrnsteinZernike equation");
   switch (iteration.hessian_seed) {
   case RismHessianSeed::Independent: break;
   case RismHessianSeed::CopyDirect:
@@ -79,10 +81,11 @@ void validate_rism_iteration_options(const SolvationRequest &request) {
     break;
   default: throw std::invalid_argument("invalid OZ Hessian seed");
   }
-  if (iteration.acceleration != RismAcceleration::LinearMixing &&
+  if (iteration.acceleration != RismAcceleration::Auto &&
+      iteration.acceleration != RismAcceleration::LinearMixing &&
       iteration.acceleration != RismAcceleration::DIIS)
     throw std::invalid_argument("invalid RISM acceleration method");
-  if (iteration.acceleration == RismAcceleration::DIIS) {
+  if (request.uses_rism_diis()) {
     if (request.rism_equation != RismEquation::OrnsteinZernike)
       throw std::invalid_argument(
           "RISM DIIS requires the OrnsteinZernike equation");
@@ -103,6 +106,44 @@ void validate_rism_iteration_options(const SolvationRequest &request) {
       throw std::invalid_argument(
           "RISM DIIS restart factor must be greater than 1");
   }
+}
+
+static void validate_descriptors(const SolventParameters &solvent, bool parameterized) {
+  require_finite(solvent.smd_refractive_index, "solvent.smd_refractive_index");
+  if (solvent.smd_refractive_index <= 0.0) {
+    throw std::invalid_argument(
+        "solvent.smd_refractive_index must be greater than zero");
+  }
+  require_finite(solvent.smd_hbond_acidity, "solvent.smd_hbond_acidity");
+  require_finite(solvent.smd_hbond_basicity, "solvent.smd_hbond_basicity");
+  if (parameterized) {
+    require_nonnegative_finite(solvent.smd_hbond_acidity, "SMD solvent acidity");
+    require_nonnegative_finite(solvent.smd_hbond_basicity, "SMD solvent basicity");
+  }
+  require_nonnegative_finite(solvent.smd_aromaticity,
+                             "solvent.smd_aromaticity");
+  require_nonnegative_finite(solvent.smd_halogenicity,
+                             "solvent.smd_halogenicity");
+  require_finite(solvent.smd_macroscopic_surface_tension,
+                 "solvent.smd_macroscopic_surface_tension");
+  if (parameterized) {
+    if (solvent.smd_macroscopic_surface_tension <= 0.0)
+      throw std::invalid_argument(
+          "SMD macroscopic surface tension must be greater than zero");
+    // Minnesota f/y are fractions of non-hydrogenic solvent atoms.  Values
+    // outside [0,1] produce extrapolated CSSIGM corrections and indicate a
+    // malformed descriptor rather than a supported custom solvent.
+    if (solvent.smd_aromaticity > 1.0 || solvent.smd_halogenicity > 1.0)
+      throw std::invalid_argument(
+          "SMD aromaticity and halogenicity must be in [0, 1]");
+  }
+}
+
+void validate_smd_cds_descriptors(const SolventParameters &solvent) {
+  if (!solvent.smd_parameterized)
+    throw std::invalid_argument("CDS requires parameterized SMD descriptors");
+  require_nonnegative_finite(solvent.smd_probe_radius, "solvent.smd_probe_radius");
+  validate_descriptors(solvent, true);
 }
 
 void validate_request(const SolvationRequest &request) {
@@ -205,6 +246,7 @@ void validate_request(const SolvationRequest &request) {
       throw std::invalid_argument("invalid RISM long-range treatment");
   }
   switch (request.rism_iteration.acceleration) {
+    case RismAcceleration::Auto:
     case RismAcceleration::LinearMixing:
     case RismAcceleration::DIIS:
       break;
@@ -454,47 +496,7 @@ void validate_request(const SolvationRequest &request) {
                  "solvent.dispersion_surface_coefficient");
   require_finite(solvent.repulsion_surface_coefficient,
                  "solvent.repulsion_surface_coefficient");
-  require_finite(solvent.smd_refractive_index, "solvent.smd_refractive_index");
-  if (solvent.smd_refractive_index <= 0.0) {
-    throw std::invalid_argument(
-        "solvent.smd_refractive_index must be greater than zero");
-  }
-  require_finite(solvent.smd_hbond_acidity, "solvent.smd_hbond_acidity");
-  require_finite(solvent.smd_hbond_basicity, "solvent.smd_hbond_basicity");
-  if (request.model == ModelKind::SMD) {
-    if (request.smd_radii_mode != SmdRadiiMode::Intrinsic &&
-        request.smd_radii_mode != SmdRadiiMode::AtomProvided)
-      throw std::invalid_argument("invalid SMD radii mode");
-    // Abraham alpha/beta and the molecular surface tension are physical SMD
-    // descriptors whenever the parameterized CDS path is requested.  Check
-    // them independently of the cavity-radius mode: AtomProvided still uses
-    // alpha/beta in the non-electrostatic coefficients.
-    if (solvent.smd_parameterized) {
-      require_nonnegative_finite(solvent.smd_hbond_acidity,
-                                 "SMD solvent acidity");
-      require_nonnegative_finite(solvent.smd_hbond_basicity,
-                                 "SMD solvent basicity");
-      require_nonnegative_finite(solvent.smd_macroscopic_surface_tension,
-                                 "SMD macroscopic surface tension");
-      if (solvent.smd_macroscopic_surface_tension <= 0.0)
-        throw std::invalid_argument(
-            "SMD macroscopic surface tension must be greater than zero");
-    }
-  }
-  require_nonnegative_finite(solvent.smd_aromaticity,
-                             "solvent.smd_aromaticity");
-  require_nonnegative_finite(solvent.smd_halogenicity,
-                             "solvent.smd_halogenicity");
-  require_finite(solvent.smd_macroscopic_surface_tension,
-                 "solvent.smd_macroscopic_surface_tension");
-  if (request.model == ModelKind::SMD && solvent.smd_parameterized) {
-    // Minnesota f/y are fractions of non-hydrogenic solvent atoms.  Values
-    // outside [0,1] produce extrapolated CSSIGM corrections and indicate a
-    // malformed descriptor rather than a supported custom solvent.
-    if (solvent.smd_aromaticity > 1.0 || solvent.smd_halogenicity > 1.0)
-      throw std::invalid_argument(
-          "SMD aromaticity and halogenicity must be in [0, 1]");
-  }
+  validate_descriptors(solvent, request.model == ModelKind::SMD && solvent.smd_parameterized);
 
   for (const auto &atom : request.molecule.atoms) {
     if (atom.atomic_number < 0 || atom.atomic_number > 118) {

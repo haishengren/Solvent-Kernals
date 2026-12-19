@@ -1,11 +1,12 @@
+#include "SolventKernals/SurfaceLayers.hpp"
 #include "swig_pcm.hpp"
 #include "swig_gaussian_kernel.hpp"
 #include "libsolvent/geometry.hpp"
 #include "libsolvent/validation.hpp"
-#include <array>
-
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <numeric>
@@ -419,3 +420,54 @@ SolvationResult solve_swig_continuum_electrostatics(
 }
 } // namespace detail
 } // namespace libsolvent
+
+void SolventKernals::surface_layers(std::span<const libsolvent::SwigSurfacePoint> points,
+                                    std::span<double> single, std::span<double> double_layer) {
+  using namespace libsolvent;
+  const std::size_t n = points.size();
+  if (n && n > std::numeric_limits<std::size_t>::max()/n)
+    throw std::length_error("SWIG layer size overflow");
+  if (single.size() != n*n || double_layer.size() != n*n)
+    throw std::invalid_argument("Expected two square SWIG matrices");
+  if (!n) return;
+  const auto before = std::less<const double*>{};
+  if (before(single.data(), double_layer.data()+n*n) &&
+      before(double_layer.data(), single.data()+n*n))
+    throw std::invalid_argument("SWIG output buffers overlap");
+  for (std::size_t i = 0; i < n; ++i) {
+    const auto& p = points[i];
+    if (!finite(p.position) || !finite(p.normal) || !(p.exposure > 0. && p.exposure <= 1.+1.e-12))
+      throw std::invalid_argument("Expected finite SWIG points, normals and positive exposures");
+    require_positive(p.radius, "Invalid SWIG sphere radius");
+    require_positive(p.gaussian_exponent, "Invalid SWIG Gaussian exponent");
+    const double self = p.gaussian_exponent*std::sqrt(2./pi);
+    single[i*n+i] = self/p.exposure;
+    double_layer[i*n+i] = -self/(2.*p.radius);
+  }
+  // Tile the lower triangle: one kernel per unordered pair, both source
+  // normals. Blocking keeps the transposed writes close in memory.
+  constexpr std::size_t tile = 32;
+  for (std::size_t a = 0; a < n; a += tile)
+    for (std::size_t b = 0; b <= a; b += tile)
+      for (std::size_t i = a; i < std::min(a+tile,n); ++i)
+        for (std::size_t j = b; j < std::min(b+tile,i); ++j) {
+          const auto& x = points[i];
+          const auto& y = points[j];
+          const auto dr = x.position-y.position;
+          const double r = detail::swig_distance(dr.x, dr.y, dr.z);
+          const double z = detail::swig_combined_exponent(x.gaussian_exponent, y.gaussian_exponent);
+          double potential, radial;
+          if (z*r >= 8.) {
+            // Both numerators round to unity; see swig_action_coefficient.
+            potential = 1./r;
+            radial = potential*potential*potential;
+          } else {
+            const auto k = detail::swig_gaussian_core(z,r);
+            potential = k.potential;
+            radial = k.radial_coefficient;
+          }
+          single[i*n+j] = single[j*n+i] = potential;
+          double_layer[i*n+j] = radial*dot(y.normal,dr);
+          double_layer[j*n+i] = -radial*dot(x.normal,dr);
+        }
+}

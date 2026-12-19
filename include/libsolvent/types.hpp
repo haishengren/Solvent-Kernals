@@ -228,17 +228,20 @@ struct ContinuumIterationOptions {
 
 // Optional acceleration of the standard OZ closure iteration. Linear mixing
 // retains the existing path; DIIS extrapolates damped iterates by their defects.
-enum class RismAcceleration { LinearMixing, DIIS };
+enum class RismAcceleration { LinearMixing, DIIS, Auto };
 // Initial fields for the two displaced solves of a local, fixed-grid OZ Hessian.
 enum class RismHessianSeed { Independent, CopyDirect, ReflectDirect, ClosureTransport, ProjectedClosure };
 struct RismIterationOptions {
-  RismAcceleration acceleration{RismAcceleration::LinearMixing};
+  RismAcceleration acceleration{RismAcceleration::Auto};
   std::size_t history{8}; // bounded to [2,16] when DIIS is selected
   std::size_t warmup{2}; // initial updates before extrapolation
   double regularization{1e-10}; // relative diagonal ridge of the residual Gram matrix
   double coefficient_limit{20.0}; // maximum coefficient L1 norm
   double restart_factor{5.0}; // clear history after accelerated residual growth
   RismHessianSeed hessian_seed{RismHessianSeed::Independent};
+  // Evaluate the stationary OZ functional instead of its on-shell reduction.
+  // Does not change convergence tests, densities or force accuracy.
+  bool stationary_energy{false};
 };
 
 enum class DerivativeLevel { Energy, Gradient, Hessian };
@@ -333,6 +336,14 @@ struct SolvationRequest {
   // Center of the fixed cubic OZ grid in Angstrom. Default preserves the
   // origin-centered domain; geometry derivatives hold this center fixed.
   Vec3 rism_grid_center{};
+
+  // Automatic acceleration applies only to OZ. A zero update or a
+  // non-OZ reference functional retains the original linear iteration.
+  bool uses_rism_diis() const noexcept {
+    return rism_iteration.acceleration == RismAcceleration::DIIS ||
+           (rism_iteration.acceleration == RismAcceleration::Auto &&
+            rism_equation == RismEquation::OrnsteinZernike && rism_mixing > 0.);
+  }
 };
 
 inline std::size_t electrostatic_source_count(const SolvationRequest& request) {

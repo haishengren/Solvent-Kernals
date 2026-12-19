@@ -30,6 +30,7 @@
 #include <cstring>
 #include <limits>
 #include <memory>
+#include <numeric>
 #include <stdexcept>
 #include <string_view>
 #include <type_traits>
@@ -1061,6 +1062,10 @@ int smd_atom_type(int atomic_number) {
   }
 }
 
+// Largest generic RKKVAL plus its smoothing interval. Special cutoffs
+// and the N-C triple-bond term have shorter support.
+constexpr double smd_contact_range = 2.75 + 0.30;
+
 double smd_cot_impl(const Atom& first, const Atom& second,
                     bool smd_special_cutoffs,
                     double* radial_derivative = nullptr) {
@@ -1081,6 +1086,12 @@ double smd_cot_impl(const Atom& first, const Atom& second,
       {{0.00, 2.60, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00}},
       {{0.00, 0.00, 0.00, 2.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00}}
   }};
+  static_assert([] {
+    for (const auto& row : rkk)
+      for (double value : row)
+        if (value + 0.30 > smd_contact_range) return false;
+    return true;
+  }());
   const int type_first = smd_atom_type(first.atomic_number);
   const int type_second = smd_atom_type(second.atomic_number);
   if (radial_derivative) *radial_derivative = 0.0;
@@ -1158,38 +1169,94 @@ bool smd_connected(const Molecule& molecule, std::size_t first, std::size_t seco
                      });
 }
 
-double smd_pair_weight(const SolvationRequest& request, std::size_t first,
-                       std::size_t second) {
-  if (!smd_connected(request.molecule, first, second)) return 0.0;
-  const auto& first_atom = request.molecule.atoms[first];
-  const auto& second_atom = request.molecule.atoms[second];
-  if (first_atom.atomic_number != 7 || second_atom.atomic_number != 6) {
-    return smd_cot(first_atom, second_atom);
+// The four CDS descriptor contractions visit the same short-range contacts.
+// Keep the original atom order, even for unsorted or repeated explicit bonds.
+using SmdContacts = std::vector<std::vector<std::size_t>>;
+
+SmdContacts smd_contacts(const Molecule& molecule) {
+  const auto& atoms = molecule.atoms;
+  SmdContacts rows(atoms.size());
+  auto link = [&](std::size_t i, std::size_t j) {
+    rows[i].push_back(j);
+    rows[j].push_back(i);
+  };
+  if (!molecule.bonds.empty()) {
+    for (const auto& bond : molecule.bonds) link(bond.first, bond.second);
+  } else {
+    std::vector<std::size_t> order(atoms.size());
+    std::iota(order.begin(), order.end(), std::size_t{0});
+    auto x = [&](std::size_t i) { return atoms[i].position.x; };
+    std::sort(order.begin(), order.end(), [&](auto i, auto j) { return x(i) < x(j); });
+    for (std::size_t a = 0; a < order.size(); ++a) {
+      const auto i = order[a];
+      for (std::size_t b = a + 1; b < order.size(); ++b) {
+        const auto j = order[b];
+        if (x(j) - x(i) > smd_contact_range) break;
+        // Include generic contacts as well as the shorter special O-C/O-O
+        // cutoffs: N-C uses the generic contacts of the carbon's neighbours.
+        if (distance(atoms[i].position, atoms[j].position) <= smd_contact_range)
+          link(i, j);
+      }
+    }
   }
-  const double base = smd_cot(first_atom, second_atom);
-  if (base == 0.0) return 0.0;
-  double neighbour_sum = 0.0;
-  for (std::size_t k = 0; k < request.molecule.atoms.size(); ++k) {
-    if (k == first || k == second || !smd_connected(request.molecule, second, k)) continue;
-    neighbour_sum += smd_cot_generic(second_atom, request.molecule.atoms[k]);
+  for (auto& row : rows) {
+    std::sort(row.begin(), row.end());
+    row.erase(std::unique(row.begin(), row.end()), row.end());
   }
-  if (neighbour_sum == 0.0) return 0.0;
-  return std::pow(base * neighbour_sum * neighbour_sum, 1.3);
+  return rows;
+}
+
+template<class Visit>
+void for_smd_neighbour(const Molecule& molecule, std::size_t i,
+                       const SmdContacts* contacts, Visit visit) {
+  if (contacts) {
+    for (auto j : (*contacts)[i]) visit(j);
+  } else {
+    for (std::size_t j = 0; j < molecule.atoms.size(); ++j)
+      if (j != i && smd_connected(molecule, i, j)) visit(j);
+  }
+}
+
+double smd_nc_neighbours(const SolvationRequest& request, std::size_t nitrogen,
+                         std::size_t carbon,
+                         const SmdContacts* contacts = nullptr) {
+  const auto& atoms = request.molecule.atoms;
+  double sum = 0.0;
+  for_smd_neighbour(request.molecule, carbon, contacts, [&](std::size_t j) {
+    if (j != nitrogen) sum += smd_cot_generic(atoms[carbon], atoms[j]);
+  });
+  return sum;
+}
+
+// SMXCDS SIGMA(105): raise the total over all attached carbons to 1.3
+// once per nitrogen. The gradient uses this same total for every branch.
+constexpr double smd_nc_exponent = 1.3;
+double smd_nc_rtkks(const SolvationRequest& request, std::size_t nitrogen,
+                         const SmdContacts* contacts = nullptr) {
+  const auto& atoms = request.molecule.atoms;
+  double sum = 0.0;
+  for_smd_neighbour(request.molecule, nitrogen, contacts, [&](std::size_t j) {
+    if (atoms[j].atomic_number != 6) return;
+    const double base = smd_cot(atoms[nitrogen], atoms[j]);
+    if (base == 0.0) return;
+    const double neighbours = smd_nc_neighbours(request, nitrogen, j, contacts);
+    sum += base * neighbours * neighbours;
+  });
+  return sum;
 }
 
 // SMXCDS accumulates the C-N correction once for every carbon owner as
 // SIGMA(110)*(sum_N COT(C,N))^2.  Keep the raw sum available for the analytic
 // derivative instead of hiding the square in the generic pair-weight helper.
-double smd_c_n_cot_sum(const SolvationRequest& request, std::size_t carbon) {
+double smd_c_n_cot_sum(const SolvationRequest& request, std::size_t carbon,
+                         const SmdContacts* contacts = nullptr) {
   if (carbon >= request.molecule.atoms.size() ||
       request.molecule.atoms[carbon].atomic_number != 6) return 0.0;
   double sum = 0.0;
-  for (std::size_t nitrogen = 0; nitrogen < request.molecule.atoms.size(); ++nitrogen) {
-    if (nitrogen == carbon || request.molecule.atoms[nitrogen].atomic_number != 7 ||
-        !smd_connected(request.molecule, carbon, nitrogen)) continue;
-    sum += smd_cot_generic(request.molecule.atoms[carbon],
-                           request.molecule.atoms[nitrogen]);
-  }
+  for_smd_neighbour(request.molecule, carbon, contacts, [&](std::size_t j) {
+    if (request.molecule.atoms[j].atomic_number == 7)
+      sum += smd_cot_generic(request.molecule.atoms[carbon], request.molecule.atoms[j]);
+  });
   return sum;
 }
 
@@ -1221,16 +1288,15 @@ double smd_nc_triple_surface_tension_cal(const SolvationRequest& request) {
   return water ? 84.10 : 0.0;  // SIGMA(116)
 }
 
-double smd_nc_triple_cot_sum(const SolvationRequest& request, std::size_t nitrogen) {
+double smd_nc_triple_cot_sum(const SolvationRequest& request, std::size_t nitrogen,
+                         const SmdContacts* contacts = nullptr) {
   if (nitrogen >= request.molecule.atoms.size() ||
       request.molecule.atoms[nitrogen].atomic_number != 7) return 0.0;
   double sum = 0.0;
-  for (std::size_t carbon = 0; carbon < request.molecule.atoms.size(); ++carbon) {
-    if (carbon == nitrogen || request.molecule.atoms[carbon].atomic_number != 6 ||
-        !smd_connected(request.molecule, nitrogen, carbon)) continue;
-    sum += smd_nc_triple_cot(request.molecule.atoms[nitrogen],
-                             request.molecule.atoms[carbon]);
-  }
+  for_smd_neighbour(request.molecule, nitrogen, contacts, [&](std::size_t j) {
+    if (request.molecule.atoms[j].atomic_number == 6)
+      sum += smd_nc_triple_cot(request.molecule.atoms[nitrogen], request.molecule.atoms[j]);
+  });
   return sum;
 }
 
@@ -1385,31 +1451,44 @@ detail::PreparedSasa prepare_smd_cds_geometry(const SolvationRequest& request,
 std::vector<Vec3> smd_cot_gradient(
     const SolvationRequest& request, const std::vector<double>& atom_area);
 
+// Molecular surface tension terms, cal/(mol Angstrom^2), for nonwater SMD.
+std::array<double, 3> organic_surface_terms(const SolventParameters& s) {
+  return {0.35 * s.smd_macroscopic_surface_tension,
+          -4.19 * s.smd_aromaticity * s.smd_aromaticity,
+          -6.68 * s.smd_halogenicity * s.smd_halogenicity};
+}
+
+double smd_owner_tension_cal(const SolvationRequest& request, std::size_t i,
+                             const SmdContacts* contacts = nullptr) {
+  const auto& atoms = request.molecule.atoms;
+  const int z = atoms[i].atomic_number;
+  double sigma = smd_atomic_surface_tension_cal(request, i);
+  if (z == 7) {
+    // All N-owned pair terms are N-C (including the separate triple bond).
+    return sigma + smd_pair_surface_tension_cal(request, 7, 6) *
+                       std::pow(smd_nc_rtkks(request, i, contacts), smd_nc_exponent)
+                 + smd_nc_triple_surface_tension_cal(request) *
+                       smd_nc_triple_cot_sum(request, i, contacts);
+  }
+  for_smd_neighbour(request.molecule, i, contacts, [&](std::size_t j) {
+    sigma += smd_pair_surface_tension_cal(request, z, atoms[j].atomic_number) *
+             smd_cot(atoms[i], atoms[j]);
+  });
+  if (z == 6) {
+    const double sum = smd_c_n_cot_sum(request, i, contacts);
+    sigma += smd_c_n_surface_tension_cal(request) * sum * sum;
+  }
+  return sigma;
+}
+
 void fill_smd_cds_coefficients_cal(
     const SolvationRequest& request, std::vector<double>& coefficients, std::size_t atom_begin,
-    std::size_t atom_end) {
+    std::size_t atom_end, const SmdContacts* contacts = nullptr) {
   const bool water = is_water_solvent(request.solvent);
-  const double gamma = water ? 0.0
-      : 0.35 * request.solvent.smd_macroscopic_surface_tension -
-            4.19 * request.solvent.smd_aromaticity * request.solvent.smd_aromaticity -
-            6.68 * request.solvent.smd_halogenicity * request.solvent.smd_halogenicity;
-  for (std::size_t atom = atom_begin; atom < atom_end; ++atom) {
-    coefficients[atom] = gamma + smd_atomic_surface_tension_cal(request, atom);
-    for (std::size_t other = 0; other < coefficients.size(); ++other) {
-      if (atom == other) continue;
-      coefficients[atom] += smd_pair_surface_tension_cal(
-          request, request.molecule.atoms[atom].atomic_number,
-          request.molecule.atoms[other].atomic_number) *
-          smd_pair_weight(request, atom, other);
-    }
-    if (request.molecule.atoms[atom].atomic_number == 6) {
-      const double c_n_sum = smd_c_n_cot_sum(request, atom);
-      coefficients[atom] += smd_c_n_surface_tension_cal(request) * c_n_sum * c_n_sum;
-    } else if (request.molecule.atoms[atom].atomic_number == 7) {
-      coefficients[atom] += smd_nc_triple_surface_tension_cal(request) *
-                           smd_nc_triple_cot_sum(request, atom);
-    }
-  }
+  const auto [tension, aromatic, halogen] = organic_surface_terms(request.solvent);
+  const double gamma = water ? 0.0 : tension + aromatic + halogen;
+  for (std::size_t atom = atom_begin; atom < atom_end; ++atom)
+    coefficients[atom] = gamma + smd_owner_tension_cal(request, atom, contacts);
 }
 
 #if defined(_MSC_VER)
@@ -1638,25 +1717,8 @@ double smd_non_electrostatic(const SolvationRequest& request) {
   // correction gamma*0.35 - 4.19*phi^2 - 6.68*psi^2 (the water special case
   // uses CSSIGM=0 in the reference implementation).
   double cds_cal = 0.0;
-  for (std::size_t i = 0; i < atom_area.size(); ++i) {
-    cds_cal += smd_atomic_surface_tension_cal(request, i) * atom_area[i];
-    for (std::size_t j = 0; j < request.molecule.atoms.size(); ++j) {
-      if (i == j) continue;
-      const double cot = smd_pair_weight(request, i, j);
-      if (cot == 0.0) continue;
-      cds_cal += smd_pair_surface_tension_cal(
-          request, request.molecule.atoms[i].atomic_number,
-          request.molecule.atoms[j].atomic_number) * cot * atom_area[i];
-    }
-    if (request.molecule.atoms[i].atomic_number == 6) {
-      const double c_n_sum = smd_c_n_cot_sum(request, i);
-      cds_cal += smd_c_n_surface_tension_cal(request) * c_n_sum * c_n_sum *
-                 atom_area[i];
-    } else if (request.molecule.atoms[i].atomic_number == 7) {
-      cds_cal += smd_nc_triple_surface_tension_cal(request) *
-                 smd_nc_triple_cot_sum(request, i) * atom_area[i];
-    }
-  }
+  for (std::size_t i = 0; i < atom_area.size(); ++i)
+    cds_cal += smd_owner_tension_cal(request, i) * atom_area[i];
   const bool water = is_water_solvent(request.solvent);
   if (!water) {
     const double gamma = 0.35 * request.solvent.smd_macroscopic_surface_tension
@@ -1721,25 +1783,8 @@ double smd_non_electrostatic_mpi(const SolvationRequest& request) {
   }
 
   double local_cds_cal = 0.0;
-  for (std::size_t i = 0; i < atom_area.size(); ++i) {
-    local_cds_cal += smd_atomic_surface_tension_cal(request, i) * atom_area[i];
-    for (std::size_t j = 0; j < request.molecule.atoms.size(); ++j) {
-      if (i == j) continue;
-      const double cot = smd_pair_weight(request, i, j);
-      if (cot == 0.0) continue;
-      local_cds_cal += smd_pair_surface_tension_cal(
-          request, request.molecule.atoms[i].atomic_number,
-          request.molecule.atoms[j].atomic_number) * cot * atom_area[i];
-    }
-    if (request.molecule.atoms[i].atomic_number == 6) {
-      const double c_n_sum = smd_c_n_cot_sum(request, i);
-      local_cds_cal += smd_c_n_surface_tension_cal(request) * c_n_sum * c_n_sum *
-                       atom_area[i];
-    } else if (request.molecule.atoms[i].atomic_number == 7) {
-      local_cds_cal += smd_nc_triple_surface_tension_cal(request) *
-                       smd_nc_triple_cot_sum(request, i) * atom_area[i];
-    }
-  }
+  for (std::size_t i = 0; i < atom_area.size(); ++i)
+    local_cds_cal += smd_owner_tension_cal(request, i) * atom_area[i];
   const bool water = is_water_solvent(request.solvent);
   if (!water) {
     const double gamma = 0.35 * request.solvent.smd_macroscopic_surface_tension
@@ -1762,6 +1807,8 @@ std::vector<Vec3> smd_cot_gradient(
     throw std::invalid_argument("SMD CDS areas must match atom count");
   for (std::size_t i = 0; i < request.molecule.atoms.size(); ++i) {
     if (atom_area[i] == 0.0) continue;
+    const double rtkks = request.molecule.atoms[i].atomic_number == 7
+                             ? smd_nc_rtkks(request, i) : 0.0;
     for (std::size_t j = 0; j < request.molecule.atoms.size(); ++j) {
       if (i == j) continue;
       if (!smd_connected(request.molecule, i, j)) continue;
@@ -1770,24 +1817,16 @@ std::vector<Vec3> smd_cot_gradient(
           request.molecule.atoms[j].atomic_number);
       if (coefficient == 0.0) continue;
 
-      // N-C uses the published higher-order RTKKS^1.3 branch. RTKKS is the
-      // N-C COT multiplied by the squared sum of C-neighbour COT weights.
+      // Differentiate each contribution with the common owner-level factor.
       if (request.molecule.atoms[i].atomic_number == 7 &&
           request.molecule.atoms[j].atomic_number == 6) {
         double d_base = 0.0;
         const double base = smd_cot(request.molecule.atoms[i],
                                      request.molecule.atoms[j], &d_base);
-        double neighbour_sum = 0.0;
-        for (std::size_t k = 0; k < request.molecule.atoms.size(); ++k) {
-          if (k == i || k == j || !smd_connected(request.molecule, j, k)) continue;
-          neighbour_sum += smd_cot_generic(request.molecule.atoms[j],
-                                            request.molecule.atoms[k]);
-        }
-        const double argument = base * neighbour_sum * neighbour_sum;
-        if (argument <= 0.0) continue;
-        const double exponent = 1.3;
-        const double prefactor = coefficient * atom_area[i] * exponent *
-                                 std::pow(argument, exponent - 1.0) / 1000.0 *
+        if (rtkks == 0.0 || base == 0.0) continue;
+        const double neighbour_sum = smd_nc_neighbours(request, i, j);
+        const double prefactor = coefficient * atom_area[i] * smd_nc_exponent *
+                                 std::pow(rtkks, smd_nc_exponent - 1.0) / 1000.0 *
                                  kcal_to_ev;
         const Vec3 nc_displacement = request.molecule.atoms[i].position -
                                      request.molecule.atoms[j].position;
@@ -2535,6 +2574,74 @@ public:
   }
 };
 } // namespace
+
+SmdCdsPlan::SmdCdsPlan(const Molecule& molecule, double probe_radius)
+    : probe_(probe_radius) {
+  SolvationRequest request;
+  request.model = ModelKind::SMD;
+  request.parallel.backend = ParallelBackend::Serial;
+  request.molecule = molecule;
+  request.solvent = solvent_parameters("water");
+  request.solvent.smd_probe_radius = probe_;
+  validate_request(request);
+
+  const auto count = molecule.atoms.size();
+  std::vector<double> weights(count, 1.0);
+  auto areas = prepare_smd_cds_geometry(request, weights).evaluate(0, count, false);
+  const auto contacts = smd_contacts(molecule);
+  area_ = areas.weighted_area;
+  for (std::size_t i = 0; i < count; ++i) {
+    const double radius = smd_vdw_radius(molecule.atoms[i].atomic_number);
+    const double ratio = radius / (radius + probe_);
+    contact_ += areas.areas[i] * ratio * ratio;
+  }
+  // At fixed geometry the contact functions are constants. Contract each
+  // unit descriptor with the same areas using the *original* coefficient
+  // routines, including the nonlinear C-N and N-C connectivity factors.
+  auto contract = [&] {
+    fill_smd_cds_coefficients_cal(request, weights, 0, count, &contacts);
+    long double sum = 0;
+    for (std::size_t i = 0; i < count; ++i)
+      sum += static_cast<long double>(areas.areas[i]) * weights[i];
+    return static_cast<double>(sum * (kcal_to_ev / 1000.0));
+  };
+  water_ = contract();
+  auto& s = request.solvent;
+  s.name = "organic";
+  s.smd_macroscopic_surface_tension = s.smd_aromaticity = s.smd_halogenicity = 0.0;
+  s.smd_refractive_index = 1.0;
+  s.smd_hbond_acidity = s.smd_hbond_basicity = 0.0;
+  n_ = contract();
+  s.smd_refractive_index = 0.0;
+  s.smd_hbond_acidity = 1.0;
+  alpha_ = contract();
+  s.smd_hbond_acidity = 0.0;
+  s.smd_hbond_basicity = 1.0;
+  beta_ = contract();
+  atom_areas_ = std::move(areas.areas);
+}
+
+SmdCdsTerms SmdCdsPlan::evaluate(const SolventParameters& solvent) const {
+  validate_smd_cds_descriptors(solvent);
+  if (solvent.smd_probe_radius != probe_)
+    throw std::invalid_argument("Rebuild the CDS plan for a different probe radius");
+  SmdCdsTerms terms;
+  if (is_water_solvent(solvent)) {
+    terms.aqueous = water_;
+  } else {
+    terms.refractive = n_ * solvent.smd_refractive_index;
+    terms.acidity = alpha_ * solvent.smd_hbond_acidity;
+    terms.basicity = beta_ * solvent.smd_hbond_basicity;
+    const auto [tension, aromatic, halogen] = organic_surface_terms(solvent);
+    const double factor = area_ * (kcal_to_ev / 1000.0);
+    terms.surface_tension = factor * tension;
+    terms.aromaticity = factor * aromatic;
+    terms.halogenicity = factor * halogen;
+  }
+  if (!std::isfinite(terms.energy()))
+    throw std::overflow_error("SMD CDS energy is not representable");
+  return terms;
+}
 
 std::unique_ptr<ImplicitSolvationModel> make_model(ModelKind kind) {
   switch (kind) {

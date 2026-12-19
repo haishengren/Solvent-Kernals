@@ -38,13 +38,10 @@ std::size_t phase_bytes_sum(std::size_t first, std::size_t second) {
 
 std::size_t diis_history_bytes(const SolvationRequest &request,
                                std::size_t working_cells) {
-  if (request.rism_iteration.acceleration != RismAcceleration::DIIS)
-    return 0;
-  // The CPU and device mixers retain one mapped iterate and one normalized
-  // defect vector per history slot. Small Gram/control arrays are negligible
-  // here and remain outside the grid estimate.
+  if (!request.uses_rism_diis()) return 0;
+  // Two FP32 history tables and the latest mapped FP64 field.
   return checked_product(
-      {2, request.rism_iteration.history, working_cells, sizeof(double)},
+      {request.rism_iteration.history + 1, working_cells, sizeof(double)},
       "DIIS history");
 }
 

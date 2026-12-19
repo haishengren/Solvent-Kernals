@@ -453,11 +453,11 @@ int main(int argc, char **argv) {
           << ", iteration-sum=" << iteration_sum
 
           << ", residual=" << result.residual << ", acceleration="
-          << (request.rism_iteration.acceleration == RismAcceleration::DIIS
+          << (request.uses_rism_diis()
                   ? "diis"
                   : "linear")
           << ", diis-history="
-          << (request.rism_iteration.acceleration == RismAcceleration::DIIS
+          << (request.uses_rism_diis()
                   ? request.rism_iteration.history
                   : 0)
           << ", diis-warmup=" << request.rism_iteration.warmup

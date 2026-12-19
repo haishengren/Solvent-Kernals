@@ -1,9 +1,8 @@
 #include "libsolvent/libsolvent.hpp"
 #include "swig_matrix_free.hpp"
-#include "../examples/continuum_example_molecule.hpp"
+#include "continuum_example_molecule.hpp"
 #include <Kokkos_Core.hpp>
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <iomanip>
 #include <iostream>
@@ -89,46 +88,10 @@ void check() {
   auto zero=solve(q);require(zero.energy==0 && zero.residual==0,"zero-source system");
 }
 
-void benchmark(const std::string& mode,std::size_t copies,double eps,const std::string& kind) {
-  if(mode!="gmres" && mode!="separate" && mode!="paired" && mode!="paired-sphere")throw std::invalid_argument("mode: gmres, separate, paired or paired-sphere");
-  if(kind!="gradient" && kind!="energy" && kind!="potential")throw std::invalid_argument("result: energy, potential or gradient");
-  SolvationRequest q;
-  q.model=ModelKind::IEFPCM;q.continuum_cavity=ContinuumCavity::SWIG;q.continuum_solver=ContinuumSolver::MatrixFree;
-  q.parallel.backend=ParallelBackend::Kokkos;q.parallel.record_continuum_timings=true;
-  q.molecule=examples::water_cluster(copies);q.solvent=solvent_parameters("water");q.solvent.dielectric=eps;
-  q.derivatives=kind=="gradient"?DerivativeLevel::Gradient:DerivativeLevel::Energy;
-  if(kind!="energy")for(const auto& atom:q.molecule.atoms)q.reaction_potential_points.push_back(atom.position);
-  q.swig.reciprocal_cg=mode!="gmres";q.swig.reference_sphere=mode=="paired-sphere";
-  detail::SwigReciprocalWork work;
-  auto run=[&]{return detail::solve_swig_matrix_free_electrostatics(q,kind=="gradient",mode!="separate",&work);};
-  (void)run();Kokkos::fence();
-  auto t0=std::chrono::steady_clock::now();auto r=run();Kokkos::fence();
-  auto dt=std::chrono::duration<double>(std::chrono::steady_clock::now()-t0).count();
-  const auto capabilities=parallel_capabilities();
-  std::cout<<std::setprecision(17)<<"{\"mode\":\""<<mode<<"\",\"space\":\""<<capabilities.execution_space
-    <<"\",\"concurrency\":"<<capabilities.host_thread_count<<",\"copies\":"<<copies<<",\"dielectric\":"<<eps
-    <<",\"kind\":\""<<kind<<"\",\"seconds\":"<<dt<<",\"energy\":"<<r.energy<<",\"residual\":"<<r.residual
-    <<",\"iterations\":"<<r.iterations<<",\"active\":"<<work.active_points<<",\"primal_steps\":"<<work.primal_steps
-    <<",\"remainder_steps\":"<<work.remainder_steps<<",\"relative_remainder\":"<<work.relative_remainder
-    <<",\"cg_traversals\":"<<work.cg_traversals<<",\"certificate_traversals\":"<<work.certificate_traversals
-    <<",\"operator_traversals\":"<<r.continuum_timings.operator_applications<<",\"gradient\":[";
-  bool comma=false;
-  for(const auto& g:r.gradient)for(double v:{g.x,g.y,g.z}){if(comma)std::cout<<',';std::cout<<v;comma=true;}
-  std::cout<<"],\"phi\":[";comma=false;
-  for(double v:r.reaction_potential){if(comma)std::cout<<',';std::cout<<v;comma=true;}std::cout<<"]}\n";
 }
-}
-int main(int argc,char** argv)try{
-  if(argc==1){
+int main() try {
     auto q=fixture();q.swig.reciprocal_cg=true;q.swig.reference_sphere=true;
     const auto serial=solve(q);
     require(serial.converged && !Kokkos::is_initialized(),"standalone weighted CPU solve took runtime ownership");
     Kokkos::ScopeGuard guard;check();return 0;
-  }
-  if(argc<5 || argc>7 || std::string(argv[1])!="--bench")throw std::invalid_argument("--bench MODE WATER_COPIES THREADS [DIELECTRIC] [gradient|energy|potential]");
-  const auto threads=std::stoi(argv[4]);if(threads<1)throw std::invalid_argument("threads must be positive");
-  Kokkos::InitializationSettings settings;settings.set_num_threads(threads);
-  Kokkos::ScopeGuard guard(settings);
-  benchmark(argv[2],std::stoull(argv[3]),argc>5?std::stod(argv[5]):78.3553,argc>6?argv[6]:"gradient");
-  return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}

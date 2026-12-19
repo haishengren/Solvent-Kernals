@@ -392,7 +392,7 @@ void agree_reference_control(const SolvationRequest& request) {
           "Reference RISM MPI ranks disagree on XVV metadata layout");
   }
 
-  const bool diis = request.rism_iteration.acceleration == RismAcceleration::DIIS;
+  const bool diis = request.uses_rism_diis();
   const double parameters[23] = {
       request.grid_spacing,
       request.convergence_threshold,
@@ -496,6 +496,7 @@ void agree_reference_control(const SolvationRequest& request) {
   word(request.use_density_cavity ? 1 : 0);
   word(request.use_density_isosurface ? 1 : 0);
   word(request.rism_apply_xvv_k0_correction ? 1 : 0);
+  word(request.rism_iteration.stationary_energy ? 1 : 0);
   scalar(request.rism_reference_electrostatic_scale);
   word(!request.electrostatic_sources.empty() ? 2
        : !request.electron_density.empty()    ? 1

@@ -5,6 +5,7 @@
 #include "derivatives.hpp"
 #include "continuum_calibration.hpp"
 #include "smd_cds_calibration.hpp"
+#include "smd_cds.hpp"
 #include "model.hpp"
 #include "parallel.hpp"
 #include "partition.hpp"

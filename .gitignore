@@ -74,3 +74,10 @@ __pycache__/
 *.py[cod]
 .DS_Store
 /下载的参考文献/
+
+# Local method development and interpreter caches
+/research/
+.ruff_cache/
+/benchmarks/
+/validation/
+/archive/

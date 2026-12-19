@@ -1,6 +1,7 @@
 #include "SolventKernals/SolventKernals.hpp"
 #include "SolventKernals/Cpu.hpp"
 #include <pybind11/pybind11.h>
+#include <pybind11/numpy.h>
 #include <pybind11/stl.h>
 
 #include "libsolvent/libsolvent.hpp"
@@ -12,6 +13,7 @@ namespace py = pybind11;
 using namespace libsolvent;
 
 void bind_hessian_work(py::module_& m);
+void bind_dielectric(py::module_&);
 void bind_surface_cpcm(py::module_& m);
 
 PYBIND11_MODULE(_libsolvent, m) {
@@ -44,6 +46,7 @@ PYBIND11_MODULE(_libsolvent, m) {
       .value("ClosureTransport", RismHessianSeed::ClosureTransport)
       .value("ProjectedClosure", RismHessianSeed::ProjectedClosure);
   py::enum_<RismAcceleration>(m, "RismAcceleration")
+      .value("Auto", RismAcceleration::Auto)
       .value("LinearMixing", RismAcceleration::LinearMixing)
       .value("DIIS", RismAcceleration::DIIS)
       .export_values();
@@ -243,6 +246,23 @@ PYBIND11_MODULE(_libsolvent, m) {
       .def_readwrite("record_continuum_timings", &ParallelOptions::record_continuum_timings)
       .def_readwrite("smd_cds_partition", &ParallelOptions::smd_cds_partition)
       .def_readwrite("smd_cds_rank_weight", &ParallelOptions::smd_cds_rank_weight);
+  py::class_<SmdCdsTerms>(m, "SmdCdsTerms")
+      .def_readonly("aqueous", &SmdCdsTerms::aqueous)
+      .def_readonly("refractive", &SmdCdsTerms::refractive)
+      .def_readonly("acidity", &SmdCdsTerms::acidity)
+      .def_readonly("basicity", &SmdCdsTerms::basicity)
+      .def_readonly("surface_tension", &SmdCdsTerms::surface_tension)
+      .def_readonly("aromaticity", &SmdCdsTerms::aromaticity)
+      .def_readonly("halogenicity", &SmdCdsTerms::halogenicity)
+      .def_property_readonly("energy", &SmdCdsTerms::energy);
+  py::class_<SmdCdsPlan>(m, "SmdCdsPlan",
+                         "Energy-only intrinsic SMD CDS at fixed geometry (Angstrom, eV).")
+      .def(py::init<const Molecule&, double>(), py::arg("molecule"),
+           py::arg("probe_radius") = 0.4)
+      .def_property_readonly("atom_areas", &SmdCdsPlan::atom_areas)
+      .def_property_readonly("area", &SmdCdsPlan::area)
+      .def_property_readonly("contact_area", &SmdCdsPlan::contact_area)
+      .def("evaluate", &SmdCdsPlan::evaluate, py::arg("solvent"));
   py::class_<SwigOptions>(m, "SwigOptions")
       .def(py::init<>())
       .def_readwrite("lebedev_points", &SwigOptions::lebedev_points)
@@ -257,6 +277,7 @@ PYBIND11_MODULE(_libsolvent, m) {
       .def(py::init<>())
       .def_readwrite("acceleration", &RismIterationOptions::acceleration)
       .def_readwrite("hessian_seed", &RismIterationOptions::hessian_seed)
+      .def_readwrite("stationary_energy", &RismIterationOptions::stationary_energy)
       .def_readwrite("history", &RismIterationOptions::history)
       .def_readwrite("warmup", &RismIterationOptions::warmup)
       .def_readwrite("regularization", &RismIterationOptions::regularization)
@@ -265,6 +286,7 @@ PYBIND11_MODULE(_libsolvent, m) {
 
   py::class_<SolvationRequest>(m, "SolvationRequest")
       .def(py::init<>())
+      .def("__copy__", [](const SolvationRequest& q) { return q; })
       .def(py::init([](const Molecule& molecule, const SolventParameters& solvent,
                        ModelKind model, DerivativeLevel derivatives) {
         SolvationRequest request;
@@ -395,6 +417,183 @@ PYBIND11_MODULE(_libsolvent, m) {
   m.def("evaluate", &SolventKernals::evaluate, py::arg("request"),
         py::call_guard<py::gil_scoped_release>(),
         "Evaluate one complete local request using the host's initialized Kokkos runtime.");
+  py::class_<OzFieldResult>(m, "OzFieldResult")
+      .def_readonly("energy", &OzFieldResult::energy)
+      .def_readonly("direct_moment", &OzFieldResult::direct_moment)
+      .def_readonly("cubic_volume", &OzFieldResult::cubic_volume)
+      .def_readonly("residual", &OzFieldResult::residual)
+      .def_readonly("iterations", &OzFieldResult::iterations)
+      .def_readonly("adjoint_iterations", &OzFieldResult::adjoint_iterations)
+      .def_readonly("adjoint_residual", &OzFieldResult::adjoint_residual)
+      .def_property_readonly("moment_gradient", [](const OzFieldResult& field) {
+        return py::array_t<double>(field.moment_gradient.size(), field.moment_gradient.data());
+      })
+      .def_property_readonly("charge", [](const OzFieldResult& field) {
+        return py::array_t<double>(field.charge.size(), field.charge.data());
+      });
+  auto bind_field = [&](const char *name, auto solve) {
+    m.def(name, [solve](const SolvationRequest& q,
+                           py::array_t<double, py::array::c_style | py::array::forcecast> v,
+                           const OzFieldResult* previous, bool periodic,
+                           const std::vector<std::size_t> &wca_sites, bool differentiate_moment) {
+        if (v.ndim() != 1) throw py::value_error("Expected a flat x-fastest field");
+        std::vector<double> phi(v.data(), v.data() + v.size());
+        py::gil_scoped_release release;
+        return solve(q, phi, previous, periodic, wca_sites, differentiate_moment);
+      }, py::arg("request"), py::arg("potential"), py::arg("previous") = nullptr, py::arg("periodic") = false,
+      py::arg("wca_sites") = std::vector<std::size_t>{},
+      py::arg("differentiate_moment") = false,
+      "External field in eV/e; charge in e, optional direct moment gradient in e/eV.");
+  };
+  bind_field("oz_kh_field", &oz_kh_field);
+  bind_field("oz_pse2_field", &oz_pse2_field);
+  py::class_<OzInsertionReference>(m, "OzInsertionReference",
+      "Split pressure at zero solute charge; reuse at fixed geometry and LJ contacts.")
+      .def(py::init<const AmberXvvData &, double, double>(), py::arg("bulk"),
+           py::arg("uncharged_moment"), py::arg("uncharged_cubic_volume"))
+      .def_static("tagged", &OzInsertionReference::tagged, py::arg("bulk"),
+                  py::arg("uncharged_moment"), py::arg("uncharged_cubic_volume"),
+                  py::arg("tagged_moment"), py::arg("tagged_uncharged_cubic_volume"),
+                  "Scale excess site volume using a full-LJ tag moment and a matched neutral tag volume.")
+      .def_property_readonly("moment_slope", &OzInsertionReference::moment_slope)
+      .def_property_readonly("molecular_work", &OzInsertionReference::molecular_work)
+      .def_property_readonly("site_work", &OzInsertionReference::site_work)
+      .def("evaluate", &OzInsertionReference::evaluate, py::arg("energy"),
+           py::arg("direct_moment"), "Charged KH energy in eV and dimensionless moment; returns eV.");
+  py::class_<OzPeriodicWork>(m, "OzPeriodicWork")
+      .def_readonly("energy", &OzPeriodicWork::energy)
+      .def_readonly("direct_moment", &OzPeriodicWork::direct_moment)
+      .def_readonly("cubic_volume", &OzPeriodicWork::cubic_volume)
+      .def_readonly("entropy_volume", &OzPeriodicWork::entropy_volume)
+      .def_readonly("iterations", &OzPeriodicWork::iterations)
+      .def_readonly("residual", &OzPeriodicWork::residual);
+  py::class_<OzPackingCycle>(m, "OzPackingCycle")
+      .def_readonly("uncharged", &OzPackingCycle::uncharged)
+      .def_readonly("packing", &OzPackingCycle::packing)
+      .def_readonly("charged", &OzPackingCycle::charged)
+      .def("reference", &OzPackingCycle::reference, py::arg("bulk"),
+           py::arg("tagged_moment"), py::arg("tagged_entropy_volume"))
+      .def("evaluate", &OzPackingCycle::evaluate, py::arg("bulk"),
+           py::arg("tagged_moment"), py::arg("tagged_entropy_volume"),
+           "PSE-2 packing plus KH charging, including LJ tail once (eV).");
+  m.def("oz_periodic_work", &oz_periodic_work, py::arg("request"),
+        py::arg("wca_sites") = std::vector<std::size_t>{},
+        py::arg("shift") = .25,
+        py::arg("fp32_history") = true,
+        py::call_guard<py::gil_scoped_release>(),
+        "Direct KH scalar moments including LJ tail, no grid export.");
+  m.def("oz_solvation_energy", &oz_solvation_energy, py::arg("request"),
+        py::arg("bulk"), py::arg("tagged_moment"), py::arg("tagged_entropy_volume"),
+        py::arg("wca_sites") = std::vector<std::size_t>{},
+        py::call_guard<py::gil_scoped_release>(),
+        "Neutral guest energy (eV): shifted PSE-2 packing and KH charging with solvent tags.");
+  m.def("oz_packing_cycle", &oz_packing_cycle, py::arg("request"),
+        py::arg("wca_sites") = std::vector<std::size_t>{},
+        py::arg("shift") = .25,
+        py::arg("fp32_history") = true,
+        py::call_guard<py::gil_scoped_release>(),
+        "Neutral solute. Reuse one workspace for PSE-2 packing and KH charging.");
+  py::class_<OzPressureResult>(m, "OzPressureResult")
+      .def_readonly("excess_pressure", &OzPressureResult::excess_pressure)
+      .def_readonly("partial_volume", &OzPressureResult::partial_volume)
+      .def_readonly("excess_volume", &OzPressureResult::excess_volume)
+      .def_readonly("pcplus", &OzPressureResult::pcplus)
+      .def_readonly("insertion_pcplus", &OzPressureResult::insertion_pcplus);
+  m.def("oz_pair_fields", [](const SolvationRequest& q,
+                           py::array_t<double, py::array::c_style | py::array::forcecast> v,
+                           const std::vector<std::size_t> &wca_sites) {
+        if (v.ndim() != 1) throw py::value_error("Expected a flat x-fastest field");
+        std::vector<double> phi(v.data(), v.data() + v.size());
+        py::gil_scoped_release release;
+        return oz_pair_fields(q, phi, wca_sites);
+      }, py::arg("request"), py::arg("potential"),
+      py::arg("wca_sites") = std::vector<std::size_t>{},
+      "Periodic KH monomer correlations from a neutral external potential with ghost planes.");
+  m.def("oz_pair_indirect", [](const AmberXvvData &bulk, const SolvationResult &a,
+                               const SolvationResult &b, double dx) {
+    std::vector<double> gamma;
+    {
+      py::gil_scoped_release release;
+      gamma = oz_pair_indirect(bulk, a, b, dx);
+    }
+    const auto n = static_cast<py::ssize_t>(a.global_grid_points);
+    return py::array_t<double>({n,n,n}, gamma.data());
+  }, py::arg("bulk"), py::arg("a"), py::arg("b"), py::arg("grid_spacing"),
+     "Dimensionless periodic gamma[z,y,x] for translations of B relative to A.");
+  m.def("oz_pair_kh", py::vectorize(&oz_pair_kh), py::arg("temperature"),
+        py::arg("gamma"), py::arg("bare_energy"),
+        "Vacuum-referenced KH solvent pair work in eV; bare energy in eV.");
+  py::class_<OzFragmentResult>(m, "OzFragmentResult")
+      .def_readonly("energy", &OzFragmentResult::energy)
+      .def_readonly("global_energy", &OzFragmentResult::global_energy)
+      .def_readonly("raw_energy", &OzFragmentResult::raw_energy)
+      .def_readonly("cubic_volume", &OzFragmentResult::cubic_volume)
+      .def_readonly("moments", &OzFragmentResult::moments);
+  m.def("oz_fragment_insertion", &oz_fragment_insertion, py::arg("bulk"),
+        py::arg("request"), py::arg("result"), py::arg("fragments"),
+        py::arg("wca_sites") = std::vector<std::size_t>{},
+        py::call_guard<py::gil_scoped_release>(),
+        "Neutral molecular labels per atom, zero-based. Includes the LJ tail; eV.");
+  m.def("oz_field_fragment_insertion", &oz_field_fragment_insertion, py::arg("bulk"),
+        py::arg("request"), py::arg("result"), py::arg("fragments"),
+        py::arg("wca_sites") = std::vector<std::size_t>{},
+        py::call_guard<py::gil_scoped_release>(),
+        "External periodic field, neutral fragment limits. Includes LJ tail; eV.");
+  m.def("oz_cubic_volume", &oz_cubic_volume, py::arg("bulk"), py::arg("result"),
+        py::arg("grid_spacing"), py::call_guard<py::gil_scoped_release>(),
+        "Signed cubic depletion volume (angstrom^3) for full KH fields.");
+  m.def("oz_collective_insertion", &oz_collective_insertion, py::arg("bulk"),
+        py::arg("energy"), py::arg("direct_moment"), py::arg("cubic_volume"),
+        "Split pressure work (eV) for a single compact neutral solute; energy only.");
+  m.def("oz_pressure", &oz_pressure, py::arg("bulk"), py::arg("energy"),
+        py::arg("direct_moment"),
+        "Pure neutral XVV, raw energy (eV), dimensionless direct moment; "
+        "return conventional and zero-coupling-referenced PC+ energies (eV).");
+  py::class_<OzTwoGridEstimate>(m, "OzTwoGridEstimate")
+      .def_readonly("energy", &OzTwoGridEstimate::energy)
+      .def_readonly("direct_moment", &OzTwoGridEstimate::direct_moment)
+      .def_readonly("cubic_volume", &OzTwoGridEstimate::cubic_volume)
+      .def_readonly("coarse_iterations", &OzTwoGridEstimate::coarse_iterations)
+      .def_readonly("correction_iterations", &OzTwoGridEstimate::correction_iterations)
+      .def_readonly("coarse_residual", &OzTwoGridEstimate::coarse_residual)
+      .def_readonly("fine_residual", &OzTwoGridEstimate::fine_residual);
+  py::class_<OzTailCorrection>(m, "OzTailCorrection")
+      .def_readonly("energy", &OzTailCorrection::energy)
+      .def_readonly("direct_moment", &OzTailCorrection::direct_moment);
+  m.def("oz_lj_tail", &oz_lj_tail, py::arg("request"),
+        py::arg("wca_sites") = std::vector<std::size_t>{},
+        "First-order exterior LJ contributions to energy and direct moment.");
+  m.def("oz_wca_cavity", &oz_wca_cavity, py::arg("request"),
+        py::call_guard<py::gil_scoped_release>(),
+        "Solve KH with repulsive WCA pairs only, ignoring atomic charges.");
+  m.def("oz_periodic_pse2", &oz_periodic_pse2, py::arg("request"),
+        py::arg("wca_sites") = std::vector<std::size_t>{},
+        py::arg("seed") = std::vector<double>{},
+        py::call_guard<py::gil_scoped_release>(),
+        "Use a periodic KH energy request for a direct PSE-2 solve at fixed XVV.");
+  m.def("oz_periodic_kh", &oz_periodic_kh, py::arg("request"),
+        py::arg("wca_sites") = std::vector<std::size_t>{},
+        py::call_guard<py::gil_scoped_release>(),
+        "Solve neutral KH with a periodic, zero-mean Coulomb field (energy only).");
+  using FlatField = py::array_t<double, py::array::c_style | py::array::forcecast>;
+  m.def("oz_field_two_grid_energy", [](const SolvationRequest& q,
+          FlatField coarse, FlatField fine, std::size_t steps,
+          const std::vector<std::size_t>& wca_sites) {
+        if (coarse.ndim() != 1 || fine.ndim() != 1)
+          throw py::value_error("Expected two flat fields with periodic ghost samples");
+        std::vector<double> lo(coarse.data(), coarse.data() + coarse.size());
+        std::vector<double> hi(fine.data(), fine.data() + fine.size());
+        py::gil_scoped_release release;
+        return oz_field_two_grid_energy(q, lo, hi, steps, wca_sites);
+      }, py::arg("coarse"), py::arg("coarse_potential"), py::arg("fine_potential"),
+      py::arg("correction_steps"), py::arg("wca_sites") = std::vector<std::size_t>{},
+      "Periodic two-grid KH estimate from complete coarse and fine fields (eV/e).");
+  m.def("oz_periodic_two_grid_energy", &oz_periodic_two_grid_energy, py::arg("coarse"),
+        py::arg("correction_steps"), py::arg("wca_sites") = std::vector<std::size_t>{}, py::call_guard<py::gil_scoped_release>(),
+        "Estimate stationary KH energy on a twice finer grid with periodic electrostatics.");
+  m.def("oz_two_grid_energy", &oz_two_grid_energy, py::arg("coarse"),
+        py::arg("correction_steps"), py::call_guard<py::gil_scoped_release>(),
+        "Estimate stationary KH energy on a twice finer grid, not converged fields.");
   m.def("evaluate_cpu", &SolventKernals::evaluate_cpu, py::arg("request"),
         py::call_guard<py::gil_scoped_release>(),
         "Run a complete request on the serial CPU path; no runtime setup required.");
@@ -426,4 +625,5 @@ PYBIND11_MODULE(_libsolvent, m) {
   m.def("accelerator_from_string", &accelerator_from_string, py::arg("value"));
   bind_hessian_work(m);
   bind_surface_cpcm(m);
+  bind_dielectric(m);
 }

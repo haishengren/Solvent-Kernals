@@ -1,10 +1,9 @@
 #include <SolventKernals/CosmoResponseFamily.hpp>
 #include <SolventKernals/CosmoEnergyBound.hpp>
 #include "libsolvent/libsolvent.hpp"
-#include "../examples/continuum_example_molecule.hpp"
+#include "continuum_example_molecule.hpp"
 #include <Kokkos_Core.hpp>
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <iomanip>
@@ -23,7 +22,6 @@ using namespace libsolvent;
 using namespace SolventKernals::research;
 namespace {
 using V=std::vector<double>;
-using Clock=std::chrono::steady_clock;
 std::size_t peak_rss_bytes(){
 #if defined(__unix__) || defined(__APPLE__)
   struct rusage usage{};if(getrusage(RUSAGE_SELF,&usage)!=0)return 0;
@@ -36,7 +34,6 @@ std::size_t peak_rss_bytes(){
   return 0;
 #endif
 }
-double elapsed(Clock::time_point t){return std::chrono::duration<double>(Clock::now()-t).count();}
 void check(bool p,const char* reason){if(!p)throw std::runtime_error(reason);}
 void near(double a,double b,double tolerance,const char* msg){if(!(std::abs(a-b)<=tolerance)){std::cerr<<msg<<": "<<std::setprecision(17)<<a<<" vs "<<b<<" (tol "<<tolerance<<")\n";throw std::runtime_error(msg);}}
 template<class F>void rejects(F f,const char* msg){try{f();}catch(const std::exception&){return;}throw std::runtime_error(msg);}
@@ -225,97 +222,10 @@ void regression(){
       <<" sources="<<m<<" active="<<f.active_points<<" rank="<<f.rank<<" width="<<f.max_width_eV<<'\n';
   }
 }
-template<class T>void array(std::ostream& os,const std::vector<T>& v){
-  os<<"[";for(std::size_t i=0;i<v.size();++i){if(i)os<<",";os<<v[i];}os<<"]";
 }
-void positions(const std::vector<Vec3>& s){std::cout<<"[";for(std::size_t j=0;j<s.size();++j){
-  if(j)std::cout<<",";std::cout<<"["<<s[j].x<<","<<s[j].y<<","<<s[j].z<<"]";}std::cout<<"]";}
-void benchmark(const std::string& method,std::size_t waters,std::size_t m,std::size_t count,
-               double target,bool localized,bool matrix_scan){
-  auto r=cavity(waters,ParallelBackend::Kokkos);const auto s=sites(r.molecule,m,localized);
-  auto base=r;base.swig.reciprocal_cg=true;base.reaction_potential_points=s;
-  std::vector<V> qs(count);for(std::size_t i=0;i<count;++i)qs[i]=charges(m,static_cast<int>(i));
-  if(method=="surface"){
-    // The optional optimized BLAS comparator receives only quadrature, not
-    // candidate coefficients. Account for generating the cavity in its setup.
-    auto tick=Clock::now();auto surf=swig_cavity_surface(r);double secs=elapsed(tick);
-    std::cout<<"{\"surface_seconds\":"<<secs<<",\"dielectric\":"<<r.solvent.dielectric
-      <<",\"offset\":"<<r.solvent.cosmo_dielectric_offset<<",\"sources\":";positions(s);
-    std::cout<<",\"surface\":[";bool first=true;
-    for(const auto& p:surf.points)if(p.exposure>0.){
-      if(!first)std::cout<<",";first=false;
-      std::cout<<"["<<p.position.x<<","<<p.position.y<<","<<p.position.z<<","<<p.exposure<<","<<p.gaussian_exponent<<"]";
-    }
-    std::cout<<"],\"charges\":[";for(std::size_t i=0;i<count;++i){if(i)std::cout<<",";array(std::cout,qs[i]);}std::cout<<"]}\n";return;
-  }
-  std::vector<V> phis(count),phi_errors(count);V e(count),widths(count),times(count);
-  std::size_t rank=0,passes=0,active=0;double maxwidth=0;
-  { // Runtime and dispatch warm-up only (excluded); preparation below is cold.
-    auto w=matrix_scan?cavity(1,ParallelBackend::Kokkos):base;
-    if(matrix_scan){w.swig.reciprocal_cg=true;}else set_sources(w,s,qs[0]);
-    const auto v=solve(w);check(v.converged,"warmup failed");
-  }
-  auto t=Clock::now();double prep=0;
-  if(method=="family"){
-    CosmoFamilyOptions opts;opts.target_width_eV=target;opts.max_rank=256;
-    auto f=build_cosmo_response_family(r,s,opts);Kokkos::fence();prep=elapsed(t);
-    check(f.status==CosmoFamilyStatus::TargetReached,"family missed requested width in benchmark");
-    rank=f.rank;passes=f.pair_passes;active=f.active_points;maxwidth=f.max_width_eV;
-    t=Clock::now();
-    for(std::size_t i=0;i<count;++i){
-      auto a=f.evaluate(qs[i]);e[i]=a.upper_eV;widths[i]=a.width_eV;phis[i]=std::move(a.potential_eV_per_e);phi_errors[i]=std::move(a.potential_error_bound_eV_per_e);
-      times[i]=elapsed(t);
-    }
-  } else if(method=="columns"){
-    // A strong competitor: solve ONLY m strict unit sources, cache the
-    // symmetric reaction matrix, then perform the same O(m^2) online query.
-    V tensor(m*m);
-    for(std::size_t i=0;i<m;++i){
-      V unit(m);unit[i]=1.;set_sources(base,s,unit);
-      auto sol=solve(base);check(sol.converged&&sol.residual<=base.continuum_iteration.relative_tolerance,"unconverged column");
-      for(std::size_t j=0;j<m;++j) tensor[j*m+i]=sol.reaction_potential.at(j);
-    }
-    for(std::size_t j=0;j<m;++j)for(std::size_t k=0;k<j;++k)
-      tensor[j*m+k]=tensor[k*m+j]=.5*(tensor[j*m+k]+tensor[k*m+j]);
-    Kokkos::fence();prep=elapsed(t);t=Clock::now();
-    for(std::size_t i=0;i<count;++i){
-      phis[i]=mv(tensor,qs[i]);e[i]=.5*dotv(qs[i],phis[i]);times[i]=elapsed(t);
-    }
-  } else if(method=="direct"||method=="budget"){
-    if(method=="budget")base.reaction_potential_points.clear();
-    t=Clock::now();for(std::size_t i=0;i<count;++i){
-      set_sources(base,s,qs[i]);
-      if(method=="direct"){
-        auto sol=solve(base);check(sol.converged&&sol.residual<=base.continuum_iteration.relative_tolerance,"direct solve failed");
-        e[i]=sol.energy;phis[i]=std::move(sol.reaction_potential);
-      }else{
-        CosmoBoundOptions o;o.target_width_eV=target*dotv(qs[i],qs[i]);
-        auto result=cosmo_energy_bound(base,o);check(result.status==CosmoBoundStatus::TargetReached,"single-query budget not reached");
-        e[i]=result.window->upper_eV;widths[i]=result.window->width_eV;
-      }
-      Kokkos::fence();times[i]=elapsed(t);
-    }
-  }else throw std::invalid_argument("unknown benchmark method");
-  std::cout<<"{\"method\":\""<<method<<"\",\"space\":\""<<Kokkos::DefaultExecutionSpace::name()
-    <<"\",\"host_threads\":"<<parallel_capabilities().host_thread_count<<",\"prep_s\":"<<prep
-    <<",\"process_peak_rss_bytes\":"<<peak_rss_bytes()<<",\"active_points\":"<<active<<",\"rank\":"<<rank<<",\"passes\":"<<passes<<",\"max_width_eV\":"<<maxwidth<<",\"online_cumulative_s\":";
-  array(std::cout,times);std::cout<<",\"energy_eV\":";array(std::cout,e);std::cout<<",\"width_eV\":";array(std::cout,widths);
-  std::cout<<",\"potentials\":[";for(std::size_t i=0;i<count;++i){if(i)std::cout<<",";array(std::cout,phis[i]);}std::cout<<"],\"potential_bounds\":[";
-  for(std::size_t i=0;i<count;++i){if(i)std::cout<<",";array(std::cout,phi_errors[i]);}std::cout<<"]}\n";
-}
-}
-int main(int argc,char** argv)try{
-  std::cout<<std::setprecision(17);
-  if(argc==1){
+int main() try {
     auto r=cavity(1);auto opts=CosmoFamilyOptions{};opts.max_rank=0;
     const auto f=build_cosmo_response_family(r,sites(r.molecule,2,false),opts);
     check(!Kokkos::is_initialized()&&f.status==CosmoFamilyStatus::RankLimit,"CPU API must work before Kokkos is initialized");
     Kokkos::ScopeGuard guard;regression();return 0;
-  }
-  if((argc!=9&&argc!=10)||std::string(argv[1])!="--bench"||(argc==10&&std::string(argv[9])!="--matrix-scan"))throw std::invalid_argument(
-    "--bench METHOD WATERS SOURCES QUERIES THREADS UNIT_WIDTH_EV {compact|spread} [--matrix-scan]");
-  auto m=std::stoull(argv[4]),count=std::stoull(argv[5]);auto width=std::stod(argv[7]);
-  std::string family=argv[8];check(m>0&&count>0&&width>0&&(family=="compact"||family=="spread"),"invalid fixture");
-  Kokkos::InitializationSettings settings;settings.set_num_threads(std::stoi(argv[6]));Kokkos::ScopeGuard guard(settings);
-  benchmark(argv[2],std::stoull(argv[3]),m,count,width,family=="compact",argc==10);return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

@@ -3,6 +3,7 @@
 #include "rism_oz_internal.hpp"
 #include <array>
 #include <cmath>
+#include <type_traits>
 #ifdef LIBSOLVENT_HAS_KOKKOS
 #include <Kokkos_Core.hpp>
 #endif
@@ -11,6 +12,18 @@ namespace libsolvent::detail {
 constexpr std::size_t oz_diis_capacity = 16;
 struct OzDiisWeights {
   double value[oz_diis_capacity]{};
+
+  // Sum w_j m_j = m_last - sum_{k>0} (sum_{j<k} w_j) (m_k - m_{k-1}).
+  // Walk the ring chronologically. The oldest increment is outside it.
+  void use_increments(std::size_t slot, std::size_t count) {
+    double prefix = 0.;
+    for (std::size_t k = 0; k < count; ++k) {
+      const auto j = (slot + 1 + k) % count;
+      const double w = value[j];
+      value[j] = -prefix;
+      prefix += w;
+    }
+  }
 };
 
 // Only the small control problem is on the host. Stored residuals are divided
@@ -89,8 +102,12 @@ class OzDiisControl {
 
 public:
   std::size_t acceleration_steps{0}, history_restarts{0};
-  explicit OzDiisControl(RismIterationOptions options = {})
-      : options_(options) {}
+  OzDiisControl() = default;
+  explicit OzDiisControl(const SolvationRequest &request)
+      : options_(request.rism_iteration) {
+    options_.acceleration = request.uses_rism_diis() ? RismAcceleration::DIIS
+                                                    : RismAcceleration::LinearMixing;
+  }
   bool enabled() const {
     return options_.acceleration == RismAcceleration::DIIS;
   }
@@ -179,17 +196,19 @@ class OzCpuMixing {
   OzDiisControl control_;
   std::size_t size_;
   double mixing_;
-  std::vector<double> mapped_, defects_;
+  std::vector<float> increments_, defects_;
+  std::vector<double> latest_;
 
 public:
   OzCpuMixing(const SolvationRequest &request, std::size_t size)
-      : control_(request.rism_iteration), size_(size),
+      : control_(request), size_(size),
         mixing_(request.rism_mixing) {
     const auto capacity = control_.capacity();
-    if (capacity && size > mapped_.max_size() / capacity)
+    if (capacity && size > increments_.max_size() / capacity)
       throw std::length_error("OZ DIIS history exceeds addressable storage");
     if (capacity) {
-      mapped_.resize(capacity * size);
+      increments_.resize(capacity * size);
+      latest_.resize(size);
       defects_.resize(capacity * size);
     }
   }
@@ -210,9 +229,12 @@ public:
     }
     const auto slot = control_.push(norm);
     for (std::size_t i = 0; i < size_; ++i) {
-      mapped_[slot * size_ + i] = c[i] + mixing_ * residual[i];
-      defects_[slot * size_ + i] = residual[i] / norm;
-      if (!std::isfinite(mapped_[slot * size_ + i]) ||
+      const double next = c[i] + mixing_ * residual[i];
+      increments_[slot * size_ + i] = control_.count() > 1
+          ? static_cast<float>(next - latest_[i]) : 0.f;
+      latest_[i] = next;
+      defects_[slot * size_ + i] = static_cast<float>(residual[i] / norm);
+      if (!std::isfinite(next) || !std::isfinite(increments_[slot * size_ + i]) ||
           !std::isfinite(defects_[slot * size_ + i]))
         throw std::runtime_error("OZ DIIS history has a non-finite value");
     }
@@ -223,20 +245,20 @@ public:
         row[j] += defects_[slot * size_ + i] * defects_[j * size_ + i];
     OzDiisWeights weights;
     const bool accelerated = control_.coefficients(row, slot, false, weights);
+    if (accelerated) weights.use_increments(slot, count);
     bool finite = true;
     for (std::size_t i = 0; i < size_; ++i) {
-      double value = mapped_[slot * size_ + i];
+      double value = latest_[i];
       if (accelerated) {
-        value = 0.0;
         for (std::size_t j = 0; j < count; ++j)
-          value += weights.value[j] * mapped_[j * size_ + i];
+          value += weights.value[j] * increments_[j * size_ + i];
       }
       c[i] = value;
       finite = finite && std::isfinite(value);
     }
     if (accelerated && !finite) {
       for (std::size_t i = 0; i < size_; ++i)
-        c[i] = mapped_[slot * size_ + i];
+        c[i] = latest_[i];
       control_.candidate_rejected();
     } else if (accelerated)
       control_.candidate_accepted();
@@ -258,6 +280,9 @@ class OzDeviceMixing {
   bool distributed_{false};
   Exec execution_;
   History mapped_, defects_;
+  using SmallHistory = Kokkos::View<float **, Kokkos::LayoutRight>;
+  SmallHistory increments_, scaled_;
+  Kokkos::View<double *> latest_;
   Kokkos::View<double *> partial_, row_;
   Kokkos::View<double *>::host_mirror_type host_row_;
 
@@ -265,8 +290,9 @@ public:
   using Field = Kokkos::View<double *>;
   // Initialization may be enclosed by the workspace's collective setup guard.
   void initialize(const SolvationRequest &request, std::size_t size,
-                  bool distributed, Exec execution = {}) {
-    control_ = OzDiisControl(request.rism_iteration);
+                  bool distributed, Exec execution = {},
+                  bool fp32_history = true) {
+    control_ = OzDiisControl(request);
     size_ = size;
     mixing_ = request.rism_mixing;
     distributed_ = distributed;
@@ -279,8 +305,14 @@ public:
           "OZ device DIIS history exceeds addressable storage");
     tiles_ = std::max<std::size_t>(
         1, std::min<std::size_t>(256, size / 4096 + (size % 4096 != 0)));
-    mapped_ = History("oz_diis_mapped", capacity, size);
-    defects_ = History("oz_diis_defects", capacity, size);
+    if (fp32_history) {
+      increments_ = SmallHistory("oz_diis_increments", capacity, size);
+      scaled_ = SmallHistory("oz_diis_scaled", capacity, size);
+      latest_ = Field("oz_diis_latest", size);
+    } else {
+      mapped_ = History("oz_diis_mapped", capacity, size);
+      defects_ = History("oz_diis_defects", capacity, size);
+    }
     partial_ = Field("oz_diis_dot_partial", capacity * tiles_);
     row_ = Field("oz_diis_dot_row", capacity);
     host_row_ = Kokkos::create_mirror_view(row_);
@@ -290,7 +322,8 @@ public:
     result.acceleration_steps = control_.acceleration_steps;
     result.history_restarts = control_.history_restarts;
   }
-  void step(const Field &c, const Field &residual, double norm) {
+  void step(const Field &c, const Field &residual, double norm,
+            bool grouped = false) {
     const auto execution = execution_;
     const auto size = size_;
     const double mixing = mixing_;
@@ -301,9 +334,24 @@ public:
           KOKKOS_LAMBDA(std::size_t i) { c(i) += mixing * residual(i); });
       return;
     }
+    if (latest_.extent(0))
+      diis(c, residual, norm, increments_, scaled_, true);
+    else
+      diis(c, residual, norm, mapped_, defects_, grouped);
+  }
+
+private:
+  template <class Table>
+  void diis(const Field &c, const Field &residual, double norm, Table mapped,
+            Table defects, bool grouped) {
+    constexpr bool compact = std::is_same_v<Table, SmallHistory>;
+    using Scalar = typename Table::non_const_value_type;
+    const auto latest = latest_;
+    const auto execution = execution_;
+    const auto size = size_;
+    const double mixing = mixing_;
     const auto slot = control_.push(norm), count = control_.count(),
                tiles = tiles_;
-    const auto mapped = mapped_, defects = defects_;
     const auto partial = partial_, row_view = row_;
     const std::size_t chunk = size / tiles + (size % tiles != 0);
     bool valid = true;
@@ -312,11 +360,21 @@ public:
       Kokkos::parallel_reduce(
           "oz_diis_store_history", Policy(execution, 0, size),
           KOKKOS_LAMBDA(std::size_t i, int &bad) {
-            mapped(slot, i) = c(i) + mixing * residual(i);
-            defects(slot, i) = residual(i) / norm;
+            const double next = c(i) + mixing * residual(i);
+            if constexpr (compact) {
+              // Differences shrink with the defect. Rounding the field itself
+              // would instead introduce an absolute FP32 noise floor.
+              mapped(slot, i) =
+                  count > 1 ? static_cast<float>(next - latest(i)) : 0.f;
+              latest(i) = next;
+            } else {
+              mapped(slot, i) = next;
+            }
+            defects(slot, i) = static_cast<Scalar>(residual(i) / norm);
             // Max<int> starts at the smallest int, so valid entries must
             // contribute zero as well as invalid entries contributing one.
-            const int flag = !Kokkos::isfinite(mapped(slot, i)) ||
+            const int flag = !Kokkos::isfinite(next) ||
+                                     !Kokkos::isfinite(mapped(slot, i)) ||
                                      !Kokkos::isfinite(defects(slot, i))
                                  ? 1
                                  : 0;
@@ -334,12 +392,33 @@ public:
                                          : first +
                                                Kokkos::min(chunk, size - first);
             double sum = 0.0;
-            Kokkos::parallel_reduce(
-                Kokkos::TeamThreadRange(team, first, last),
-                [&](std::size_t i, double &value) {
-                  value += defects(slot, i) * defects(j, i);
-                },
-                sum);
+            if (grouped && std::is_same_v<typename Exec::memory_space,
+                                           Kokkos::HostSpace>) {
+              // Group independent products for CPU SIMD, promoting
+              // each product to double before summation. A tile may be odd.
+              const auto groups = (last - first) / 8;
+              Kokkos::parallel_reduce(
+                  Kokkos::TeamThreadRange(team, groups),
+                  [&](std::size_t g, double &value) {
+                    const auto i = first + 8 * g;
+                    double lane[8];
+                    for (int k = 0; k < 8; ++k)
+                      lane[k] = defects(slot, i + k) * defects(j, i + k);
+                    for (int k = 0; k < 4; ++k)
+                      lane[k] += lane[k + 4];
+                    value += (lane[0] + lane[2]) + (lane[1] + lane[3]);
+                  },
+                  sum);
+              for (std::size_t i = first + 8 * groups; i < last; ++i)
+                sum += defects(slot, i) * defects(j, i);
+            } else {
+              Kokkos::parallel_reduce(
+                  Kokkos::TeamThreadRange(team, first, last),
+                  [&](std::size_t i, double &value) {
+                    value += defects(slot, i) * defects(j, i);
+                  },
+                  sum);
+            }
             Kokkos::single(Kokkos::PerTeam(team),
                            [&] { partial(block) = sum; });
           });
@@ -366,15 +445,19 @@ public:
     OzDiisWeights weights;
     const bool accelerated =
         control_.coefficients(row, slot, distributed_, weights, valid);
+    if constexpr (compact) {
+      if (accelerated) weights.use_increments(slot, count);
+    }
     int local_invalid = 0;
     valid = true;
     try {
       Kokkos::parallel_reduce(
           "oz_diis_extrapolate", Policy(execution, 0, size),
           KOKKOS_LAMBDA(std::size_t i, int &bad) {
-            double value = mapped(slot, i);
+            double value = compact ? latest(i) : mapped(slot, i);
             if (accelerated) {
-              value = 0.0;
+              if constexpr (!compact)
+                value = 0.;
               for (std::size_t j = 0; j < count; ++j)
                 value += weights.value[j] * mapped(j, i);
             }
@@ -400,7 +483,9 @@ public:
       try {
         Kokkos::parallel_for(
             "oz_diis_linear_fallback", Policy(execution, 0, size),
-            KOKKOS_LAMBDA(std::size_t i) { c(i) = mapped(slot, i); });
+            KOKKOS_LAMBDA(std::size_t i) {
+              c(i) = compact ? latest(i) : mapped(slot, i);
+            });
         execution.fence("OZ DIIS fallback complete");
       } catch (const std::exception &) {
         valid = false;

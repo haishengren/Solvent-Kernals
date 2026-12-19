@@ -1,4 +1,4 @@
-#include "libsolvent/rism_io.hpp"
+#include "SolventKernals/OzPressure.hpp"
 #include <algorithm>
 #include <cctype>
 #include <charconv>
@@ -262,6 +262,17 @@ AmberXvvData load_amber_xvv(const std::string &path) {
     }
     if (!std::isfinite(molecular_charge) || !std::isfinite(absolute_charge))
       throw std::invalid_argument("non-finite XVV species charge");
+    // A neutral single-species rism1d run can leave roundoff in both
+    // QSPV and inverse Debye length. Canonicalize only when the independent
+    // site-charge sum is also neutral. Never change a mixture or ion.
+    const double noise = 32 * std::numeric_limits<double>::epsilon();
+    if (species == 1 && std::abs(molecular_charge) <= noise * absolute_charge &&
+        data.inverse_debye_length <= noise &&
+        std::all_of(data.species_charges.begin(), data.species_charges.end(),
+                    [noise](double q) { return std::abs(q) <= noise; })) {
+      data.inverse_debye_length = 0.;
+      std::fill(data.species_charges.begin(), data.species_charges.end(), 0.);
+    }
     first += count;
   }
   auto &response = data.susceptibility;
@@ -324,6 +335,144 @@ AmberXvvData load_amber_xvv(const std::string &path) {
   data.delhv0 = optional_real_values(sections, "DELHV0", sites);
   data.delhv0_dt = optional_real_values(sections, "DELHV0_DT", sites);
   return data;
+}
+
+OzPressureResult oz_pressure(const AmberXvvData &bulk, double energy,
+                             double direct_moment) {
+  const auto n = bulk.sites.size();
+  const double k = bulk.compressibility;
+  const double thermal = boltzmann_ev * bulk.temperature;
+  if (!n || bulk.sites_per_species.size() != 1 ||
+      bulk.sites_per_species[0] != n || bulk.multiplicities.size() != n ||
+      bulk.species_charges.size() != n || bulk.inverse_debye_length != 0.)
+    throw std::invalid_argument("PC+ requires a single molecular XVV species");
+  if (!(std::isfinite(k) && k > 0. && std::isfinite(thermal) && thermal > 0. &&
+        std::isfinite(energy) && std::isfinite(direct_moment)))
+    throw std::invalid_argument("Invalid PC+ state, energy or direct moment");
+  double rho = 0., count = 0., charge = 0.;
+  for (std::size_t i = 0; i < n; ++i) {
+    const auto mult = bulk.multiplicities[i];
+    if (!mult || bulk.species_charges[i] != 0.)
+      throw std::invalid_argument("Expected neutral XVV with positive multiplicities");
+    const double density = bulk.sites[i].bulk_density / mult;
+    if (!i) rho = density;
+    if (!(density > 0. && std::isfinite(density) &&
+          std::abs(density - rho) <= 1.e-7 * rho))
+      throw std::invalid_argument("Inconsistent XVV molecular number densities");
+    count += mult;
+    charge += mult * bulk.sites[i].charge;
+  }
+  if (!(std::abs(charge) <= 1.e-6))
+    throw std::invalid_argument("Expected neutral molecular site charges");
+
+  const double p = .5 * thermal * (1. / k + (count - 2.) * rho);
+  const double partial = k * (1. - direct_moment);
+  // Compute directly, not by subtracting two nearly equal volumes at weak coupling.
+  const double excess = -k * direct_moment;
+  const double standard = energy - p * partial;
+  const double insertion = energy - p * excess;
+  if (!std::isfinite(p) || !std::isfinite(standard) || !std::isfinite(insertion))
+    throw std::overflow_error("PC+ pressure correction overflow");
+  return {p, partial, excess, standard, insertion};
+}
+
+double oz_cubic_volume(const AmberXvvData &bulk, const SolvationResult &result,
+                       double grid_spacing) {
+  const auto &h = result.rism_total_correlation;
+  const auto n = bulk.sites.size();
+  if (!result.converged || !n || h.empty() || h.size() % n ||
+      !(grid_spacing > 0. && std::isfinite(grid_spacing)))
+    throw std::invalid_argument("Need complete converged KH fields and positive spacing");
+  double density = 0.;
+  for (const auto &s : bulk.sites) {
+    if (!(s.bulk_density > 0. && std::isfinite(s.bulk_density)))
+      throw std::invalid_argument("Invalid depletion site density");
+    density += s.bulk_density;
+  }
+  const auto cells = h.size() / n;
+  double sum = 0.;
+  for (std::size_t i = 0; i < cells; ++i) {
+    double deficit = 0.;
+    for (std::size_t s = 0; s < n; ++s)
+      deficit -= bulk.sites[s].bulk_density * h[s * cells + i];
+    deficit /= density;
+    sum += deficit * deficit * deficit;
+  }
+  const double volume = sum * std::pow(grid_spacing, 3);
+  if (!std::isfinite(volume))
+    throw std::overflow_error("Nonfinite cubic depletion");
+  return volume;
+}
+
+double oz_collective_insertion(const AmberXvvData &bulk, double energy,
+                               double direct_moment, double cubic_volume) {
+  return OzInsertionReference(bulk, direct_moment, cubic_volume)
+      .evaluate(energy, direct_moment);
+}
+
+OzInsertionReference::OzInsertionReference(const AmberXvvData &bulk,
+                                           double direct_moment,
+                                           double cubic_volume)
+    : moment_(direct_moment) {
+  const auto state = oz_pressure(bulk, 0., direct_moment);
+  if (!std::isfinite(cubic_volume))
+    throw std::invalid_argument("Need finite cubic depletion volume");
+  const double rho = bulk.sites[0].bulk_density / bulk.multiplicities[0];
+  const double molecular = .5 * boltzmann_ev * bulk.temperature *
+                           (1. / bulk.compressibility - rho);
+  const double site = state.excess_pressure - molecular;
+  const double v = std::max(0., state.excess_volume);
+  // Poisson expectation of N * 1[N>=2] divided by molecular number density.
+  const double collective = -v * std::expm1(-rho * v);
+  pressure_k_ = state.excess_pressure * bulk.compressibility;
+  molecular_ = molecular * collective;
+  site_ = site * cubic_volume;
+  if (!std::isfinite(pressure_k_) || !std::isfinite(molecular_) || !std::isfinite(site_))
+    throw std::overflow_error("Insertion reference overflow");
+}
+
+OzInsertionReference OzInsertionReference::tagged(
+    const AmberXvvData &bulk, double uncharged_moment, double uncharged_cubic_volume,
+    double tagged_moment, double tagged_uncharged_cubic_volume) {
+  const auto tag = oz_pressure(bulk, 0., tagged_moment);
+  const double rho = bulk.sites[0].bulk_density / bulk.multiplicities[0];
+  const double ratio = rho * tag.partial_volume;
+  if (!(std::isfinite(ratio) && ratio > 0. &&
+        std::isfinite(tagged_uncharged_cubic_volume) && tagged_uncharged_cubic_volume > 0.))
+    throw std::invalid_argument("Expected positive finite tagged solvent volumes");
+  // The exact tagged partial volume is 1/rho. Applying that scale to the
+  // incremental cubic volume is an approximation, not a change to bulk K.
+  double volume = uncharged_cubic_volume;
+  if (volume > tagged_uncharged_cubic_volume)
+    volume = tagged_uncharged_cubic_volume + (volume - tagged_uncharged_cubic_volume) / ratio;
+  return OzInsertionReference(bulk, uncharged_moment, volume);
+}
+
+double OzInsertionReference::evaluate(double energy, double direct_moment) const {
+  if (!std::isfinite(energy) || !std::isfinite(direct_moment))
+    throw std::invalid_argument("Need finite KH energy and direct moment");
+  // S(L) + Z(Q) - Z(L): the raw uncharged energy cancels exactly.
+  const double work = energy + packing_shift_ - molecular_ - site_ + pressure_k_ * (direct_moment - moment_);
+  if (!std::isfinite(work))
+    throw std::overflow_error("Collective insertion overflow");
+  return work;
+}
+
+OzInsertionReference OzPackingCycle::reference(const AmberXvvData &bulk,
+                                                double tagged_moment,
+                                                double tagged_entropy_volume) const {
+  // The tag rescales the incremental site volume, not the charging work.
+  auto ref = OzInsertionReference::tagged(bulk, packing.direct_moment,
+      packing.entropy_volume, tagged_moment, tagged_entropy_volume);
+  ref.packing_shift_ = packing.energy - uncharged.energy;
+  ref.moment_ = uncharged.direct_moment;
+  return ref;
+}
+
+double OzPackingCycle::evaluate(const AmberXvvData &bulk, double tagged_moment,
+                                double tagged_entropy_volume) const {
+  return reference(bulk, tagged_moment, tagged_entropy_volume)
+      .evaluate(charged.energy, charged.direct_moment);
 }
 
 void apply_amber_xvv(SolventParameters &solvent, const AmberXvvData &data) {

@@ -491,7 +491,7 @@ void agree_oz_request_before_validation_impl(const SolvationRequest &request) {
       !request.solvent.rism_bulk_susceptibility_local.empty() ||
       request.solvent.rism_bulk_susceptibility_local_z_begin != 0 ||
       request.solvent.rism_bulk_susceptibility_local_z_extent != 0;
-  const unsigned long long controls[23] = {
+  const unsigned long long controls[24] = {
       n,
       request.solvent.rism_sites.size(),
       request.molecule.atoms.size(),
@@ -501,10 +501,10 @@ void agree_oz_request_before_validation_impl(const SolvationRequest &request) {
       static_cast<unsigned>(request.derivatives),
       static_cast<unsigned>(request.rism_equation),
       static_cast<unsigned>(request.rism_iteration.acceleration),
-      request.rism_iteration.acceleration == RismAcceleration::DIIS
+      request.uses_rism_diis()
           ? request.rism_iteration.history
           : 0,
-      request.rism_iteration.acceleration == RismAcceleration::DIIS
+      request.uses_rism_diis()
           ? request.rism_iteration.warmup
           : 0,
       static_cast<unsigned>(request.rism_long_range_treatment),
@@ -518,15 +518,16 @@ void agree_oz_request_before_validation_impl(const SolvationRequest &request) {
       static_cast<unsigned>(request.parallel.halo_transport),
       request.parallel.deterministic ? 1ULL : 0ULL,
       request.parallel.distributed_fft ? 1ULL : 0ULL,
-      request.parallel.tile_size};
+      request.parallel.tile_size,
+      request.rism_iteration.stationary_energy ? 1ULL : 0ULL};
   // Local response lengths and z ranges follow each rank's decomposition;
   // they are validated collectively below, rather than required to be equal.
-  unsigned long long smallest[23]{}, largest[23]{};
-  MPI_Allreduce(controls, smallest, 23, MPI_UNSIGNED_LONG_LONG, MPI_MIN,
+  unsigned long long smallest[24]{}, largest[24]{};
+  MPI_Allreduce(controls, smallest, 24, MPI_UNSIGNED_LONG_LONG, MPI_MIN,
                 MPI_COMM_WORLD);
-  MPI_Allreduce(controls, largest, 23, MPI_UNSIGNED_LONG_LONG, MPI_MAX,
+  MPI_Allreduce(controls, largest, 24, MPI_UNSIGNED_LONG_LONG, MPI_MAX,
                 MPI_COMM_WORLD);
-  for (int i = 0; i < 23; ++i) {
+  for (int i = 0; i < 24; ++i) {
     // Heterogeneous MPMD jobs may use a host Kokkos build on CPU ranks and a
     // CUDA Kokkos build on GPU ranks.  They still share the same MPI backend,
     // distributed FFT, halo mode and physical request.  Keep the strict
@@ -545,7 +546,7 @@ void agree_oz_request_before_validation_impl(const SolvationRequest &request) {
   if (!topology_status)
     throw std::invalid_argument(
         "OZ MPI FFT requires grid_points >= MPI world size");
-  const bool diis = request.rism_iteration.acceleration == RismAcceleration::DIIS;
+  const bool diis = request.uses_rism_diis();
   const double parameters[17] = {
       request.grid_spacing,
       request.solvent.temperature,
@@ -726,7 +727,7 @@ void agree_control(const SolvationRequest &request, std::size_t n, int world) {
         "rank-local OZ susceptibility does not match the MPI z decomposition");
   if (local_response)
     validate_rank_local_reciprocity(request, n, rank, world, local_tile);
-  const unsigned long long controls[14] = {
+  const unsigned long long controls[15] = {
       n,
       request.solvent.rism_sites.size(),
       request.molecule.atoms.size(),
@@ -736,21 +737,22 @@ void agree_control(const SolvationRequest &request, std::size_t n, int world) {
       static_cast<unsigned>(request.derivatives),
       static_cast<unsigned>(request.rism_equation),
       static_cast<unsigned>(request.rism_iteration.acceleration),
-      request.rism_iteration.acceleration == RismAcceleration::DIIS ? request.rism_iteration.history : 0,
-      request.rism_iteration.acceleration == RismAcceleration::DIIS ? request.rism_iteration.warmup : 0,
+      request.uses_rism_diis() ? request.rism_iteration.history : 0,
+      request.uses_rism_diis() ? request.rism_iteration.warmup : 0,
       static_cast<unsigned>(request.rism_long_range_treatment),
       request.rism_apply_xvv_k0_correction ? 1ULL : 0ULL,
-      local_response ? 1ULL : 0ULL};
-  unsigned long long smallest[14]{}, largest[14]{};
-  MPI_Allreduce(controls, smallest, 14, MPI_UNSIGNED_LONG_LONG, MPI_MIN,
+      local_response ? 1ULL : 0ULL,
+      request.rism_iteration.stationary_energy ? 1ULL : 0ULL};
+  unsigned long long smallest[15]{}, largest[15]{};
+  MPI_Allreduce(controls, smallest, 15, MPI_UNSIGNED_LONG_LONG, MPI_MIN,
                 MPI_COMM_WORLD);
-  MPI_Allreduce(controls, largest, 14, MPI_UNSIGNED_LONG_LONG, MPI_MAX,
+  MPI_Allreduce(controls, largest, 15, MPI_UNSIGNED_LONG_LONG, MPI_MAX,
                 MPI_COMM_WORLD);
-  for (int i = 0; i < 14; ++i)
+  for (int i = 0; i < 15; ++i)
     if (smallest[i] != largest[i])
       throw std::invalid_argument(
           "OZ MPI ranks disagree on dimensions or iteration controls");
-  const bool diis = request.rism_iteration.acceleration == RismAcceleration::DIIS;
+  const bool diis = request.uses_rism_diis();
   const double parameters[19] = {
       request.grid_spacing, request.solvent.temperature, request.rism_mixing,
       request.convergence_threshold, request.rism_minimum_distance,
@@ -1301,7 +1303,7 @@ public:
   }
 
   void mix(const SolvationRequest &request) override {
-    if (request.rism_iteration.acceleration == RismAcceleration::DIIS) {
+    if (request.uses_rism_diis()) {
       // DIIS performs its own guarded Gram/candidate collectives. Do not
       // enclose the entire operation in a local-only preparation guard.
       mixer_.step(c_, update_, result_.residual);

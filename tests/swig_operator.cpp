@@ -1,9 +1,11 @@
+#include "SolventKernals/SurfaceLayers.hpp"
 #include "libsolvent/libsolvent.hpp"
 #include "swig_gaussian_kernel.hpp"
 
 #include <Kokkos_Core.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <iomanip>
 #include <iostream>
@@ -32,6 +34,35 @@ void check_gaussian_branches() {
                 (single ? dense.potential : dense.radial_coefficient),
                 "SWIG matvec coefficient differs from dense Gaussian kernel");
     }
+}
+
+void check_surface_layers() {
+  using SolventKernals::surface_layers;
+  surface_layers({}, {}, {});
+  std::array<SwigSurfacePoint, 2> p{{
+    {{0, 0, 0}, {1, 0, 0}, 0, 1., 0., .25, 2.},
+    {{0, 0, 0}, {0, 1, 0}, 1, 2., 0., 1., 3.}
+  }};
+  std::array<double, 4> s{}, d{};
+  for (double x : {0., 1e-9, 0.5, 8.}) {
+    p[1].position = {x, 2*x, 0.};
+    surface_layers(p, s, d);
+    const auto pair = gaussian_coulomb_kernel(combined_gaussian_exponent(2., 3.), norm(p[1].position));
+    require(s[1] == s[2] && std::abs(s[1]-pair.potential) < 1e-14 &&
+            std::abs(d[1]+2*x*pair.radial_coefficient) < 1e-14 &&
+            std::abs(d[2]-x*pair.radial_coefficient) < 1e-14,
+            "SWIG layer pair or source-normal orientation");
+    require(std::abs(s[0]+8*d[0]) < 1e-14 && std::abs(s[3]+4*d[3]) < 1e-14,
+            "SWIG layer diagonal exposure and radius");
+  }
+  auto invalid = [&](std::span<double> out) {
+    try { surface_layers(p, s, out); }
+    catch (const std::invalid_argument&) { return true; }
+    return false;
+  };
+  require(invalid(s) && invalid(std::span{d}.first(3)), "SWIG output bounds");
+  p[1].exposure = 0.;
+  require(invalid(d), "SWIG layers must reject inactive points");
 }
 
 void check_solve() {
@@ -103,6 +134,7 @@ void check_solve() {
 }  // namespace
 
 int main(int argc, char** argv) try {
+  check_surface_layers();
   Kokkos::ScopeGuard host(argc, argv);
   check_gaussian_branches();
   check_solve();

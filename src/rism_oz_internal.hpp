@@ -102,6 +102,12 @@ public:
   }
   OzCorrelations solve(const SolvationRequest &request, bool export_fields,
                        const std::vector<double>* seed = nullptr) {
+    iterate(request, seed);
+    return finalize(request, export_fields);
+  }
+  // Keep potential and correlation buffers intact for a multilevel cycle.
+  void iterate(const SolvationRequest &request,
+               const std::vector<double>* seed = nullptr) {
     prepare(request);
     if(seed) seed_unsplit_direct(*seed);
     for (std::size_t iteration = 0; iteration < request.max_iterations;
@@ -117,7 +123,6 @@ public:
       response(request);
       closure(request); // Final unmixed equation defect after the last mix.
     }
-    return finalize(request, export_fields);
   }
 };
 

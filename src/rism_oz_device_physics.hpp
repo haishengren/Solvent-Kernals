@@ -1,6 +1,7 @@
 #pragma once
 
 #include "rism_oz_internal.hpp"
+#include "rism_oz_energy.hpp"
 #include "rism_long_range.hpp"
 #include "reaction_potential.hpp"
 #ifdef LIBSOLVENT_HAS_KOKKOS
@@ -76,13 +77,14 @@ public:
   };
   struct SiteData {
     double charge, density, sigma, sqrt_epsilon, k0_charge_derivative;
+    bool wca = false;
   };
 private:
   Exec execution_;
   std::size_t n_, cells_, begin_, site_count_, atom_count_, source_count_;
   double spacing_, center_, floor_, volume_, thermal_, density_tolerance_;
   Vec3 grid_center_;
-  bool hnc_, gradients_;
+  bool hnc_, gradients_, stationary_;
   Kokkos::View<Source *> sources_;
   Kokkos::View<AtomData *> atoms_;
   Kokkos::View<SiteData *> sites_;
@@ -109,6 +111,7 @@ public:
         grid_center_(request.rism_grid_center),
         hnc_(request.rism_closure == RismClosure::HNC),
         gradients_(request.derivatives != DerivativeLevel::Energy),
+        stationary_(request.rism_iteration.stationary_energy),
         sources_("oz_sources", source_count_), atoms_("oz_atoms", atom_count_),
         sites_("oz_sites", site_count_),
         potential_("oz_potential",
@@ -126,6 +129,17 @@ public:
     // The host mirrors may alias HostSpace or own staging allocations.
     execution_.fence("OZ site upload complete");
     update_geometry(request);
+  }
+
+  void set_wca_sites(const std::vector<std::size_t> &indices) {
+    if (indices.empty()) return;
+    auto host = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), sites_);
+    for (auto i : indices) {
+      if (i >= site_count_) throw std::invalid_argument("WCA site index out of range");
+      host(i).wca = true;
+    }
+    Kokkos::deep_copy(execution_, sites_, host);
+    execution_.fence("WCA site upload complete");
   }
 
   const Field &potential() const { return potential_; }
@@ -162,13 +176,17 @@ public:
     execution_.fence("OZ geometry upload complete");
   }
 
-  void construct_potential() {
+  const auto &sources() const { return sources_; }
+  const auto &sites() const { return sites_; }
+
+  template <bool RepulsiveOnly = false>
+  void construct_potential(const Field &bare = {}, const Field &external = {}) {
     const auto sources = sources_;
     const auto atoms = atoms_;
     const auto sites = sites_;
     const auto potential = potential_;
     const std::size_t n = n_, cells = cells_, begin = begin_,
-                      source_count = source_count_, atom_count = atom_count_,
+                      source_count = (RepulsiveOnly || external.size()) ? 0 : source_count_, atom_count = atom_count_,
                       site_count = site_count_;
     const double spacing = spacing_, center = center_, floor = floor_;
     const auto grid_center = grid_center_;
@@ -184,7 +202,7 @@ public:
                            center + grid_center.y,
                        z = static_cast<double>(global / (n * n)) * spacing -
                            center + grid_center.z;
-          double electrostatic = 0.0;
+          double electrostatic = external.size() ? external(k) : 0.0;
           for (std::size_t i = 0; i < source_count; ++i) {
             const auto source = sources(i);
             const double radius = Kokkos::fmax(
@@ -192,6 +210,7 @@ public:
                                      z - source.z));
             electrostatic += 14.3996454784255 * source.charge / radius;
           }
+          if (bare.size()) bare(k) = electrostatic;
           int cell_invalid = 0;
           for (std::size_t s = 0; s < site_count; ++s) {
             const auto site = sites(s);
@@ -207,8 +226,14 @@ public:
                                (0.5 * atom.sigma + 0.5 * site.sigma) / radius,
                            square = ratio * ratio,
                            sixth = square * square * square;
-              value += 4.0 * (atom.sqrt_epsilon * site.sqrt_epsilon) * sixth *
-                       (sixth - 1.0);
+              const double epsilon = atom.sqrt_epsilon * site.sqrt_epsilon;
+              if (RepulsiveOnly || site.wca) {
+                // WCA at the pair minimum: LJ + epsilon inside, zero outside.
+                const double core = Kokkos::fmax(sixth - 0.5, 0.0);
+                value += 4.0 * epsilon * core * core;
+              } else {
+                value += 4.0 * epsilon * sixth * (sixth - 1.0);
+              }
             }
             potential(s * cells + k) = value;
             if (!Kokkos::isfinite(value))
@@ -224,7 +249,7 @@ public:
   }
 
   void finish(const Field &c, const Field &h, const Field &xvv_k0,
-              OzCorrelations &result, bool export_fields = true) {
+              OzCorrelations &result, bool export_fields = true, bool pse2 = false) {
     const auto sites = sites_;
     // The iteration has finished: each work item reads its physical u before
     // reusing that entry for density, avoiding another site-major grid array.
@@ -232,7 +257,7 @@ public:
     const std::size_t cells = cells_, size = cells_ * site_count_;
     const double thermal = thermal_, volume = volume_,
                  tolerance = density_tolerance_;
-    const bool hnc = hnc_;
+    const bool hnc = hnc_, stationary = stationary_;
     const bool has_k0 = xvv_k0.extent(0) != 0;
     const auto k0_values = xvv_k0;
     int invalid = 0;
@@ -249,17 +274,15 @@ public:
           // closure's g to avoid residual leakage at repulsive grid points.
           const double argument = -density(i) / thermal + (total - direct);
           const double g = hnc || argument < 0.0 ? Kokkos::exp(argument)
-                                                 : 1.0 + argument;
+                                                 : 1.0 + argument + (pse2 ? 0.5 * argument * argument : 0.0);
           const double rho = bulk * g;
-          const double quadratic =
-              hnc || total < 0.0 ? 0.5 * total * total : 0.0;
           // Amber's HNC/KH functional uses hk0=1+huvk0/2 for the
           // direct-correlation term when an XVV k=0 correction is active.
           // The correction is uniform in real space, so this is the
           // corresponding -huvk0*c/2 contribution per grid cell.
           const double term = thermal * bulk * volume *
-                              (quadratic - direct - 0.5 * total * direct -
-                               0.5 * k0 * direct);
+                              oz_energy_integrand(total, direct, k0, argument,
+                                                  g, hnc, stationary, pse2);
           const double k0_derivative = sites(i / cells).k0_charge_derivative;
           const double charge_term =
               k0_derivative == 0.0
@@ -302,16 +325,13 @@ public:
   // Called after every rank has completed finish() successfully. The u buffer
   // now contains site densities. Collapse them on device to one charge/cell;
   // the sampling kernel uploads only query coordinates, not a full grid.
-  std::vector<double> reaction_potential(const SolvationRequest &request,
-                                         bool distributed) const {
-    if (request.reaction_potential_points.empty()) return {};
+  Field cell_charges(bool distributed) const {
     Field charges;
     bool valid = true;
     const auto density = potential_;
     const auto sites = sites_;
-    const std::size_t cells = cells_, site_count = site_count_, n = n_, begin = begin_;
-    const double volume = volume_, spacing = spacing_, center = center_;
-    const auto grid_center = grid_center_;
+    const std::size_t cells = cells_, site_count = site_count_;
+    const double volume = volume_;
     try {
       charges = Field("oz_reaction_cell_charge", cells);
       int invalid = 0;
@@ -330,6 +350,16 @@ public:
     } catch (const std::exception &) { valid = false; }
     reaction_collective_status(valid, distributed,
         "OZ reaction charge preparation failed on a rank");
+    return charges;
+  }
+
+  std::vector<double> reaction_potential(const SolvationRequest &request,
+                                         bool distributed) const {
+    if (request.reaction_potential_points.empty()) return {};
+    const auto charges = cell_charges(distributed);
+    const std::size_t cells = cells_, n = n_, begin = begin_;
+    const double spacing = spacing_, center = center_;
+    const auto grid_center = grid_center_;
     return sample_device_reaction_potential(request.reaction_potential_points, cells,
         KOKKOS_LAMBDA(std::size_t k) {
           const std::size_t global = begin+k;

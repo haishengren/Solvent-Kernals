@@ -1,8 +1,13 @@
 #pragma once
+#include <SolventKernals/OzField.hpp>
+#include <SolventKernals/OzPressure.hpp>
+#include <SolventKernals/OzPair.hpp>
+#include <SolventKernals/OzTwoGrid.hpp>
 #include <SolventKernals/Cpu.hpp>
 #include <SolventKernals/HessianWork.hpp>
 #include <libsolvent/rism_io.hpp>
 #include <libsolvent/solvent.hpp>
+#include <libsolvent/smd_cds.hpp>
 
 namespace SolventKernals {
 using libsolvent::Accelerator;
@@ -30,6 +35,8 @@ using libsolvent::RismLongRangePath;
 using libsolvent::RismLongRangeTreatment;
 using libsolvent::RismRadialSusceptibility;
 using libsolvent::RismSite;
+using libsolvent::SmdCdsPlan;
+using libsolvent::SmdCdsTerms;
 using libsolvent::SmdRadiiMode;
 using libsolvent::SolvationRequest;
 using libsolvent::SolvationResult;

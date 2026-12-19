@@ -450,9 +450,6 @@ inline BoundaryKrylovProgress boundary_gmres_core(
       const double next_norm = operations.work_norm(distribution);
       h[(j+1)*m+j] = next_norm;
       const bool breakdown = next_norm <= 8.0 * std::numeric_limits<double>::epsilon() * initial_norm;
-      distribution.phase("matrix-free next Arnoldi vector failed on a rank", [&] {
-        if (!breakdown) operations.next_basis(j, next_norm);
-      });
       distribution.phase("matrix-free Arnoldi control preparation failed on a rank", [&] {
         if (distribution.root()) {
           for (std::size_t k = 0; k < j; ++k) {
@@ -488,7 +485,14 @@ inline BoundaryKrylovProgress boundary_gmres_core(
       cosine[j] = control[0]; sine[j] = control[1]; g[j] = control[2]; g[j+1] = control[3];
       h[j*m+j] = control[4]; h[(j+1)*m+j] = 0.0;
       ++result.iterations; active = j + 1;
-      if (breakdown || std::abs(g[j+1]) <= inner_target) break;
+      // Do not generate or round an unused vector. Restart at the storage
+      // precision floor; only the FP64 original-system residual accepts x.
+      if (breakdown || j + 1 == m || result.iterations == options.max_iterations ||
+          std::abs(g[j+1]) <= std::max(inner_target, beta*std::numeric_limits<float>::epsilon()))
+        break;
+      distribution.phase("matrix-free next Arnoldi vector failed on a rank", [&] {
+        operations.next_basis(j, next_norm);
+      });
     }
     distribution.phase("matrix-free triangular solve failed on a rank", [&] {
       if (distribution.root()) {
@@ -519,7 +523,7 @@ class HostBoundaryKrylovOperations {
   const std::vector<double>& rhs_;
   const std::vector<double>& diagonal_;
   std::vector<double> x_, residual_, work_;
-  std::vector<std::vector<double>> basis_;
+  std::vector<std::vector<float>> basis_;
 public:
   HostBoundaryKrylovOperations(const Apply& apply,
       const std::vector<double>& rhs, const std::vector<double>& diagonal)
@@ -528,7 +532,7 @@ public:
     if (rhs_.size() != n || diagonal_.size() != n)
       throw std::invalid_argument("invalid matrix-free GMRES dimensions");
     x_.resize(n); residual_.resize(n); work_.resize(n);
-    basis_.resize(m + 1);
+    basis_.resize(m ? m - 1 : 0);
     for (auto& vector : basis_) vector.resize(n);
   }
   void validate_diagonal() const {
@@ -551,35 +555,44 @@ public:
     for (std::size_t i = 0; i < residual_.size(); ++i) residual_[i] /= diagonal_[i];
   }
   void first_basis(double beta) {
-    for (std::size_t i = 0; i < residual_.size(); ++i) basis_[0][i] = residual_[i]/beta;
+    // Until the next true-residual check this buffer holds the live FP64
+    // vector. Matvec never needs to unpack a column of the saved basis.
+    for (double& value : residual_) value /= beta;
   }
-  void apply_basis(std::size_t j) { work_ = apply_(basis_[j]); }
+  void apply_basis(std::size_t) { work_ = apply_(residual_); }
   void precondition_work() {
     if (work_.size() != rhs_.size()) throw std::runtime_error("matrix-free operator output has the wrong size");
     for (std::size_t i = 0; i < work_.size(); ++i) work_[i] /= diagonal_[i];
   }
   void project(std::size_t j, std::vector<double>& projections, bool distributed) {
     // Preserve Serial host MGS2; MPI host/device policies both use CGS2.
-    for (std::size_t k = 0; k <= j; ++k) {
-      for (std::size_t i = 0; i < work_.size(); ++i)
-        projections[k] += basis_[k][i]*work_[i];
+    const auto project_one = [&](const auto& column, double& dot) {
+      for (std::size_t i = 0; i < work_.size(); ++i) dot += column[i]*work_[i];
       if (!distributed)
-        for (std::size_t i = 0; i < work_.size(); ++i)
-          work_[i] -= projections[k]*basis_[k][i];
-    }
+        for (std::size_t i = 0; i < work_.size(); ++i) work_[i] -= dot*column[i];
+    };
+    for (std::size_t k = 0; k < j; ++k) project_one(basis_[k], projections[k]);
+    project_one(residual_, projections[j]);
   }
   void orthogonalize(std::size_t j, const std::vector<double>& projections, bool distributed) {
     if (!distributed) return;
-    for (std::size_t k = 0; k <= j; ++k)
+    for (std::size_t k = 0; k < j; ++k)
       for (std::size_t i = 0; i < work_.size(); ++i)
         work_[i] -= projections[k]*basis_[k][i];
+    for (std::size_t i = 0; i < work_.size(); ++i)
+      work_[i] -= projections[j]*residual_[i];
   }
   void next_basis(std::size_t j, double norm) {
-    for (std::size_t i = 0; i < work_.size(); ++i) basis_[j+1][i] = work_[i]/norm;
+    // Archive only a column that will actually be reused as history.
+    for (std::size_t i = 0; i < work_.size(); ++i) {
+      basis_[j][i] = static_cast<float>(residual_[i]);
+      residual_[i] = work_[i]/norm;
+    }
   }
   void update_solution(std::size_t active, const std::vector<double>& y) {
-    for (std::size_t j = 0; j < active; ++j)
+    for (std::size_t j = 0; j + 1 < active; ++j)
       for (std::size_t i = 0; i < x_.size(); ++i) x_[i] += basis_[j][i]*y[j];
+    for (std::size_t i = 0; i < x_.size(); ++i) x_[i] += residual_[i]*y[active-1];
   }
   void finish() const {}
   std::vector<double> take_solution() { return std::move(x_); }

@@ -101,6 +101,25 @@ void check_tail(SolvationRequest q) {
           "off-grid analytic tail vs full DFT");
 }
 
+// Tight ordinary energy is the independent on-shell control. Deliberately
+// stop early to distinguish a stationary functional from the on-shell form.
+void check_stationary(SolvationRequest q) {
+  const auto ref = solve(q);
+  q.convergence_threshold = 1e-4;
+  const auto ordinary = solve(q);
+  q.rism_iteration.stationary_energy = true;
+  const auto revised = solve(q);
+  if (!ref.converged || !ordinary.converged || !revised.converged ||
+      revised.iterations != ordinary.iterations)
+    throw std::runtime_error("stationary iteration contract");
+  compare(revised.solvent_density, ordinary.solvent_density, 1e-14, "unchanged density");
+  compare(revised.reaction_potential, ordinary.reaction_potential, 1e-14, "unchanged reaction");
+  if (!(std::abs(revised.energy - ref.energy) < 0.05 * std::abs(ordinary.energy - ref.energy)))
+    throw std::runtime_error("stationary residual cancellation");
+  q.parallel.backend = ParallelBackend::Serial;
+  close(solve(q).energy, revised.energy, 1e-12, "stationary FFT vs direct");
+}
+
 void check_solve(SolvationRequest q, bool radial) {
   const std::size_t n = q.grid_points;
   const auto fft = solve(q);
@@ -127,6 +146,15 @@ int main(int argc, char** argv) try {
   Kokkos::ScopeGuard guard(argc, argv);
   for (auto n : {5u, 6u}) {
     auto q = fixture(n, false);
+    for (auto closure : {RismClosure::HNC, RismClosure::KH}) {
+      auto probe = q;
+      probe.rism_closure = closure;
+      check_stationary(probe);
+      probe.molecule.atoms[1].charge = 0.002;
+      probe.rism_apply_xvv_k0_correction = true;
+      probe.solvent.rism_background_correction = {0.23, -0.41};
+      check_stationary(probe);
+    }
     check_tail(q);
     check_solve(q, false);
     q.rism_long_range_treatment = RismLongRangeTreatment::IonicSolvent;

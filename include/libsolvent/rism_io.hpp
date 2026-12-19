@@ -57,7 +57,8 @@ void apply_rism_bulk_susceptibility_local(
 // Metadata and response imported from an Amber XVV file (versions 1.000/1.001).
 // Sites retain RHOV's multiplicity-weighted densities. Charge and QSPV are
 // converted to elementary-charge units, epsilon to eV, Rmin/2 to sigma in
-// Angstrom.
+// Angstrom. For a single neutral species, roundoff-level QSPV and inverse
+// Debye length are set to zero if the site-charge sum also vanishes.
 struct AmberXvvData {
   double temperature{0.0};
   double dielectric{0.0};
