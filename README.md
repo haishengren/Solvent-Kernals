@@ -67,8 +67,11 @@ print(result.energy)  # eV
 | Calculation | Entry point | Required inputs |
 | --- | --- | --- |
 | IEFPCM, COSMO or conventional SMD | `solvate_cpu` or `evaluate` | Geometry, electrostatic source, solvent; include atomic numbers for intrinsic SMD radii |
-| Fixed-geometry spatial SMD | `PreparedSMD` or `scan_smd` | PySCF molecule and pure solvent name |
+| Fixed-geometry C-PCM | [SurfaceCPCM or CompactCPCM](docs/solvation.md#compact-c-pcm-for-fixed-geometry-electronic-energies) | PySCF on CPU, optional GPU4PySCF on CUDA |
+| Spatial SMD energies | `PreparedSMD` or `scan_smd` | PySCF molecule and pure solvent name |
 | Periodic 3D-RISM insertion energy | `oz_solvation_energy` | Neutral guest, LJ parameters, matched radial XVV and two solvent tags |
+| Analytic SCF gradient and Hessian | `env.nuclear_derivatives(solution)` | Scalar or spatial SMD, closed-shell PySCF solution, double AO map |
+| Analytic fixed-charge gradient and Hessian | `native_derivatives` / `oz_derivatives` | Hard-sphere continuum request / periodic KH request with matching XVV |
 | Site fields or derivatives | `evaluate` with `RISM3D` | Bulk susceptibility, solvent sites and a complete solute request |
 
 Native energies are in eV, positions in Å and charges in elementary charge units. PySCF uses atomic units. The spatial correction requires an AO density and the prepared SWIG surface. A native point-charge SMD calculation does not select it.
@@ -84,10 +87,14 @@ from solventkernals.pyscf_surface import PreparedSMD, scan_smd
 mol = gto.M(atom="O 0 0 0; H .75716 0 .58626; H -.75716 0 .58626",
             basis="6-31g*", verbose=0)
 gas = scf.RHF(mol).run()
-env = PreparedSMD(mol, "acetone", spatial_response=True)
+env = PreparedSMD(mol, "acetone", spatial_response=True, fp32_cache=False)
 env.lebedev_order = 17
 solution = gas.copy().SMD(env).run(dm0=gas.make_rdm1())
 print(solution.e_tot - gas.e_tot)  # Hartree, including CDS once
+
+response = env.nuclear_derivatives(solution)  # relaxed solution, including CDS
+solvation_gradient = response.gradient - gas.nuc_grad_method().kernel()
+solvation_hessian = response.hessian - gas.Hessian().kernel()
 
 for point in scan_smd(gas, ["benzene", "dmso"], lebedev_order=17):
     print(point.solvent, point.delta_hartree)
@@ -98,6 +105,10 @@ By default, prepared SMD uses spatial screening for 48 tabulated pure liquids at
 ### Periodic 3D-RISM
 
 For **one compact neutral guest in a pure neutral liquid**, use `oz_solvation_energy` for PSE-2 packing and KH charging. Prepare the two solvent tags once per liquid and contact protocol. See [how to prepare the request and tags](docs/solvation.md#periodic-3d-rism). Ordinary field evaluations do not apply a scalar pressure correction.
+
+## Analytic nuclear derivatives
+
+The [derivative guide](docs/solvation.md#analytic-nuclear-derivatives) shows how to request the analytic gradient and full Hessian, including the periodic pressure and packing corrections. Use the dedicated Python entry points for analytic response. The existing C++ displacement plans and their Python bindings still provide numerical Hessians.
 
 ## Mixed precision
 

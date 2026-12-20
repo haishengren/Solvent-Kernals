@@ -23,6 +23,7 @@
 #include <KokkosFFT.hpp>
 #include "rism_oz_two_grid.hpp"
 #include "rism_oz_periodic.hpp"
+#include "rism_oz_response.hpp"
 #include <SolventKernals/OzField.hpp>
 #include <SolventKernals/OzPair.hpp>
 #include <SolventKernals/OzPressure.hpp>
@@ -595,7 +596,8 @@ public:
   }
 
   OzPeriodicWork periodic_work(const SolvationRequest &q,
-                               const OzTailCorrection &tail) {
+                               const OzTailCorrection &tail,
+                               std::vector<double> *closure_density = nullptr) {
     const auto fields = shift_ ? solve_shifted(q) : solve(q, false);
     if (!(fields.residual <= q.convergence_threshold)) {
       std::ostringstream msg;
@@ -622,9 +624,21 @@ public:
           e += detail::entropy_deficit(deficit);
         }, Kokkos::Sum<double>(moment), Kokkos::Sum<double>(cube),
            Kokkos::Sum<double>(entropy));
+    if (closure_density) {
+      // finish() reuses the potential allocation for the physical density.
+      auto rho = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), physics_->potential());
+      closure_density->assign(rho.data(), rho.data() + size_);
+    }
     const double dv = std::pow(q.grid_spacing, 3);
     return {fields.local_energy + tail.energy, dv*moment + tail.direct_moment,
             dv*cube, dv*entropy, fields.iterations, fields.residual};
+  }
+
+  void copy_resolvent(std::vector<double> &out) {
+    // Direct nonlinear iteration still admits a shifted response preconditioner.
+    if (!shift_) set_shift(.25);
+    auto view = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), resolvent_);
+    out.assign(view.data(), view.data() + view.size());
   }
 
   void enable_pse2() { pse2_ = true; }
@@ -1816,9 +1830,11 @@ OzPeriodicWork oz_periodic_work(const SolvationRequest &q,
   return fft.periodic_work(q, tail);
 }
 
-OzPackingCycle oz_packing_cycle(const SolvationRequest &q,
-                                const std::vector<std::size_t> &wca_sites,
-                                double shift, bool fp32_history) {
+namespace {
+OzPackingCycle solve_cycle(const SolvationRequest &q,
+                           const std::vector<std::size_t> &wca_sites,
+                           double shift, bool fp32_history,
+                           detail::OzResponseFields *out, bool cycle) {
   check_external_kh_request(q);
   const auto tail = oz_lj_tail(q, wca_sites);
   auto workspace = make_oz_workspace(q, fp32_history);
@@ -1826,6 +1842,11 @@ OzPackingCycle oz_packing_cycle(const SolvationRequest &q,
   fft.set_wca_sites(wca_sites);
   fft.set_shift(shift);
   fft.enable_periodic_coulomb(q);
+  if (!cycle) {
+    const auto full = fft.periodic_work(q, tail, &out->charged);
+    fft.copy_resolvent(out->resolvent);
+    return {{}, {}, full};
+  }
   // Only atom charges change. Reuse the radial spectrum, mixer storage,
   // FFT plans and device buffers, resetting iteration history on each solve.
   auto off = q;
@@ -1837,10 +1858,41 @@ OzPackingCycle oz_packing_cycle(const SolvationRequest &q,
   const auto &sites = q.solvent.rism_sites;
   const bool coupled = std::any_of(sites.begin(), sites.end(),
       [](const auto &s) { return s.charge != 0.; });
-  const auto l = fft.periodic_work(off, tail);
-  const auto full = charged && coupled ? fft.periodic_work(q, tail) : l;
+  const auto l = fft.periodic_work(off, tail, out ? &out->uncharged : nullptr);
+  const auto full = charged && coupled
+      ? fft.periodic_work(q, tail, out ? &out->charged : nullptr) : l;
   fft.enable_pse2();
-  return {l, fft.periodic_work(off, tail), full};
+  const auto p = fft.periodic_work(off, tail, out ? &out->packing : nullptr);
+  if (out) fft.copy_resolvent(out->resolvent);
+  return {l, p, full};
+}
+} // namespace
+
+OzPackingCycle oz_packing_cycle(const SolvationRequest &q,
+                                const std::vector<std::size_t> &wca_sites,
+                                double shift, bool fp32_history) {
+  return solve_cycle(q, wca_sites, shift, fp32_history, nullptr, true);
+}
+
+detail::OzResponseFields detail::oz_response_fields(
+    const SolvationRequest &q, const AmberXvvData &bulk,
+    const std::vector<std::size_t> &wca_sites, bool cycle, double shift,
+    bool fp32_history) {
+  const auto &r = q.solvent.rism_radial_susceptibility;
+  const auto &b = bulk.susceptibility;
+  const auto &sites = q.solvent.rism_sites;
+  const auto same_site = [](const RismSite &a, const RismSite &b) {
+    return a.charge == b.charge && a.bulk_density == b.bulk_density &&
+           a.lj_sigma == b.lj_sigma && a.lj_epsilon == b.lj_epsilon;
+  };
+  if (q.solvent.temperature != bulk.temperature ||
+      !std::equal(sites.begin(), sites.end(), bulk.sites.begin(), bulk.sites.end(), same_site) ||
+      r.wave_number_spacing != b.wave_number_spacing || r.sample_count != b.sample_count ||
+      r.values != b.values)
+    throw std::invalid_argument("OZ derivatives require the same XVV in the request and bulk");
+  OzResponseFields result;
+  result.cycle = solve_cycle(q, wca_sites, shift, fp32_history, &result, cycle);
+  return result;
 }
 
 SolvationResult oz_periodic_pse2(const SolvationRequest &q,

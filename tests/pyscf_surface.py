@@ -611,7 +611,103 @@ def check_refinement(mol):
         LayerIEFPCM(mol, refractive_index=1.33, dipole_span_angstrom=1.).refine_energy(d, 17)
 
 
+def check_cpcm_fast_path():
+    from solventkernals.pyscf_surface import FixedGeometryAO
+    for cart in (False, True):
+        m = gto.M(atom='O 0 0 0; H 0.76 0 0.59; H -0.76 0 0.59',
+                  basis='6-31g', cart=cart, verbose=0)
+        op = SurfaceCPCM(m).build(ng=110)
+        assert op._factor is not None and op._ao._sp is not None
+        assert op._factor.flags.c_contiguous and op._factor.dtype == np.float64
+        # Include a probe at an AO center and a distant probe, in addition
+        # to the molecular surface. Compare before FP32 residual packing.
+        probes = dict(grid_coords=np.vstack((m.atom_coords(), [[50,2,-1]], op.surface['grid_coords'])),
+                      charge_exp=np.r_[.25, .5, 2., 3., op.surface['charge_exp']])
+        base = FixedGeometryAO(m,probes,0)
+        fast = FixedGeometryAO(m,probes,0,sp_integrals=True)
+        np.testing.assert_allclose(fast._map(slice(None)),base._map(slice(None)),
+                                   atol=1.e-13,rtol=1.e-13)
+        cg = SurfaceCPCM(m,factor_mib=0).build(ng=110)
+        assert cg._factor is None
+        d = scf.RHF(m).get_init_guess()
+        for dm in (d, .97*d, d):
+            e0, v0 = cg.kernel(dm)
+            e, v = op.kernel(dm)
+            assert op.last_response.relative_residual <= op.relative_tolerance
+            np.testing.assert_allclose(e,e0,atol=1.e-11,rtol=0.)
+            np.testing.assert_allclose(v,v0,atol=1.e-10,rtol=0.)
+        op.reset()
+        assert op._factor is None
+        op.factor_mib = .001
+        assert op.build(ng=110)._factor is None
+        with np.testing.assert_raises(ValueError):
+            SurfaceCPCM(m, factor_mib=-1).build(ng=50)
+
+
+def check_compact_cpcm():
+    from scipy.special import erf
+    from scipy.spatial.distance import cdist
+    from pyscf.dft.gen_grid import MakeAngularGrid
+
+    for basis in ('6-31g', '6-31g*'):
+        m = gto.M(atom='O 0 0 0; H 0.76 0 0.59; H -0.76 0 0.59',
+                  basis=basis, verbose=0)
+        dm = scf.RHF(m).get_init_guess()
+        p = SurfaceCPCM(m, surface_rule='compact', hydrogen_ng=110,
+                        fp32_cache=False)
+        p.lebedev_order = 23
+        p.build()
+        s = p.surface
+        np.testing.assert_array_equal(s['ng_by_atom'], [194, 110, 110])
+        assert (p._ao._sp is None) == (basis == '6-31g*')
+        # Independent per-sphere construction, including the volume shift.
+        rad = p.vdw_scale * pcm.modified_Bondi[m.atom_charges()]
+        width = np.sqrt(16*np.pi*np.log(2)/s['ng_by_atom'])*rad / np.array(
+            [pcm.XI[n] for n in s['ng_by_atom']])
+        inner = np.sqrt(rad**2-width**2/28) - width/2
+        xyz = s['grid_coords']
+        for j, (start, stop) in enumerate(s['gslice_by_atom']):
+            grid = MakeAngularGrid(int(s['ng_by_atom'][j]))
+            points = m.atom_coords()[j] + rad[j]*grid[:, :3]
+            t = (cdist(points, m.atom_coords())-inner)/width
+            t[:, j] = 1.
+            exposure = pcm.switch_h(t).prod(axis=1)
+            keep = exposure*grid[:, 3]*4*np.pi > 1.e-16
+            np.testing.assert_allclose(xyz[start:stop], points[keep], atol=1.e-14)
+            np.testing.assert_allclose(s['switch_fun'][start:stop], exposure[keep],
+                                       atol=2.e-14, rtol=0.)
+        # Compare both directions against point 1/r AO integrals and
+        # an independently assembled *Gaussian* surface operator.
+        ao = m.intor('int1e_grids', grids=xyz)
+        v = (1./cdist(xyz, m.atom_coords())) @ m.atom_charges() - np.einsum('pij,ij->p', ao, dm)
+        z = s['charge_exp']
+        r = cdist(xyz, xyz)
+        np.fill_diagonal(r, 1.)
+        a = erf(r / np.hypot(1/z[:, None], 1/z)) / r
+        np.fill_diagonal(a, np.sqrt(2/np.pi)*z/s['switch_fun'])
+        q = np.linalg.solve(a, -(1-1/p.eps)*v)
+        e, field = p.kernel(dm)
+        np.testing.assert_allclose(e, .5*q@v, atol=1.e-12, rtol=0.)
+        np.testing.assert_allclose(field, -np.einsum('p,pij->ij', q, ao),
+                                   atol=2.e-12, rtol=0.)
+        for budget in (0, .04, 64):
+            test = SurfaceCPCM(m, surface_rule='compact', hydrogen_ng=110,
+                               factor_mib=0, ao_cache_mib=budget).build(ng=194)
+            ec, vc = test.kernel(dm)
+            np.testing.assert_allclose(ec, e, atol=3.e-9, rtol=0.)
+            np.testing.assert_allclose(vc, field, atol=2.e-8, rtol=0.)
+        p.reset()
+        assert p._plan is None and p._ao is None
+        np.testing.assert_array_equal(p.build(ng=110).surface['ng_by_atom'], [110]*3)
+        with np.testing.assert_raises(ValueError):
+            SurfaceCPCM(m, hydrogen_ng=110).build()
+        with np.testing.assert_raises(ValueError):
+            SurfaceCPCM(m, surface_rule='compact', hydrogen_ng=111).build()
+
+
 def run():
+    check_cpcm_fast_path()
+    check_compact_cpcm()
     mol=gto.M(atom='O 0 0 0; H 0.75716 0 0.58626; H -0.75716 0 0.58626',
               basis='6-31g*', verbose=0)
     ref=pcm.PCM(mol)
@@ -619,6 +715,7 @@ def run():
     streamed=SurfaceCPCM(mol,ao_cache_mib=0)
     cached=SurfaceCPCM(mol,ao_cache_mib=2,fp32_cache=False)
     for sol in (streamed,cached): sol.build(ng=50)
+    assert cached._ao._sp is None  # d polarization: retain the generic integral engine
     partial = SurfaceCPCM(mol, ao_cache_mib=.08, fp32_cache=False)
     partial.build(ng=50)
     assert 0 < partial._ao.cached_points < len(partial.surface["grid_coords"])

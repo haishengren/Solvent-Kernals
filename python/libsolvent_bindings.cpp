@@ -5,6 +5,9 @@
 #include <pybind11/stl.h>
 
 #include "libsolvent/libsolvent.hpp"
+#ifndef LIBSOLVENT_CUDA_RISM_ONLY
+#include "../src/rism_oz_response.hpp"
+#endif
 
 #include <memory>
 #include <utility>
@@ -482,6 +485,22 @@ PYBIND11_MODULE(_libsolvent, m) {
         py::arg("fp32_history") = true,
         py::call_guard<py::gil_scoped_release>(),
         "Direct KH scalar moments including LJ tail, no grid export.");
+#ifndef LIBSOLVENT_CUDA_RISM_ONLY
+  m.def("_oz_response_fields", [](const SolvationRequest &q, const AmberXvvData &bulk,
+                                    const std::vector<std::size_t> &wca_sites,
+                                    bool cycle, double shift, bool compact) {
+    libsolvent::detail::OzResponseFields out;
+    {
+      py::gil_scoped_release release;
+      out = libsolvent::detail::oz_response_fields(q, bulk, wca_sites, cycle, shift, compact);
+    }
+    auto array = [](const std::vector<double> &v) {
+      return py::array_t<double>(v.size(), v.data());
+    };
+    return py::make_tuple(out.cycle, array(out.charged), array(out.uncharged),
+                          array(out.packing), array(out.resolvent));
+  });
+#endif
   m.def("oz_solvation_energy", &oz_solvation_energy, py::arg("request"),
         py::arg("bulk"), py::arg("tagged_moment"), py::arg("tagged_entropy_volume"),
         py::arg("wca_sites") = std::vector<std::size_t>{},

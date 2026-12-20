@@ -1,9 +1,9 @@
 """Ground-state electrostatic C-PCM and IEF-PCM for PySCF with AO densities.
 
-PySCF provides the SWIG surface and exact nuclear–Gaussian and AO-pair–Gaussian
-integrals; SolventKernals solves the surface response. An optional density fit
-applies only to the post-SCF mesh difference. Geometry derivatives,
-nonequilibrium solvent and excited states are not part of this adapter.
+PySCF provides the SWIG surface and nuclear–Gaussian integrals. SolventKernals
+evaluates shared S/SP integrals directly and delegates other bases to PySCF. An optional density fit
+applies only to the post-SCF mesh difference. For relaxed SMD derivatives use
+PreparedSMD.nuclear_derivatives after a double-precision equilibrium SCF.
 """
 import warnings
 from copy import copy
@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from scipy import linalg, integrate
+from scipy.spatial.distance import cdist
 from pyscf import df, gto, lib
 from pyscf.data import radii
 from pyscf.dft import gen_grid
@@ -65,6 +66,26 @@ class _MonopoleCache:
         return y
 
 
+def _sp_shells(mol):
+    """Pair only S/P contractions sharing a center and identical exponents."""
+    groups = {}
+    coords = mol.atom_coords()
+    for i, first in enumerate(mol.ao_loc_nr()[:-1]):
+        l = mol.bas_angular(i)
+        if l > 1 or mol.bas_nctr(i) != 1:
+            return None
+        a = mol.bas_atom(i)
+        e = tuple(mol.bas_exp(i))
+        group = groups.setdefault((a,e), [coords[a], -1, -1, e, (), ()])
+        if group[1+l] != -1:
+            return None
+        group[1+l] = int(first)
+        group[4+l] = mol._libcint_ctr_coeff(i)[:,0] * np.sqrt((2*l+1)/(4*np.pi))
+    if not groups or any(g[1]<0 for g in groups.values()):
+        return None
+    return list(groups.values())
+
+
 class FixedGeometryAO:
     """Optional packed AO integral map for a fixed Gaussian surface.
 
@@ -74,13 +95,16 @@ class FixedGeometryAO:
     temporary libcint workspace or the solvent solver. Cache as many complete
     columns as the budget allows, and stream the rest with the same packing.
     """
-    def __init__(self, mol, surface, budget_mib, fp32_cache=True):
+    def __init__(self, mol, surface, budget_mib, fp32_cache=True, *, sp_integrals=False, point_probe=False):
         if budget_mib < 0 or not np.isfinite(budget_mib):
             raise ValueError('AO cache budget must be finite and nonnegative')
         self.mol = mol
         self._coords = surface['grid_coords']
-        self._exps = surface['charge_exp']**2
+        self._point_probe = point_probe
+        self._exps = (np.full(len(self._coords), 1.e16) if point_probe
+                      else surface['charge_exp']**2)
         self._intor = mol._add_suffix('int3c2e')
+        self._sp = _sp_shells(mol) if sp_integrals else None
         n = mol.nao
         self.diagonal = np.cumsum(np.arange(1, n+1))-1
         self._pairs = n*(n+1)//2
@@ -109,6 +133,8 @@ class FixedGeometryAO:
         return 0 if self.integrals is None else self.integrals.nbytes
 
     def _map(self, sl):
+        if self._sp is not None:
+            return _native._pcm_sp_map(self._sp, self._coords[sl], self._exps[sl], self._point_probe)
         probes = gto.fakemol_for_charges(self._coords[sl], expnt=self._exps[sl])
         probes.cart = self.mol.cart
         return df.incore.aux_e2(self.mol, probes, intor=self._intor, aosym='s2ij')
@@ -156,17 +182,72 @@ class _FixedSurface(pcm.PCM):
         return super()._get_vmat(q)
 
 
+def _compact_surface(mol, ng, table, hydrogen_ng):
+    """Use a Gaussian FWHM exposure window and optional H-specific quadrature."""
+    centers = mol.atom_coords()
+    z = np.array([gto.charge(e) for e in mol.elements])
+    radii_j = np.asarray(table)[z]
+    counts = np.where(z == 1, hydrogen_ng if hydrogen_ng is not None else ng, ng)
+    if np.any(radii_j <= 0) or not np.isfinite(radii_j).all():
+        raise ValueError('Compact C-PCM requires positive, finite radii')
+    grids = {}
+    for n in (ng, hydrogen_ng):
+        if n is None:
+            continue
+        if not isinstance(n, (int, np.integer)) or n not in pcm.XI:
+            raise ValueError('Unsupported compact C-PCM Lebedev grid')
+        grids[n] = gen_grid.MakeAngularGrid(n)
+    # The Gaussian of a mean-area node has zeta = XI / (R sqrt(4 pi/N)).
+    # Keep the SWIG volume shift but resolve the seam on this length scale.
+    xi = np.array([pcm.XI[n] for n in counts])
+    width = 2*np.sqrt(np.log(2)*4*np.pi/counts)*radii_j/xi
+    ratio = radii_j/width
+    inner = radii_j - width*(.5 + ratio - np.sqrt(ratio**2 - 1/28))
+    owner = np.repeat(np.arange(mol.natm), counts)
+    grid = np.vstack([grids[n] for n in counts])
+    coords = centers[owner] + radii_j[owner, None]*grid[:, :3]
+    exposure = np.empty(len(coords))
+    # Bound the point-by-atom temporary, including on a fine angular grid.
+    block = max(1, 262144//mol.natm)
+    for start in range(0, len(coords), block):
+        sl = slice(start, start+block)
+        t = cdist(coords[sl], centers)
+        t -= inner
+        t /= width
+        t[np.arange(len(t)), owner[sl]] = 1.
+        np.clip(t, 0., 1., out=t)
+        exposure[sl] = np.prod(np.minimum(1., t*t*t*(10 + t*(6*t - 15))), axis=1)
+    weights = 4*np.pi*grid[:, 3]
+    keep = weights*exposure > 1.e-16
+    atom = owner[keep]
+    r, w, f = radii_j[atom], weights[keep], exposure[keep]
+    offsets = np.r_[0, np.cumsum(np.bincount(atom, minlength=mol.natm))]
+    return dict(ng=ng, ng_by_atom=counts, atom_coords=centers, R_in_J=inner,
+                R_sw_J=width, grid_coords=coords[keep], norm_vec=grid[keep, :3],
+                weights=w, R_vdw=r, charge_exp=xi[atom]/(r*np.sqrt(w)),
+                switch_fun=f, area=w*r*r*f,
+                gslice_by_atom=np.column_stack((offsets[:-1], offsets[1:])).tolist())
+
+
 class SurfaceCPCM(_FixedSurface):
     """Use as mf = mf.PCM(SurfaceCPCM(mol)); mf.kernel().
 
+    surface_rule='compact' uses point collocation and a Gaussian FWHM seam.
+    hydrogen_ng optionally overrides the compact H grid (points, not order).
     ao_cache_mib=64 by default; zero re-evaluates AO integrals in blocks.
     fp32_cache stores only the non-monopole AO remainder in single precision.
+    factor_mib caps a separate FP64 Cholesky factor; zero selects recycled CG.
     Call reset() after changing geometry or cavity/dielectric settings.
     """
-    _keys = pcm.PCM._keys | {'relative_tolerance','history_size','ao_cache_mib','fp32_cache','last_response'}
+    _keys = pcm.PCM._keys | {'relative_tolerance','history_size','ao_cache_mib','fp32_cache','last_response','factor_mib','hydrogen_ng'}
 
-    def __init__(self, mol, *, relative_tolerance=1e-11, history_size=6, ao_cache_mib=64, fp32_cache=True):
+    def __init__(self, mol, *, relative_tolerance=1e-11, history_size=6, ao_cache_mib=64, fp32_cache=True,
+                 factor_mib=32, surface_rule='SWIG', hydrogen_ng=None):
         super().__init__(mol)
+        self.surface_discretization_method = surface_rule
+        self.hydrogen_ng = hydrogen_ng
+        self.factor_mib = factor_mib
+        self._factor = None
         self.relative_tolerance = relative_tolerance
         self.history_size = history_size
         self.ao_cache_mib = ao_cache_mib
@@ -176,36 +257,62 @@ class SurfaceCPCM(_FixedSurface):
         self.last_response = None
 
     def reset(self, mol=None):
+        self._factor = None
         self._ao = None
         self._plan = None
         self.last_response = None
         return super().reset(mol)
 
     def build(self, ng=None):
+        if self.factor_mib < 0 or not np.isfinite(self.factor_mib):
+            raise ValueError('Factor budget must be finite and nonnegative')
         if self.method.upper() not in ('C-PCM', 'CPCM'):
             raise ValueError('SurfaceCPCM implements only the offset-zero C-PCM model')
-        if self.surface_discretization_method.upper() != 'SWIG':
-            raise ValueError('SurfaceCPCM requires SWIG')
+        rule = self.surface_discretization_method.upper()
+        if rule not in ('SWIG', 'COMPACT'):
+            raise ValueError('SurfaceCPCM requires SWIG or compact')
+        compact = rule == 'COMPACT'
+        if not compact and self.hydrogen_ng is not None:
+            raise ValueError('hydrogen_ng requires a compact surface')
         table = self.radii_table
         if table is None:
             table = self.vdw_scale * pcm.modified_Bondi + self.r_probe / radii.BOHR
         if ng is None:
             ng = gen_grid.LEBEDEV_ORDER[self.lebedev_order]
-        self.surface = pcm.gen_surface(self.mol, ng=ng, rad=table,
-                                       surface_discretization_method='SWIG')
+        if compact:
+            self.surface = _compact_surface(self.mol, ng, table, self.hydrogen_ng)
+        else:
+            self.surface = pcm.gen_surface(self.mol, ng=ng, rad=table,
+                                           surface_discretization_method='SWIG')
         coords, widths = self.surface['grid_coords'], self.surface['charge_exp']
         self._plan = SurfaceCpcmPlan(coords * radii.BOHR, widths / radii.BOHR,
                                      self.surface['switch_fun'], self.eps, self.history_size)
-        nuclei = gto.fakemol_for_charges(self.mol.atom_coords(unit='Bohr'))
-        probes = gto.fakemol_for_charges(coords, expnt=widths**2)
-        self.v_grids_n = self.mol.atom_charges() @ gto.mole.intor_cross(
-            self.mol._add_suffix('int2c2e'), nuclei, probes)
-        self._ao = FixedGeometryAO(self.mol, self.surface, self.ao_cache_mib, self.fp32_cache)
+        self._factor = None
+        n = self._plan._active_size
+        if 0 < n*n*8 <= self.factor_mib*1024**2 and self.eps != 1:
+            # Fortran upper triangle transposed is the contiguous lower
+            # triangle consumed by the CPU plan. No copy on each SCF iteration.
+            upper, _ = linalg.cho_factor(self._plan._matrix_copy().T,
+                                         overwrite_a=True, check_finite=False)
+            self._factor = upper.T
+        if compact:
+            self.v_grids_n = (1./cdist(coords, self.mol.atom_coords())) @ self.mol.atom_charges()
+        else:
+            nuclei = gto.fakemol_for_charges(self.mol.atom_coords(unit='Bohr'))
+            probes = gto.fakemol_for_charges(coords, expnt=widths**2)
+            self.v_grids_n = self.mol.atom_charges() @ gto.mole.intor_cross(
+                self.mol._add_suffix('int2c2e'), nuclei, probes)
+        self._ao = FixedGeometryAO(self.mol, self.surface, self.ao_cache_mib,
+                                   self.fp32_cache, sp_integrals=True, point_probe=compact)
         self._intermediates = {}
         return self
 
     def _respond(self, v_au):
-        self.last_response = self._plan.apply(v_au * EV_PER_AU, self.relative_tolerance)
+        v = v_au * EV_PER_AU
+        if self._factor is None:
+            self.last_response = self._plan.apply(v, self.relative_tolerance)
+        else:
+            self.last_response = self._plan._apply_factored(v, self.relative_tolerance, self._factor)
         return np.asarray(self.last_response.charges_e)
 
     def _get_vind(self, dm):
@@ -795,7 +902,9 @@ class PreparedSMD(PreparedIEFPCM):
     as 1,4-dioxane. By default resolve surface modes for tabulated pure
     liquids at 298.15 K and use scalar SMD otherwise. Set spatial_response
     to True to require a table entry or False for scalar screening.
-    Fixed-geometry all-electron SWIG only.
+    All-electron SWIG only. For analytic nuclear derivatives converge the
+    standard cavity with fp32_cache=False, then call env.nuclear_derivatives(mf).
+    This includes the mode response, orbital relaxation and CDS term.
     """
 
     _methods = ('SMD',)
@@ -863,6 +972,24 @@ class PreparedSMD(PreparedIEFPCM):
             plan = smd_cds_plan(self.mol, probe_radius=self._card.smd_probe_radius)
             self._cds = plan.evaluate(self._card).energy / EV_PER_HARTREE
         return self._cds
+
+    def nuclear_derivatives(self, mf, *, order=2):
+        """Return relaxed solution energy, gradient and optional Hessian (a.u.)."""
+        from .smd_response import nuclear_derivatives
+        if getattr(mf, 'with_solvent', None) is not self:
+            raise ValueError('Use the same PreparedSMD object as the converged SCF')
+        return nuclear_derivatives(mf, order=order)
+
+    def grad(self, dm):
+        """Explicit first derivative, including CDS, for PySCF's gradient hook."""
+        from .smd_response import _fixed_density
+        from .native_derivatives import smd_cds_derivatives
+        return _fixed_density(self, dm, False)[0]+smd_cds_derivatives(self.mol, self._card)[1]
+
+    def hess(self, dm):
+        # PySCF's PCM make_h1 assumes a scalar boundary. Do not combine its
+        # coupled-perturbed equations with a mode-resolved explicit Hessian.
+        raise NotImplementedError('Use env.nuclear_derivatives(mf) for the relaxed SMD Hessian')
 
     def embedding_kernel(self, dm):
         """Complete solvent functional for explicit density feedback."""

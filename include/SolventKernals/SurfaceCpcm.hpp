@@ -1,6 +1,7 @@
 #pragma once
 #include "libsolvent/types.hpp"
 #include <cstddef>
+#include <span>
 #include <vector>
 
 namespace SolventKernals {
@@ -21,6 +22,14 @@ public:
                   std::size_t history_size = 6);
   SurfaceCpcmResponse apply(const std::vector<double>& potential_eV_per_e,
                             double relative_tolerance = 1e-11);
+  // A host can factor this symmetric scaled system once. The resulting
+  // lower triangle (row-major) supplies a trial solution, checked against
+  // the original operator with the same tolerance and CG correction as apply().
+  std::span<const double> scaled_matrix() const { return matrix_; }
+  std::size_t active_size() const { return active_.size(); }
+  SurfaceCpcmResponse apply_factored(const std::vector<double>& potential_eV_per_e,
+                                     double relative_tolerance,
+                                     std::span<const double> lower);
 private:
   using V = std::vector<double>;
   V matvec(const V& x) const;

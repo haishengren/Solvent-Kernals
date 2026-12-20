@@ -258,7 +258,8 @@ if(LIBSOLVENT_BUILD_PYTHON)
                                          python/hessian_work_bindings.cpp
                                          python/surface_cpcm_bindings.cpp
                                          python/dielectric_bindings.cpp)
-  target_compile_definitions(_libsolvent PRIVATE SOLVENTKERNALS_VERSION="${PROJECT_VERSION}")
+  target_compile_definitions(_libsolvent PRIVATE SOLVENTKERNALS_VERSION="${PROJECT_VERSION}"
+    $<$<BOOL:${LIBSOLVENT_CUDA_RISM_ONLY}>:LIBSOLVENT_CUDA_RISM_ONLY=1>)
   target_link_libraries(_libsolvent PRIVATE libsolvent::libsolvent)
   target_compile_features(_libsolvent PRIVATE cxx_std_20)
   set(_LIBSOLVENT_PYTHON_BUILD_DIR
@@ -267,7 +268,10 @@ if(LIBSOLVENT_BUILD_PYTHON)
   set_target_properties(_libsolvent PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY "${_LIBSOLVENT_PYTHON_BUILD_DIR}"
     RUNTIME_OUTPUT_DIRECTORY "${_LIBSOLVENT_PYTHON_BUILD_DIR}")
-  foreach(_module __init__.py pyscf_pcm.py pyscf_surface.py pyscf_embedding.py pcm_exterior.py dielectric.py ensemble.py _pcm_lengths.py)
+  set(_solventkernals_modules __init__.py pyscf_pcm.py pyscf_surface.py gpu_surface.py pyscf_embedding.py
+      pcm_exterior.py dielectric.py ensemble.py _pcm_lengths.py _reflection_derivatives.py
+      smd_response.py native_derivatives.py oz_derivatives.py)
+  foreach(_module IN LISTS _solventkernals_modules)
     configure_file("python/solventkernals/${_module}"
                    "${CMAKE_CURRENT_BINARY_DIR}/python/solventkernals/${_module}" COPYONLY)
   endforeach()
@@ -295,7 +299,8 @@ if(LIBSOLVENT_BUILD_TESTS AND BUILD_TESTING)
     target_include_directories(SolventKernals_swig_operator PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
   endif()
   if(LIBSOLVENT_BUILD_PYTHON)
-    foreach(contract IN ITEMS cpu_api hessian_work pyscf_surface pyscf_embedding)
+    foreach(contract IN ITEMS cpu_api hessian_work pyscf_surface pyscf_embedding test_gpu_surface
+                              test_reflection_derivatives test_smd_response test_native_derivatives test_oz_derivatives)
       add_test(NAME SolventKernals.python.${contract}
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/${contract}.py")
       # Prefer this build without hiding optional host libraries on PYTHONPATH.
@@ -334,11 +339,9 @@ if(LIBSOLVENT_BUILD_TESTS AND BUILD_TESTING)
 endif()
 
 if(LIBSOLVENT_BUILD_PYTHON)
-  install(FILES python/solventkernals/__init__.py python/solventkernals/pyscf_pcm.py
-                python/solventkernals/pyscf_surface.py python/solventkernals/pyscf_embedding.py
-                python/solventkernals/pcm_exterior.py python/solventkernals/dielectric.py
-                python/solventkernals/_pcm_lengths.py python/solventkernals/ensemble.py
-          DESTINATION "${CMAKE_INSTALL_LIBDIR}/python/solventkernals")
+  foreach(_module IN LISTS _solventkernals_modules)
+    install(FILES "python/solventkernals/${_module}" DESTINATION "${CMAKE_INSTALL_LIBDIR}/python/solventkernals")
+  endforeach()
   install(TARGETS _libsolvent
           LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}/python/libsolvent"
           RUNTIME DESTINATION "${CMAKE_INSTALL_LIBDIR}/python/libsolvent")

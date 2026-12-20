@@ -55,6 +55,12 @@ V SurfaceCpcmPlan::matvec(const V& x) const {
   return y;
 }
 SurfaceCpcmResponse SurfaceCpcmPlan::apply(const V& potential,double tol) {
+  return apply_factored(potential,tol,{});
+}
+SurfaceCpcmResponse SurfaceCpcmPlan::apply_factored(const V& potential,double tol,
+                                                       std::span<const double> lower) {
+  if(!lower.empty() && lower.size()!=matrix_.size())
+    throw std::invalid_argument("invalid C-PCM factor size");
   if(potential.size()!=count_ || !(tol>0 && tol<1))
     throw std::invalid_argument("invalid surface potential length or solver tolerance");
   for(double v:potential) if(!std::isfinite(v)) throw std::invalid_argument("nonfinite surface potential");
@@ -68,7 +74,24 @@ SurfaceCpcmResponse SurfaceCpcmPlan::apply(const V& potential,double tol) {
   }
   if(best==0 || factor_==0) return out;
   for(auto& e:b)e/=best;
-  for(std::size_t j=0;j<history_.size();++j) add(x,history_[j],dotv(history_[j],b));
+  if(!lower.empty()) {
+    // L y = b, then L^T x = y. Traverse both triangles by contiguous rows.
+    for(std::size_t i=0;i<n;++i) {
+      const double* row=lower.data()+i*n;
+      if(!(row[i]>0.) || !std::isfinite(row[i]))
+        throw std::invalid_argument("invalid C-PCM Cholesky diagonal");
+      x[i]=(b[i]-inner(row,x.data(),i))/row[i];
+    }
+    for(std::size_t i=n;i-->0;) {
+      const double* row=lower.data()+i*n;
+      const double q=x[i]/row[i];
+      x[i]=q;
+      for(std::size_t j=0;j<i;++j) x[j]-=q*row[j];
+    }
+    for(double e:x) if(!std::isfinite(e)) throw std::runtime_error("nonfinite C-PCM trial solution");
+  } else {
+    for(std::size_t j=0;j<history_.size();++j) add(x,history_[j],dotv(history_[j],b));
+  }
   auto ax=matvec(x); V r=b; add(r,ax,-1); V p=r;
   double rr=dotv(r,r); const double bb=dotv(b,b),limit=tol*tol*bb;
   for(std::size_t iter=0;rr>limit;++iter) {
@@ -91,7 +114,7 @@ SurfaceCpcmResponse SurfaceCpcmPlan::apply(const V& potential,double tol) {
   out.polarization_eV=.5*dotv(out.charges_e,potential);
   // Galerkin/recycled CG: A-orthonormal stored solutions are an initial
   // guess only. They never replace the recomputed residual acceptance test.
-  if(capacity_) {
+  if(lower.empty() && capacity_) {
     const double initial=dotv(x,ax);
     for(int pass=0;pass<2;++pass) for(std::size_t j=0;j<history_.size();++j) {
       const double c=dotv(x,images_[j]); add(x,history_[j],-c); add(ax,images_[j],-c);

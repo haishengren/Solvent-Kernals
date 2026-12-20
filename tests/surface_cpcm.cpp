@@ -40,6 +40,19 @@ int main(){
         "charges are the derivative of the reported polarization energy");
   const auto repeat=plan.apply(a);
   check(repeat.iterations==0 && repeat.relative_residual<=1e-11,"history fails to reproduce spanned field");
+  // A valid-looking but wrong factor must not bypass the true residual.
+  const V identity={1,0,0,0,1,0,0,0,1};
+  const auto corrected=plan.apply_factored(a,1.e-11,identity);
+  check(corrected.iterations>0 && corrected.relative_residual<=1.e-11,
+        "uncorrected host factor");
+  check(std::abs(corrected.polarization_eV-qa.polarization_eV)<1.e-12,
+        "host factor changed C-PCM energy");
+  check(plan.active_size()==3 && plan.scaled_matrix().size()==9,"inactive rows in factor");
+  for(const auto& bad: {V{1},V{1,0,0,0,0,0,0,0,1}}) {
+    bool rejected=false;
+    try {plan.apply_factored(a,1.e-11,bad);} catch(const std::invalid_argument&){rejected=true;}
+    check(rejected,"invalid C-PCM factor");
+  }
   V delta=b; for(std::size_t j=0;j<b.size();++j)delta[j]-=a[j];
   const double fwd=qa.polarization_eV+dot(qa.charges_e,delta)-qb.polarization_eV;
   const double rev=qb.polarization_eV-dot(qb.charges_e,delta)-qa.polarization_eV;
